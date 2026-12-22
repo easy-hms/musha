@@ -199,3 +199,19 @@ The native installer installs only the signed app payload. The first launch unde
 ## ADR 032 — Deliver staff setup links without email infrastructure
 
 An admin can generate setup links together for the just-imported batch or individually for a pending account. The clinic stores only each token digest and its 48-hour expiry; regenerating replaces the old token. Links are shown in an admin-only no-store response and are shared manually. The fragment is removed before Inertia initializes and the token is consumed atomically when the staff member chooses a password. HTTP works only on the clinic host's loopback address; other devices require clinic HTTPS. Manual activation is still available and invalidates any pending link.
+
+## ADR 033 — Record physical stock and reservations together
+
+Keep the frame row as the guarded balance used by dispensing. Append each opening balance, physical count, adjustment, reservation, release and handover in the same SQLite transaction as its balance change and workflow. Upgrade existing frames with a single opening balance instead of inventing historical movements. A physical count includes reserved frames and is guarded by the stock version shown to the admin; it cannot reduce stock below reservations. Low-stock alerts use unreserved units and default to flagging unavailable frames only.
+
+## ADR 034 — Quote from issued optics and keep the reviewed price
+
+An existing lens package can use its fixed price or an ordered set of optical bands. Match the largest absolute sphere and cylinder across the issued eyes, using inclusive limits and the first band ordered by sphere then cylinder. When bands exist but none covers the prescription, do not silently fall back to the fixed price. Charge optional tint once per package. Compute and store the lens total and included tint when saving; confirmation bills the saved total, and the lab snapshots the confirmed total. Later pricing edits affect new or explicitly re-saved drafts only.
+
+## ADR 035 — Keep the overview a routing surface
+
+Show the active schedule in clinic-local time, visit stages that need a staff action, unpaid balances, and unresolved lab exceptions. Reuse the existing schedule, queues, invoice and lab workspaces rather than adding duplicate editing controls. Only administrators receive low-stock statistics and the catalog link. The Visits queue remains the initial landing page after sign-in.
+
+## ADR 036 — Pilot Tauri as the host operator console
+
+Keep the clinic UI in the browser and use the native window only for local process supervision, connection checks, backups and explicit signed updates. Preserve the Swift launcher’s macOS state path and exclusive lock. Bind the Go sidecar to loopback, use a private stdin pipe to request graceful shutdown, and do not bring the server online if a pre-migration backup fails. Publish separate pilot packages, leaving stable installers and Sparkle unchanged until native signed update rehearsals pass. Do not expose patient data or app-admin privileges in the launcher.

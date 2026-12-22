@@ -1,6 +1,7 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { RowActions } from '../../platform/ui/row-actions';
+import { DropdownMenuFormItem } from '../../platform/ui/dropdown-menu';
 
 export interface PatientRow {
     id: number;
@@ -88,13 +89,7 @@ function PatientActions({ patient }: { patient: PatientRow }) {
     const action = patient.activeVisitId ? 'Open active visit' : 'Check in';
     return (
         <RowActions label={`Actions for ${patient.firstName} ${patient.lastName}, patient ${patient.id}`}>
-            <Form action={`/patients/${patient.id}/check-in`} method="post">
-                {({ processing }) => (
-                    <button type="submit" className="row-actions-item" disabled={processing}>
-                        {action}
-                    </button>
-                )}
-            </Form>
+            <DropdownMenuFormItem action={`/patients/${patient.id}/check-in`}>{action}</DropdownMenuFormItem>
         </RowActions>
     );
 }

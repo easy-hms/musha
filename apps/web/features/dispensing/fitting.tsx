@@ -35,7 +35,8 @@ export function FittingFields({ fitting, errors }: { fitting: Fitting | null; er
                 Fitting &amp; lens finishes <small>Optional</small>
             </summary>
             <p className="clinic-muted">
-                Record monocular measurements. Tint and coating are instructions; they don’t change the package price.
+                Record monocular measurements. Tint may add the surcharge shown for the package; coating is an
+                instruction only.
             </p>
             <div className="fitting-grid">
                 {eyes.map(([eye, label]) => (

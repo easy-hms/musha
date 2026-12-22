@@ -3,6 +3,7 @@ import { getCoreRowModel, useReactTable, type PaginationState, type SortingState
 import { useMemo } from 'react';
 import { ClinicShell } from '../../../platform/clinic-shell';
 import { DataTable } from '../../../platform/ui/data-table';
+import { TablePage } from '../../../platform/ui/table-page';
 import { usePrivateTablePage } from '../../../platform/ui/use-private-table-page';
 import { emptyVisitFilters, visitFilterLabels, VisitSearch, type VisitFilters } from './filters';
 import { visitColumns, type VisitRow } from './table';
@@ -80,37 +81,25 @@ export default function Queue({ queue, summary, canConsult }: Props) {
     return (
         <ClinicShell active="visits">
             <Head title="Visits" />
-            <header className="clinic-heading clinic-heading-action">
-                <div>
-                    <p className="clinic-eyebrow">Clinic operations</p>
-                    <h1>Visits</h1>
-                    <p>Follow checked-in patients from consultation to completion.</p>
-                </div>
-                <Link href="/patients" className="clinic-button">
-                    Check in a patient
-                </Link>
-            </header>
-            <dl className="visit-metrics" aria-label="Visit totals">
-                <div>
-                    <dt>All visits</dt>
-                    <dd>{summary.total}</dd>
-                </div>
-                <div>
-                    <dt>In consultation</dt>
-                    <dd>{summary.consulting}</dd>
-                </div>
-                <div>
-                    <dt>Completed</dt>
-                    <dd>{summary.completed}</dd>
-                </div>
-            </dl>
-            <section className="clinic-card visit-queue">
-                <header className="visit-toolbar">
-                    <h2 id="queue-title">Visit queue</h2>
-                    <p className="clinic-muted">
-                        Browse active and completed visits. Check-in times are shown in clinic local time.
-                    </p>
-                </header>
+            <TablePage
+                eyebrow="Clinic operations"
+                title="Visits"
+                description="Follow checked-in patients from consultation to completion."
+                action={
+                    <Link href="/patients" className="clinic-button">
+                        Check in a patient
+                    </Link>
+                }
+                totalsLabel="Visit totals"
+                totals={[
+                    { label: 'All visits', value: summary.total },
+                    { label: 'In consultation', value: summary.consulting },
+                    { label: 'Completed', value: summary.completed },
+                ]}
+                tableTitle="Visit queue"
+                tableTitleId="queue-title"
+                tableDescription="Browse active and completed visits. Check-in times are shown in clinic local time."
+            >
                 <VisitSearch applied={filters} onApply={applyFilters} />
                 <DataTable
                     table={table}
@@ -125,7 +114,7 @@ export default function Queue({ queue, summary, canConsult }: Props) {
                     }
                     error={failed ? { message: 'Couldn’t load visits.', onRetry: retry } : undefined}
                 />
-            </section>
+            </TablePage>
         </ClinicShell>
     );
 }

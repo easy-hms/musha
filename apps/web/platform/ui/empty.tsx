@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import './empty.css';
 
 const iconPaths = {
     inbox: 'M3 13l3-7h12l3 7v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5Zm0 0h5l2 3h4l2-3h5',
@@ -21,8 +20,11 @@ export function Empty({
     action?: ReactNode;
 }) {
     return (
-        <div className="empty-state">
-            <span className="empty-state-icon" aria-hidden="true">
+        <div className="empty-state grid min-w-0 content-start justify-items-center gap-3 p-4 text-center wrap-anywhere">
+            <span
+                className="grid size-9 place-items-center rounded-lg bg-clinic-soft text-clinic-accent"
+                aria-hidden="true"
+            >
                 <svg
                     width="20"
                     height="20"
@@ -37,9 +39,9 @@ export function Empty({
                     <path d={iconPaths[icon]} />
                 </svg>
             </span>
-            <div className="empty-state-copy">
-                <p className="empty-state-title">{title}</p>
-                {description && <p className="clinic-muted">{description}</p>}
+            <div className="grid max-w-[34ch] gap-1">
+                <p className="text-base font-semibold">{title}</p>
+                {description && <p className="text-sm text-clinic-muted">{description}</p>}
             </div>
             {action}
         </div>

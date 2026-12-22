@@ -16,9 +16,10 @@ test('[UI-03] WebKit renders the account, calendar, dispensing, invoice and prin
     await expect(page).toHaveURL(/day=2030-04-16/);
     const account = page.getByRole('button', { name: /account options/ });
     await account.click();
-    await expect(button(page, 'Sign out')).toBeVisible();
+    const signOut = page.getByRole('menuitem', { name: 'Sign out' });
+    await expect(signOut).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(button(page, 'Sign out')).toBeHidden();
+    await expect(signOut).toBeHidden();
 
     const visit = await prepareQuote(page.context(), 'WebKit');
     await page.goto(`${visit}/invoice`);

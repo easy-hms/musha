@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import './table-page.css';
 
 export function TablePage({
     eyebrow,
@@ -34,18 +33,21 @@ export function TablePage({
                 </div>
                 {action}
             </header>
-            <dl className="table-page-metrics" aria-label={totalsLabel}>
+            <dl
+                className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3"
+                aria-label={totalsLabel}
+            >
                 {totals.map(({ label, value }) => (
-                    <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
+                    <div key={label} className="grid gap-1 rounded-xl border border-clinic-line bg-clinic-surface p-4">
+                        <dt className="text-sm text-clinic-muted">{label}</dt>
+                        <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
                     </div>
                 ))}
             </dl>
-            <section className="clinic-card table-page-card">
-                <header className="table-page-toolbar">
+            <section className="clinic-card p-0">
+                <header className="grid gap-1 p-4">
                     <h2 id={tableTitleId}>{tableTitle}</h2>
-                    <p className="clinic-muted">{tableDescription}</p>
+                    <p className="text-sm text-clinic-muted">{tableDescription}</p>
                 </header>
                 {children}
             </section>

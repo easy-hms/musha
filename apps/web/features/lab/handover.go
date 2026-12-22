@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/inventory"
 	"app/features/users"
 	"app/features/visits"
 )
@@ -71,15 +72,7 @@ func storeHandover(request *web.Request) *web.Response {
 		if count != 1 {
 			return errHandover
 		}
-		count, err = db.Table("dispensing_frames").WhereEq("id", item.FrameID).Where("reserved", ">", 0).Where("on_hand", ">", 0).
-			Update(ctx, db.Values{"reserved": db.Raw("reserved - 1"), "on_hand": db.Raw("on_hand - 1")})
-		if err != nil {
-			return err
-		}
-		if count != 1 {
-			return errors.New("lab order has no stock reservation to consume")
-		}
-		return nil
+		return inventory.Consume(ctx, item.FrameID, users.CurrentUser(request).ID, saved.DispensingID)
 	})
 	if errors.Is(err, errHandover) {
 		return web.Invalid("method", err.Error())

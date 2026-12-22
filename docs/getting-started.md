@@ -1,0 +1,17 @@
+# Set up Lara LAN
+
+Install Lara LAN on the computer that will host the clinic. You do not need Go or Node. The default installation is accessible only on that computer. Follow the [LAN deployment checklist](lan-deployment.md) to connect other devices over HTTPS and rehearse backups before putting clinical records into the app.
+
+| Platform | First setup |
+| --- | --- |
+| Windows (64-bit Intel/AMD) | Extract the ZIP and run `.\install.ps1` in an interactive PowerShell terminal that allows reviewed local scripts. The default install location is `%LOCALAPPDATA%\Lara LAN`. Use the printed `start.ps1` command and open `http://127.0.0.1:8000/login`. Do not change your organization’s PowerShell policy. |
+| Linux (64-bit Intel/AMD) | Extract the archive, run `./install.sh` in a terminal, and follow the printed `start.sh` command. Open `http://127.0.0.1:8000/login`. The default location is `~/.local/share/lara-lan` or `$XDG_DATA_HOME/lara-lan`. |
+| macOS 13 or later | Open the `.pkg`, then open **Lara LAN** in Applications. The browser opens the setup form. Enter your clinic name and create the first administrator. Closing the launcher window leaves the clinic running; quitting stops it. |
+
+The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See [Mac updates](mac-updates.md) for the signed update channel and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
+
+## Add your team
+
+In **Administration → Staff accounts**, add users individually or import a CSV with the exact header `name,email,role`. Roles are `staff` or `clinician`; administrators and passwords cannot be imported. Imports are all-or-nothing and limited to 100 rows.
+
+Generate setup links and share each link privately. No email server is required: each staff member chooses a password through a single-use link that expires after 48 hours. Generate links from the LAN HTTPS address for staff using other devices. Loopback links work only on the host, where a separate browser profile keeps the administrator signed in.

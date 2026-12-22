@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/features/billing"
+	"app/features/inventory"
 	"app/features/users"
 )
 
@@ -64,12 +65,7 @@ func cancelOrder(request *web.Request) *web.Response {
 		if err := billing.ReverseDispensingCharge(ctx, saved.InvoiceID, saved.ID, actor, input.Reason); err != nil {
 			return err
 		}
-		count, err = db.Table("dispensing_frames").WhereEq("id", saved.FrameID).Where("reserved", ">", 0).
-			Update(ctx, db.Values{"reserved": db.Raw("reserved - 1")})
-		if err == nil && count != 1 {
-			return errors.New("cancelled order has no available stock reservation to release")
-		}
-		return err
+		return inventory.Release(ctx, saved.FrameID, actor, saved.ID, input.Reason)
 	})
 	if errors.Is(err, errCannotCancel) || errors.Is(err, billing.ErrDispensingCredit) {
 		return web.Invalid("cancellation", err.Error())

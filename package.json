@@ -1,19 +1,28 @@
 {
     "name": "lara-lan",
     "private": true,
-    "workspaces": ["apps/*"],
+    "workspaces": [
+        "apps/*"
+    ],
     "scripts": {
         "dev": "npm run dev --workspace @lara-lan/web",
         "build": "npm run build --workspace @lara-lan/web",
         "package:installer": "node apps/web/release/package-installer.mjs",
         "package:mac": "node apps/web/release/package-mac.mjs",
+        "desktop:prepare": "node apps/desktop/prepare.mjs",
         "check": "npm run check --workspace @lara-lan/web",
         "types:check": "npm run types:check --workspace @lara-lan/web",
         "test": "npm test --workspace @lara-lan/web",
         "test:e2e": "npm run test:e2e --workspace @lara-lan/web --",
-        "test:e2e:smoke": "npm run test:e2e:smoke --workspace @lara-lan/web --"
+        "test:e2e:smoke": "npm run test:e2e:smoke --workspace @lara-lan/web --",
+        "changeset": "changeset",
+        "version:release": "changeset version && node apps/web/release/sync-version.mjs && npm install --package-lock-only --ignore-scripts --no-audit",
+        "release:check": "node apps/web/release/sync-version.mjs --check"
     },
     "overrides": {
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "devDependencies": {
+        "@changesets/cli": "^3.2.0"
     }
 }

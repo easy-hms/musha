@@ -7,7 +7,13 @@ const fields = [
     { name: 'clinicName', label: 'Clinic name', autocomplete: 'organization', limit: 100 },
     { name: 'name', label: 'Your full name', autocomplete: 'name', limit: 120 },
     { name: 'email', label: 'Email address', autocomplete: 'username', type: 'email', limit: 254 },
-    { name: 'password', label: 'Password', autocomplete: 'new-password', type: 'password', limit: 72 },
+    {
+        name: 'password',
+        label: 'Password',
+        autocomplete: 'new-password',
+        type: 'password',
+        limit: 72,
+    },
     {
         name: 'passwordConfirmation',
         label: 'Confirm password',
@@ -34,7 +40,7 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                     <p>
                         {staffSetup
                             ? 'Set your own password to join the clinic team.'
-                            : 'Your clinic data stays on this Mac.'}
+                            : 'Your clinic data stays on this computer.'}
                     </p>
                 </div>
             </div>
@@ -76,7 +82,7 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                                 setSubmissionError(
                                     staffSetup
                                         ? 'Could not reach the clinic server. Connect to the clinic network and try again.'
-                                        : 'Could not reach Lara LAN. Open the Mac app and choose Open clinic to get a fresh setup page.',
+                                        : 'Could not reach Lara LAN. Open the desktop launcher and choose Open clinic to get a fresh setup page.',
                                 );
                                 return false;
                             }}
@@ -84,7 +90,7 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                                 setSubmissionError(
                                     staffSetup
                                         ? 'Unable to finish setup. Ask your clinic administrator for a new link.'
-                                        : 'Setup could not be completed from this page. Choose Open clinic in the Mac app, then try again.',
+                                        : 'Setup could not be completed from this page. Choose Open clinic in the desktop launcher, then try again.',
                                 );
                                 return false;
                             }}
@@ -157,7 +163,8 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                                 'Open the full setup link shared by your clinic administrator.'
                             ) : (
                                 <>
-                                    Open Lara LAN on this Mac and choose <strong>Open clinic</strong> to continue setup.
+                                    Open Lara LAN on this computer and choose <strong>Open clinic</strong> to continue
+                                    setup.
                                 </>
                             )}
                         </p>

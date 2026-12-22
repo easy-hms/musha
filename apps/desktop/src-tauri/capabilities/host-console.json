@@ -1,0 +1,7 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "host-console",
+    "description": "The local launcher window; clinic pages open in the system browser.",
+    "windows": ["main"],
+    "permissions": []
+}

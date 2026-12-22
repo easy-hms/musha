@@ -1,4 +1,7 @@
 /node_modules/
+/apps/desktop/src-tauri/generated/
+/apps/desktop/src-tauri/gen/
+/apps/desktop/src-tauri/target/
 .DS_Store
 /.agents/artifacts/*
 !/.agents/artifacts/architecture-decisions.md

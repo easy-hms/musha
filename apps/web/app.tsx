@@ -1,3 +1,4 @@
+import '@fontsource-variable/instrument-sans';
 import './app.css';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { captureSetupToken } from './features/users/setup/launch-token';

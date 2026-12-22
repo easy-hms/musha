@@ -10,7 +10,9 @@ import (
 	"go.laravel.com/web"
 
 	"app/features/billing"
+	"app/features/dashboard"
 	"app/features/dispensing"
+	"app/features/inventory"
 	"app/features/lab"
 	"app/features/patients"
 	"app/features/prescriptions"
@@ -24,11 +26,13 @@ func webRoutes(router *routing.Router, _ *config.Config) {
 	welcome.Register(router)
 	users.Register(router)
 	users.RegisterSetup(router, os.Getenv("LARA_LAN_SETUP_TOKEN"))
+	dashboard.Register(router)
 	patients.Register(router, visits.CheckInPatient)
 	visits.Register(router)
 	prescriptions.Register(router)
 	billing.Register(router)
 	dispensing.Register(router)
+	inventory.Register(router)
 	lab.Register(router)
 
 	router.Fallback(func(*web.Request) *web.Response {

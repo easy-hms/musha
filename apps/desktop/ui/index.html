@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Lara LAN · Clinic host</title>
+        <link rel="stylesheet" href="./console.css" />
+        <script src="./console.js" defer></script>
+    </head>
+    <body>
+        <main>
+            <header class="heading">
+                <p class="eyebrow">Lara LAN</p>
+                <h1>Clinic host</h1>
+                <p class="muted">Manage the server your team connects to from their browsers.</p>
+            </header>
+
+            <section class="card status-card" aria-labelledby="host-heading">
+                <div>
+                    <h2 id="host-heading">Clinic status</h2>
+                    <p id="host-status" class="badge" role="status">Starting</p>
+                    <p id="host-detail" class="muted">Preparing the clinic server.</p>
+                    <p id="local-url" class="address" hidden></p>
+                </div>
+                <div class="actions">
+                    <button type="button" class="primary" data-action="open_clinic" disabled>Open clinic</button>
+                    <button type="button" data-action="start" disabled>Start</button>
+                    <button type="button" data-action="restart" disabled>Restart</button>
+                    <button type="button" data-action="stop" disabled>Stop</button>
+                </div>
+            </section>
+
+            <div class="overview">
+                <section class="card" aria-labelledby="staff-heading">
+                    <h2 id="staff-heading">Staff access</h2>
+                    <p id="staff-url" class="address">No LAN HTTPS address configured.</p>
+                    <p class="muted">A test here checks this host’s connection. Verify the link on a staff device too.</p>
+                    <div class="actions">
+                        <button type="button" data-action="copy_staff_link" disabled>Copy staff link</button>
+                        <button type="button" data-action="test_staff_link" disabled>Test staff link</button>
+                    </div>
+                </section>
+                <section class="card" aria-labelledby="backup-heading">
+                    <h2 id="backup-heading">SQLite backups</h2>
+                    <p id="backup-time">No backup recorded yet.</p>
+                    <p id="backup-path" class="address muted" hidden></p>
+                    <button type="button" data-action="backup" disabled>Back up now</button>
+                </section>
+            </div>
+
+            <section class="card maintenance" aria-labelledby="maintenance-heading">
+                <h2 id="maintenance-heading">Maintenance</h2>
+                <details>
+                    <summary>Updates <span id="installed-version" class="muted"></span></summary>
+                    <p id="update-channel" class="muted">Checking update configuration.</p>
+                    <p id="release-version" hidden></p>
+                    <p id="release-notes" class="release-notes muted" hidden></p>
+                    <div class="actions">
+                        <button type="button" data-action="check_update" disabled>Check for updates</button>
+                        <button type="button" data-action="install_update" hidden disabled>Install update</button>
+                    </div>
+                </details>
+                <details>
+                    <summary>Diagnostics</summary>
+                    <p class="muted">Export launcher status and version without patient data, URLs, configuration, or logs.</p>
+                    <button type="button" data-action="diagnostics" disabled>Export diagnostics</button>
+                </details>
+                <div class="footer">
+                    <p class="muted">Closing this window leaves the clinic running. Use Quit to stop the host and exit.</p>
+                    <button type="button" data-action="quit" disabled>Quit launcher</button>
+                </div>
+            </section>
+
+            <p id="action-status" role="status" class="feedback"></p>
+            <p id="action-error" role="alert" class="feedback error"></p>
+        </main>
+
+        <dialog id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-detail">
+            <form method="dialog">
+                <h2 id="confirmation-title"></h2>
+                <p id="confirmation-detail" class="muted"></p>
+                <div class="actions">
+                    <button type="submit" value="cancel" autofocus>Cancel</button>
+                    <button id="confirmation-action" type="submit" value="confirm" class="primary">Confirm</button>
+                </div>
+            </form>
+        </dialog>
+    </body>
+</html>

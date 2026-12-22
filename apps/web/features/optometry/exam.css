@@ -11,7 +11,7 @@
 
 .exam-summary-section h3,
 #exam-review-heading {
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
     font-weight: 650;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .exam-disclosure-primary > summary {
-    font-size: 1.03rem;
+    font-size: var(--text-base);
 }
 
 .exam-disclosure > summary:hover,
@@ -86,7 +86,7 @@
 .exam-entry-state {
     margin-inline-start: auto;
     color: var(--clinic-muted);
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     font-weight: 500;
 }
 

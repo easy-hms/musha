@@ -1,7 +1,6 @@
 import { flexRender, type RowData, type SortDirection, type Table } from '@tanstack/react-table';
 import { useId } from 'react';
 import { Empty } from './empty';
-import './data-table.css';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TData extends RowData, TValue> {
@@ -24,6 +23,7 @@ interface DataTableProps<TData extends RowData> {
 
 const defaultItemNames = { singular: 'row', plural: 'rows' };
 const defaultPageSizes = [10, 25, 50];
+const cellStyle = 'px-4 py-3 text-start data-[align=end]:text-end';
 
 export function DataTable<TData extends RowData>({
     table,
@@ -46,14 +46,14 @@ export function DataTable<TData extends RowData>({
     return (
         <div className={className ? `data-table ${className}` : 'data-table'}>
             <div
-                className="data-table-scroll"
+                className="overflow-auto border-y border-clinic-line focus-visible:-outline-offset-4"
                 role="region"
                 aria-labelledby={labelledBy}
                 tabIndex={0}
                 aria-busy={loading}
             >
-                <table className="data-table-grid" aria-labelledby={labelledBy}>
-                    <thead>
+                <table className="data-table-grid w-full border-collapse text-sm" aria-labelledby={labelledBy}>
+                    <thead className="bg-clinic-canvas text-xs text-clinic-muted">
                         {table.getHeaderGroups().map((group) => (
                             <tr key={group.id}>
                                 {group.headers.map((header) => {
@@ -65,7 +65,7 @@ export function DataTable<TData extends RowData>({
                                             key={header.id}
                                             colSpan={header.colSpan}
                                             scope={header.subHeaders.length ? 'colgroup' : 'col'}
-                                            className={meta?.className}
+                                            className={`${cellStyle} font-semibold ${meta?.className ?? ''}`}
                                             data-align={meta?.align}
                                             aria-sort={
                                                 sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined
@@ -75,7 +75,7 @@ export function DataTable<TData extends RowData>({
                                                 (column.getCanSort() ? (
                                                     <button
                                                         type="button"
-                                                        className="data-table-sort"
+                                                        className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-sm hover:underline"
                                                         onClick={column.getToggleSortingHandler()}
                                                     >
                                                         {flexRender(column.columnDef.header, header.getContext())}
@@ -92,11 +92,14 @@ export function DataTable<TData extends RowData>({
                     </thead>
                     <tbody>
                         {rows.map((row) => (
-                            <tr key={row.id}>
+                            <tr
+                                key={row.id}
+                                className="border-t border-clinic-line focus-within:bg-clinic-canvas hover:bg-clinic-canvas"
+                            >
                                 {row.getVisibleCells().map((cell) => (
                                     <td
                                         key={cell.id}
-                                        className={cell.column.columnDef.meta?.className}
+                                        className={`${cellStyle} ${cell.column.columnDef.meta?.className ?? ''}`}
                                         data-align={cell.column.columnDef.meta?.align}
                                     >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -108,18 +111,18 @@ export function DataTable<TData extends RowData>({
                 </table>
             </div>
             {!loading && error && (
-                <p className="data-table-message clinic-error" role="alert">
+                <p className="clinic-error p-4" role="alert">
                     {error.message}{' '}
                     {error.onRetry && (
-                        <button className="data-table-sort" type="button" onClick={error.onRetry}>
+                        <button className="min-h-6 cursor-pointer underline" type="button" onClick={error.onRetry}>
                             Try again
                         </button>
                     )}
                 </p>
             )}
             {!loading && !error && !rows.length && <Empty title={emptyMessage} />}
-            <footer className="data-table-footer">
-                <p className="clinic-muted" role="status">
+            <footer className="data-table-footer flex flex-wrap items-center justify-between gap-3 p-4">
+                <p className="text-sm text-clinic-muted" role="status">
                     {loading
                         ? `Loading ${itemNames.plural}…`
                         : error
@@ -129,8 +132,10 @@ export function DataTable<TData extends RowData>({
                             : `${rows.length} ${rows.length === 1 ? itemNames.singular : itemNames.plural}`}
                 </p>
                 {paginate && (
-                    <div className="data-table-pagination">
-                        <label htmlFor={pageSizeId}>Rows per page</label>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <label className="text-sm text-clinic-muted" htmlFor={pageSizeId}>
+                            Rows per page
+                        </label>
                         <select
                             id={pageSizeId}
                             value={pageSize}
@@ -179,6 +184,7 @@ function SortIcon({ direction }: { direction: false | SortDirection }) {
               : 'M5.5 12V4M3 6.5 5.5 4 8 6.5m2.5-2.5v8M8 9.5l2.5 2.5L13 9.5';
     return (
         <svg
+            className="shrink-0 text-clinic-accent"
             aria-hidden="true"
             width="16"
             height="16"

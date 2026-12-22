@@ -33,11 +33,11 @@ export function FilterPanel({
     }
 
     return (
-        <div className="filter-tool">
+        <div className="px-4 pb-4">
             <button
                 ref={trigger}
                 type="button"
-                className="filter-trigger"
+                className="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border border-clinic-control bg-clinic-surface px-3 py-2 text-start text-sm text-clinic-ink hover:border-clinic-accent hover:bg-clinic-soft aria-expanded:border-clinic-accent aria-expanded:bg-clinic-soft"
                 aria-expanded={expanded}
                 aria-controls={formID}
                 onClick={() => {
@@ -49,8 +49,7 @@ export function FilterPanel({
                 }}
             >
                 <svg
-                    width="19"
-                    height="19"
+                    className="size-4 shrink-0 text-clinic-accent"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -63,9 +62,7 @@ export function FilterPanel({
                 <span>{title}</span>
                 {active.length > 0 && <span className="clinic-badge">{active.length} active</span>}
                 <svg
-                    className="filter-chevron"
-                    width="16"
-                    height="16"
+                    className="filter-chevron ms-auto size-4 shrink-0 text-clinic-accent group-aria-expanded:rotate-180"
                     viewBox="0 0 16 16"
                     fill="none"
                     stroke="currentColor"
@@ -93,13 +90,13 @@ export function FilterPanel({
                 }}
             >
                 <div className="filter-reveal">
-                    <div className="filter-clip">
-                        <div className="filter-panel">
-                            <p className="clinic-muted">
+                    <div className="min-h-0 overflow-clip">
+                        <div className="mt-3 grid gap-4 rounded-xl border border-clinic-line bg-clinic-canvas p-4">
+                            <p className="text-sm text-clinic-muted">
                                 Use any combination of fields. Results must match all filters you apply.
                             </p>
                             {children}
-                            <div className="clinic-actions filter-actions">
+                            <div className="clinic-actions justify-end">
                                 <button type="button" className="clinic-button clinic-secondary" onClick={onClear}>
                                     Reset
                                 </button>
@@ -112,10 +109,12 @@ export function FilterPanel({
                 </div>
             </form>
             {active.length > 0 && (
-                <div className="filter-summary">
-                    <ul aria-label="Applied filters">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <ul className="flex flex-wrap items-center gap-2" aria-label="Applied filters">
                         {active.map((item) => (
-                            <li key={item}>{item}</li>
+                            <li key={item} className="clinic-badge wrap-anywhere">
+                                {item}
+                            </li>
                         ))}
                     </ul>
                     <button type="button" className="clinic-button clinic-secondary" onClick={onClear}>
@@ -142,8 +141,8 @@ export function FilterDateRange({
 }) {
     const id = useId();
     return (
-        <fieldset className="filter-range">
-            <legend>{label}</legend>
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-1 p-0 text-xs font-semibold text-clinic-muted">{label}</legend>
             <div className="filter-grid">
                 <div className="clinic-field">
                     <label htmlFor={`${id}-from`}>From</label>

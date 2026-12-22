@@ -16,11 +16,11 @@
 }
 
 .dispensing-workspace-section > h2 {
-    font-size: 1.2rem;
+    font-size: var(--text-lg);
     font-weight: 650;
 }
 
 .dispensing-workspace-section .clinic-card h3 {
-    font-size: 1.08rem;
+    font-size: var(--text-base);
     font-weight: 650;
 }

@@ -10,7 +10,7 @@
 }
 .onboarding-card h2,
 .onboarding-review h2 {
-    font-size: 1.12rem;
+    font-size: var(--text-lg);
 }
 .onboarding-fields {
     display: grid;
@@ -20,7 +20,7 @@
 .onboarding-optional {
     margin-inline-start: 0.35rem;
     color: var(--clinic-muted);
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     font-weight: 500;
 }
 .onboarding-actions {
@@ -33,30 +33,6 @@
 }
 .onboarding-form:not([data-intake-tab='identity']) .onboarding-actions-frame {
     max-inline-size: var(--onboarding-optional-width);
-}
-.intake-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    border-block-end: 1px solid var(--clinic-line);
-}
-.intake-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-block-size: 2.75rem;
-    padding: 0.5rem 0.7rem;
-    border-block-end: 3px solid transparent;
-    color: var(--clinic-muted);
-    font-size: 0.9rem;
-    font-weight: 650;
-    cursor: pointer;
-}
-.intake-tab[aria-selected='true'] {
-    border-color: var(--clinic-accent);
-    color: var(--clinic-accent);
-    background: var(--clinic-soft);
-    border-radius: 0.45rem 0.45rem 0 0;
 }
 .intake-optional-card {
     max-inline-size: var(--onboarding-optional-width);

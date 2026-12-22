@@ -1,6 +1,8 @@
 package dispensing
 
 import (
+	"context"
+	"errors"
 	"strings"
 
 	"go.laravel.com/db"
@@ -10,6 +12,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/features/billing"
+	"app/features/inventory"
+	"app/features/users"
 )
 
 type catalogInput struct {
@@ -29,25 +33,52 @@ func (input *catalogInput) Rules() validation.Rules {
 }
 
 type catalogListing struct {
-	ID       int64  `json:"id"`
-	Code     string `json:"code"`
-	Name     string `json:"name"`
-	Currency string `json:"currency"`
-	Price    int64  `json:"priceMinor" db:"price_minor"`
-	OnHand   *int64 `json:"onHand"`
-	Reserved *int64 `json:"reserved"`
+	ID        int64  `json:"id"`
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	Currency  string `json:"currency"`
+	Price     int64  `json:"priceMinor" db:"price_minor"`
+	OnHand    *int64 `json:"onHand"`
+	Reserved  *int64 `json:"reserved"`
+	Threshold *int64 `json:"threshold" db:"low_stock_threshold"`
+	Banded    bool   `json:"banded"`
 }
 
 func indexCatalog(request *web.Request) *web.Response {
-	frames, err := db.Table("dispensing_frames").OrderBy("name").Get[catalogListing](request)
+	frames, err := db.Table("dispensing_frames").Select("id", "code", "name", "currency", "price_minor", "on_hand", "reserved", "low_stock_threshold").
+		OrderBy("name").Get[catalogListing](request)
 	if err != nil {
 		return web.Fail(err)
 	}
-	lenses, err := db.Table("dispensing_lens_packages").Select("id", "code", "name", "currency", "price_minor").OrderBy("name").Get[catalogListing](request)
+	lenses, err := db.Table("dispensing_lens_packages").Select("id", "code", "name", "currency", "price_minor").
+		SelectRaw("EXISTS (SELECT 1 FROM lens_price_bands WHERE lens_id = dispensing_lens_packages.id) AS banded").
+		OrderBy("name").Get[catalogListing](request)
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("features/dispensing/catalog/page", inertia.Props{"frames": frames, "lenses": lenses})
+	return inertia.Render("features/dispensing/catalog/page", inertia.Props{"frames": frames, "lenses": lenses, "lowStockOnly": request.URL.Query().Get("stock") == "low"})
+}
+
+var errDuplicateCatalog = errors.New("An item of this type already uses that code.")
+
+func insertCatalog(ctx context.Context, table string, values db.Values, stock int64, actor *int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		count, err := db.Table(table).InsertOrIgnore(ctx, values)
+		if err != nil {
+			return err
+		}
+		if count != 1 {
+			return errDuplicateCatalog
+		}
+		if table != "dispensing_frames" {
+			return nil
+		}
+		frame, err := db.Table(table).WhereEq("code", values["code"]).First[catalogItem](ctx)
+		if err != nil {
+			return err
+		}
+		return inventory.RecordOpening(ctx, frame.ID, stock, actor)
+	})
 }
 
 func storeCatalogItem(request *web.Request) *web.Response {
@@ -63,20 +94,23 @@ func storeCatalogItem(request *web.Request) *web.Response {
 		return web.Invalid("currency", "Choose a supported currency.")
 	}
 	table := "dispensing_lens_packages"
+	var stock int64
 	values := db.Values{"code": input.Code, "name": input.Name, "currency": input.Currency, "price_minor": input.Price}
 	if input.Kind == "frame" {
 		if input.Stock == nil {
 			return web.Invalid("onHand", "Enter the units on hand, including zero if none.")
 		}
 		table = "dispensing_frames"
-		values["on_hand"] = *input.Stock
+		stock = *input.Stock
+		values["on_hand"] = stock
 	}
-	count, err := db.Table(table).InsertOrIgnore(request, values)
+	actor := users.CurrentUser(request).ID
+	err = insertCatalog(request, table, values, stock, &actor)
+	if errors.Is(err, errDuplicateCatalog) {
+		return web.Invalid("code", err.Error())
+	}
 	if err != nil {
 		return web.Fail(err)
-	}
-	if count != 1 {
-		return web.Invalid("code", "An item of this type already uses that code.")
 	}
 	inertia.Flash(request, "notice", "Catalog item added.")
 	return web.RedirectRoute("administration.catalog.index")

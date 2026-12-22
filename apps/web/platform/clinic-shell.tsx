@@ -1,7 +1,34 @@
-import { Form, Link, usePage } from '@inertiajs/react';
-import { useId, type ReactNode } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuFormItem,
+    DropdownMenuGroup,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarTrigger,
+    useSidebar,
+} from './ui/sidebar';
 
 const links = {
+    overview: {
+        title: 'Overview',
+        path: '/dashboard',
+        icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    },
     patients: {
         title: 'Patients',
         path: '/patients',
@@ -37,6 +64,7 @@ const links = {
 type Destination = keyof typeof links;
 
 const groups: { title: string; destinations: Destination[] }[] = [
+    { title: 'Clinic', destinations: ['overview'] },
     { title: 'Patient care', destinations: ['patients', 'appointments', 'visits'] },
     { title: 'Operations', destinations: ['lab'] },
 ];
@@ -70,7 +98,7 @@ export function Brand() {
                     <circle cx="12" cy="12" r="2.6" />
                 </svg>
             </span>
-            <span>
+            <span data-sidebar-label="">
                 <strong>{clinicName ?? 'Easy HMS'}</strong>
                 <small>Optometry clinic</small>
             </span>
@@ -78,10 +106,9 @@ export function Brand() {
     );
 }
 
-export function ClinicShell({ active, children }: { active: Destination; children: ReactNode }) {
-    const { props, flash, url } = usePage<{ staffName?: string; staffRole?: string }>();
-    const accountId = useId();
-    const notice = typeof flash.notice === 'string' ? flash.notice : '';
+function ClinicSidebar({ active }: { active: Destination }) {
+    const { props, url } = usePage<{ staffName?: string; staffRole?: string }>();
+    const { closeMobile, desktop } = useSidebar();
     const path = url.split(/[?#]/, 1)[0];
     const initials = props.staffName
         ?.trim()
@@ -93,103 +120,131 @@ export function ClinicShell({ active, children }: { active: Destination; childre
         .toLocaleUpperCase();
     const staffIdentity = (
         <span className="clinic-staff-identity">
-            <span className="clinic-staff-avatar" aria-hidden="true">
+            <span className="clinic-staff-avatar text-sm" aria-hidden="true">
                 {initials || '–'}
             </span>
             <span className="clinic-staff-details">
-                <strong>{props.staffName}</strong>
-                <small className="clinic-muted">{roles[props.staffRole ?? ''] ?? 'Clinic staff'}</small>
+                <strong className="text-sm font-medium">{props.staffName}</strong>
+                <small className="clinic-muted text-xs">{roles[props.staffRole ?? ''] ?? 'Clinic staff'}</small>
             </span>
         </span>
     );
 
     return (
-        <div className="clinic-shell">
-            <a className="clinic-skip" href="#main-content">
-                Skip to main content
-            </a>
-            <aside className="clinic-sidebar">
-                <Link className="clinic-brand-link" href="/visits">
+        <Sidebar>
+            <SidebarHeader>
+                <Link className="clinic-brand-link" href="/dashboard" onStart={closeMobile} aria-label="Clinic home">
                     <Brand />
                 </Link>
-                <nav aria-label="Clinic">
-                    {(props.staffRole === 'admin'
-                        ? [...groups, { title: 'Administration', destinations: ['staff', 'catalog'] as Destination[] }]
-                        : groups
-                    ).map((group) => (
-                        <div className="clinic-nav-group" key={group.title}>
-                            <p className="clinic-nav-label">{group.title}</p>
-                            <ul>
-                                {group.destinations.map((destination) => {
-                                    const link = links[destination];
-                                    return (
-                                        <li key={destination}>
-                                            <Link
-                                                href={link.path}
-                                                aria-current={
-                                                    destination === active
-                                                        ? path === link.path
-                                                            ? 'page'
-                                                            : 'location'
-                                                        : undefined
-                                                }
-                                            >
-                                                <SidebarIcon path={link.icon} />
-                                                {link.title}
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
-                    ))}
-                </nav>
-                <div className="clinic-sidebar-actions">
-                    <p className="clinic-nav-label">Quick actions</p>
-                    <Link
-                        className="clinic-button clinic-secondary clinic-sidebar-action"
-                        href="/patients/new"
-                        aria-current={path === '/patients/new' ? 'page' : undefined}
-                    >
-                        <SidebarIcon path="M12 5v14M5 12h14" /> Register patient
-                    </Link>
-                </div>
-                <div className="clinic-staff">
-                    <button
-                        type="button"
-                        className="clinic-staff-trigger"
-                        popoverTarget={accountId}
+            </SidebarHeader>
+            <SidebarContent aria-label="Clinic">
+                {(props.staffRole === 'admin'
+                    ? [...groups, { title: 'Administration', destinations: ['staff', 'catalog'] as Destination[] }]
+                    : groups
+                ).map((group) => (
+                    <SidebarGroup key={group.title}>
+                        <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+                        <SidebarMenu>
+                            {group.destinations.map((destination) => {
+                                const link = links[destination];
+                                const current = destination === active && path !== '/patients/new';
+                                return (
+                                    <SidebarMenuItem key={destination}>
+                                        <SidebarMenuButton
+                                            render={<Link href={link.path} onStart={closeMobile} />}
+                                            isActive={current}
+                                            aria-current={
+                                                current ? (path === link.path ? 'page' : 'location') : undefined
+                                            }
+                                            aria-label={link.title}
+                                            tooltip={link.title}
+                                        >
+                                            <SidebarIcon path={link.icon} />
+                                            <span data-sidebar-label="">{link.title}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                ))}
+                <SidebarGroup>
+                    <SidebarGroupLabel>Quick actions</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                render={<Link href="/patients/new" onStart={closeMobile} />}
+                                isActive={path === '/patients/new'}
+                                aria-current={path === '/patients/new' ? 'page' : undefined}
+                                aria-label="Register patient"
+                                tooltip="Register patient"
+                            >
+                                <SidebarIcon path="M12 5v14M5 12h14" />
+                                <span data-sidebar-label="">Register patient</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
+            </SidebarContent>
+            <SidebarFooter className="clinic-staff">
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        className="clinic-staff-trigger flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg p-2 text-start hover:bg-clinic-soft data-popup-open:bg-clinic-soft [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-clinic-muted"
                         aria-label={`${props.staffName ?? 'Staff'} account options`}
                     >
                         {staffIdentity}
                         <SidebarIcon path="m8 9 4-4 4 4m-8 6 4 4 4-4" />
-                    </button>
-                    <div
-                        id={accountId}
-                        className="clinic-staff-popover"
-                        popover="auto"
-                        role="group"
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
                         aria-label="Staff account"
+                        className="w-60"
+                        side={desktop ? 'right' : 'top'}
+                        sideOffset={8}
                     >
-                        <header>{staffIdentity}</header>
-                        <Form action="/logout" method="post">
-                            {({ processing }) => (
-                                <button className="clinic-staff-sign-out" type="submit" disabled={processing}>
-                                    <SidebarIcon path="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
-                                    Sign out
-                                </button>
-                            )}
-                        </Form>
-                    </div>
-                </div>
-            </aside>
-            <main className="clinic-main" id="main-content" tabIndex={-1}>
-                <div role="status" className={notice ? 'clinic-notice' : undefined}>
-                    {notice}
-                </div>
-                {children}
-            </main>
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel>{staffIdentity}</DropdownMenuLabel>
+                            <DropdownMenuFormItem action="/logout">
+                                <SidebarIcon path="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+                                Sign out
+                            </DropdownMenuFormItem>
+                        </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarFooter>
+        </Sidebar>
+    );
+}
+
+function ClinicNavigationBar() {
+    const { desktop } = useSidebar();
+    const { clinicName } = usePage<{ clinicName?: string }>().props;
+    return (
+        <div className="clinic-navigation-bar">
+            <SidebarTrigger />
+            {!desktop && <span className="truncate text-sm font-semibold">{clinicName ?? 'Easy HMS'}</span>}
         </div>
+    );
+}
+
+export function ClinicShell({ active, children }: { active: Destination; children: ReactNode }) {
+    const { flash } = usePage();
+    const notice = typeof flash.notice === 'string' ? flash.notice : '';
+    return (
+        <SidebarProvider className="clinic-shell">
+            <a className="clinic-skip" href="#main-content">
+                Skip to main content
+            </a>
+            <ClinicSidebar active={active} />
+            <div className="clinic-inset">
+                <ClinicNavigationBar />
+                <main className="clinic-main" id="main-content" tabIndex={-1}>
+                    <div role="status" className={notice ? 'clinic-notice' : undefined}>
+                        {notice}
+                    </div>
+                    {children}
+                </main>
+            </div>
+        </SidebarProvider>
     );
 }
 

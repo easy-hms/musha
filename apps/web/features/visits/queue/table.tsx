@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RowActions } from '../../../platform/ui/row-actions';
+import { DropdownMenuLink } from '../../../platform/ui/dropdown-menu';
 import { progressLabel } from '../progress';
 import { stages } from './filters';
 
@@ -29,15 +30,11 @@ function VisitActions({ visit, canConsult }: { visit: VisitRow; canConsult: bool
     if (!canConsult && !canBill) return null;
     return (
         <RowActions label={`Actions for visit ${visit.id} for ${patientName(visit)}`}>
-            {canConsult && (
-                <Link className="row-actions-item" href={`/visits/${visit.id}`}>
-                    Open visit
-                </Link>
-            )}
+            {canConsult && <DropdownMenuLink href={`/visits/${visit.id}`}>Open visit</DropdownMenuLink>}
             {canBill && (
-                <Link className="row-actions-item" href={`/visits/${visit.id}/dispensing-billing`}>
+                <DropdownMenuLink href={`/visits/${visit.id}/dispensing-billing`}>
                     Dispensing &amp; billing
-                </Link>
+                </DropdownMenuLink>
             )}
         </RowActions>
     );

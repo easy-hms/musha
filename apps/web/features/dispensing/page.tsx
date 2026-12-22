@@ -22,6 +22,7 @@ interface CatalogItem {
     priceMinor: number;
 }
 type Frame = CatalogItem & { available: number };
+type Lens = CatalogItem & { tintMinor: number };
 interface Order {
     id: number;
     frameId: number;
@@ -31,6 +32,7 @@ interface Order {
     lensLabel: string;
     frameMinor: number;
     lensMinor: number;
+    lensTintMinor: number;
     version: number;
     confirmedAt: string | null;
     cancelledAt: string | null;
@@ -48,7 +50,7 @@ interface Props extends InvoicePanelProps {
     orderHistory?: Order[];
     orderLabSubmitted?: boolean;
     frames: Frame[];
-    lenses: CatalogItem[];
+    lenses: Lens[];
     openInvoice: boolean;
     fitting: Fitting | null;
     progress: string;
@@ -237,7 +239,7 @@ function DraftForm({
     order: Order | null;
     fitting: Fitting | null;
     frames: Frame[];
-    lenses: CatalogItem[];
+    lenses: Lens[];
     currency: string;
     invoiceId: number;
     replacesId: number;
@@ -254,7 +256,7 @@ function DraftForm({
             {!canQuote && (
                 <Empty
                     title="Catalog items unavailable"
-                    description={`An in-stock frame and a lens package priced in ${currency} are required. Ask the clinic administrator to update the catalog.`}
+                    description={`An in-stock frame and a lens package in ${currency} that covers the prescription are required. Ask the clinic administrator to update the catalog.`}
                 />
             )}
             <Form className="clinic-stack" action={path} method="post" errorBag="dispensingQuote" onSuccess={onSaved}>
@@ -306,6 +308,7 @@ function DraftForm({
                                 {lenses.map((lens) => (
                                     <option key={lens.id} value={lens.id}>
                                         {lens.code} · {lens.name} · {money(lens.priceMinor, currency)}
+                                        {lens.tintMinor > 0 ? ` (+${money(lens.tintMinor, currency)} with tint)` : ''}
                                     </option>
                                 ))}
                             </select>
@@ -387,6 +390,11 @@ function Quote({
                     <dt>Lens package</dt>
                     <dd>
                         {order.lensLabel} · {money(order.lensMinor, order.currency)}
+                        {order.lensTintMinor > 0 && (
+                            <span className="block text-sm text-clinic-muted">
+                                Includes {money(order.lensTintMinor, order.currency)} tint surcharge
+                            </span>
+                        )}
                     </dd>
                 </div>
                 <div>

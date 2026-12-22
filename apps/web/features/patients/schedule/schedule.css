@@ -48,7 +48,7 @@
 .clinic-schedule-arrow {
     inline-size: 2.75rem;
     padding: 0;
-    font-size: 1.55rem;
+    font-size: var(--text-2xl);
     line-height: 1;
 }
 

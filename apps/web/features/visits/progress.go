@@ -31,3 +31,12 @@ func ReadProgress(ctx context.Context, visitID int64) (string, error) {
 	result, err := db.Table("visits").WhereEq("id", visitID).SelectRaw(progressSQL).First[struct{ Progress string }](ctx)
 	return result.Progress, err
 }
+
+func AwaitingStaff(ctx context.Context) (int, error) {
+	return db.Table("visits").WhereNotNull("patient_id").
+		WhereRaw(`((` + progressCase + `) IN ('consultation', 'dispensing', 'lab', 'lab_recovery', 'handover')
+		OR EXISTS (SELECT 1 FROM dispensing_orders JOIN lab_orders ON lab_orders.dispensing_order_id = dispensing_orders.id
+			WHERE dispensing_orders.visit_id = visits.id AND dispensing_orders.cancelled_at IS NULL
+			  AND lab_orders.handed_over_at IS NULL AND lab_orders.fulfillment_status IN ('queued', 'received', 'remake')))
+		`).Count(ctx)
+}

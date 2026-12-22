@@ -1,11 +1,40 @@
-name: Browser acceptance
+name: CI and releases
 
-on: [pull_request, push]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  release-plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: github.event_name == 'push'
+        id: version
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" == '0000000000000000000000000000000000000000' ]]; then exit 0; fi
+          previous=$(git show "$BEFORE:apps/web/package.json" | jq -r '.version // empty')
+          current=$(jq -r '.version' apps/web/package.json)
+          if [[ -n "$previous" && "$previous" != "$current" ]]; then
+            [[ "$current" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            grep -Fxq "## $current" apps/web/CHANGELOG.md
+            echo "tag=v$current" >> "$GITHUB_OUTPUT"
+          fi
+
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -20,6 +49,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run release:check
       - run: npm run check && npm run types:check
       - run: npm exec --workspace @lara-lan/web -- playwright install --with-deps chromium webkit
       - run: npm run test:e2e
@@ -30,3 +60,159 @@ jobs:
           name: playwright-failures
           path: .agents/artifacts/playwright-results/
           include-hidden-files: true
+
+  package:
+    needs: release-plan
+    name: Package ${{ matrix.platform }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows, arch: amd64, runner: windows-latest, extension: zip }
+          - { platform: linux, arch: amd64, runner: ubuntu-latest, extension: tar.gz }
+          - { platform: macos, arch: arm64, runner: macos-15, extension: pkg }
+          - { platform: macos, arch: amd64, runner: macos-15-intel, extension: pkg }
+    env:
+      ASSET: lara-lan-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/web/go.mod
+          cache-dependency-path: apps/web/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check README download filename
+        shell: bash
+        run: grep -F "/releases/latest/download/$ASSET)" README.md
+      - if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          foreach ($file in 'install.ps1', 'start.ps1') {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile("$PWD/apps/web/release/$file", [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw ($errors -join "`n") }
+          }
+      - if: matrix.platform != 'macos'
+        run: |
+          npm run package:installer -- '${{ matrix.platform }}' '${{ matrix.arch }}'
+      - if: matrix.platform != 'macos'
+        run: node apps/web/release/verify-package.mjs '.agents/artifacts/${{ env.ASSET }}'
+      - if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != ''
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw apps/web/release/mac/Info.plist)
+          [[ "$RELEASE_TAG" == "v$version" ]]
+      - name: Import Developer ID certificates for a release
+        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
+        shell: bash
+        env:
+          MACOS_CERTIFICATES: ${{ secrets.MACOS_CERTIFICATES_P12_BASE64 }}
+          MACOS_CERTIFICATES_PASSWORD: ${{ secrets.MACOS_CERTIFICATES_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keychain="$RUNNER_TEMP/lara-lan-signing.keychain-db"
+          password=$(uuidgen)
+          trap 'rm -f "$RUNNER_TEMP/lara-lan-signing.p12"' EXIT
+          printf '%s' "$MACOS_CERTIFICATES" | base64 -D > "$RUNNER_TEMP/lara-lan-signing.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 1800 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/lara-lan-signing.p12" -k "$keychain" -P "$MACOS_CERTIFICATES_PASSWORD" -T /usr/bin/codesign -T /usr/bin/pkgbuild
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+      - name: Build and check the macOS installer
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          SIGN_RELEASE: ${{ needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' }}
+          APP_IDENTITY: ${{ vars.MACOS_APP_SIGN_IDENTITY }}
+          INSTALLER_IDENTITY: ${{ vars.MACOS_INSTALLER_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGN_RELEASE" == true ]]; then
+            [[ "$APP_IDENTITY" == 'Developer ID Application: '* && "$INSTALLER_IDENTITY" == 'Developer ID Installer: '* ]]
+            export LARA_MAC_APP_SIGN_IDENTITY="$APP_IDENTITY" LARA_MAC_INSTALLER_SIGN_IDENTITY="$INSTALLER_IDENTITY"
+          fi
+          npm run package:mac -- '${{ matrix.arch }}'
+          pkgutil --expand-full ".agents/artifacts/$ASSET" "$RUNNER_TEMP/expanded-pkg"
+          launcher=$(find "$RUNNER_TEMP/expanded-pkg" -type f -name LaraLAN -print -quit)
+          test -n "$launcher"
+          codesign --verify --deep --strict "${launcher%/Contents/MacOS/LaraLAN}"
+          [[ "$(lipo -archs "$launcher")" == '${{ matrix.arch == 'amd64' && 'x86_64' || 'arm64' }}' ]]
+      - name: Notarize and staple the macOS installer
+        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
+        shell: bash
+        env:
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/lara-lan-notary.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$NOTARY_KEY" | base64 -D > "$key"
+          package=".agents/artifacts/$ASSET"
+          result=$(xcrun notarytool submit "$package" --key "$key" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --wait --output-format json)
+          jq -e '.status == "Accepted"' <<< "$result"
+          xcrun stapler staple "$package"
+          xcrun stapler validate "$package"
+          pkgutil --check-signature "$package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.platform }}-${{ matrix.arch }}
+          path: .agents/artifacts/${{ env.ASSET }}
+          include-hidden-files: true
+          if-no-files-found: error
+
+  publish:
+    if: needs.release-plan.outputs.tag != ''
+    needs: [release-plan, playwright, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: lara-lan-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: release-assets
+      - name: Publish the tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_MACOS: ${{ vars.MACOS_SIGN_RELEASES }}
+          RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          if target=$(git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}"); then
+            [[ "$target" == "$GITHUB_SHA" ]]
+          fi
+          assets=(lara-lan-windows-amd64.zip lara-lan-linux-amd64.tar.gz)
+          if [[ "$SIGNED_MACOS" == true ]]; then
+            assets+=(lara-lan-macos-arm64.pkg lara-lan-macos-amd64.pkg)
+          fi
+          sha256sum "${assets[@]}" > SHA256SUMS
+          awk -v heading="## ${RELEASE_TAG#v}" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' ../apps/web/CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md
+          gh release create "$RELEASE_TAG" "${assets[@]}" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --notes-file release-notes.md

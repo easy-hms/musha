@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ClinicShell } from '../../../../platform/clinic-shell';
 import { DataTable } from '../../../../platform/ui/data-table';
 import { RowActions } from '../../../../platform/ui/row-actions';
+import { DropdownMenuFormItem, DropdownMenuLink } from '../../../../platform/ui/dropdown-menu';
 import { Field } from '../../onboarding/fields';
 import {
     ActivityTime,
@@ -97,22 +98,31 @@ export default function PatientActivity({
                               const passed = startsAt < clinicNow;
                               return (
                                   <RowActions label={`Actions for appointment #${id}`}>
-                                      {sameDay && <BookingAction path={`${path}/${id}/check-in`} label="Check in" />}
-                                      <Link href={`${path}/${id}/reschedule`} className="row-actions-item">
-                                          Reschedule
-                                      </Link>
+                                      {sameDay && (
+                                          <DropdownMenuFormItem
+                                              action={`${path}/${id}/check-in`}
+                                              errorField="appointment"
+                                          >
+                                              Check in
+                                          </DropdownMenuFormItem>
+                                      )}
+                                      <DropdownMenuLink href={`${path}/${id}/reschedule`}>Reschedule</DropdownMenuLink>
                                       {passed ? (
-                                          <BookingAction
-                                              path={`${path}/${id}/no-show`}
-                                              label="Record no-show"
+                                          <DropdownMenuFormItem
+                                              action={`${path}/${id}/no-show`}
+                                              errorField="appointment"
                                               confirmation="Record this appointment as a no-show?"
-                                          />
+                                          >
+                                              Record no-show
+                                          </DropdownMenuFormItem>
                                       ) : (
-                                          <BookingAction
-                                              path={`${path}/${id}/cancel`}
-                                              label="Cancel booking"
+                                          <DropdownMenuFormItem
+                                              action={`${path}/${id}/cancel`}
+                                              errorField="appointment"
                                               confirmation="Cancel this appointment?"
-                                          />
+                                          >
+                                              Cancel booking
+                                          </DropdownMenuFormItem>
                                       )}
                                   </RowActions>
                               );
@@ -205,21 +215,6 @@ export default function PatientActivity({
                 />
             </section>
         </ClinicShell>
-    );
-}
-
-function BookingAction({ path, label, confirmation }: { path: string; label: string; confirmation?: string }) {
-    return (
-        <Form action={path} method="post" onBefore={() => !confirmation || window.confirm(confirmation)}>
-            {({ processing, errors }) => (
-                <>
-                    <button type="submit" className="row-actions-item" disabled={processing}>
-                        {label}
-                    </button>
-                    {errors.appointment && <p role="alert">{errors.appointment}</p>}
-                </>
-            )}
-        </Form>
     );
 }
 

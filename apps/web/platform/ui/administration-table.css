@@ -1,13 +1,18 @@
 .administration-dialog {
     inline-size: min(36rem, calc(100% - 2rem));
     max-block-size: calc(100dvh - 2rem);
-    padding: clamp(1rem, 4vw, 1.75rem);
-    border: 1px solid #dbe2ea;
-    border-radius: 1rem;
-    background: #fff;
-    color: #182437;
+    padding: calc(var(--spacing) * 4);
+    border: 1px solid var(--clinic-line);
+    border-radius: var(--radius-xl);
+    background: var(--clinic-surface);
+    color: var(--clinic-ink);
     overflow: auto;
     overscroll-behavior: contain;
+}
+@media (min-width: 48rem) {
+    .administration-dialog {
+        padding: calc(var(--spacing) * 6);
+    }
 }
 .administration-dialog::backdrop {
     background: rgb(15 23 42 / 0.45);

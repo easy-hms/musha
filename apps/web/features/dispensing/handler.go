@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/features/billing"
+	"app/features/inventory"
 	"app/features/optometry"
 	"app/features/patients"
 	"app/features/prescriptions"
@@ -38,6 +39,7 @@ func Register(router *routing.Router) {
 	administration := staff.Middleware(users.Require(users.AdminAccess))
 	administration.Get("/administration/catalog", indexCatalog).Name("administration.catalog.index")
 	administration.Post("/administration/catalog", storeCatalogItem).Name("administration.catalog.store")
+	registerPricing(administration)
 }
 
 func editQuote(ctx context.Context, user *users.User) error { return users.StaffAccess(ctx, user) }
@@ -57,6 +59,7 @@ type order struct {
 	LensLabel      string     `json:"lensLabel" db:"lens_label"`
 	FramePrice     int64      `json:"frameMinor" db:"frame_minor"`
 	LensPrice      int64      `json:"lensMinor" db:"lens_minor"`
+	LensTintMinor  int64      `json:"lensTintMinor"`
 	Version        int64      `json:"version"`
 	ConfirmedAt    *time.Time `json:"confirmedAt" db:"confirmed_at"`
 	CancelledAt    *time.Time `json:"cancelledAt" db:"cancelled_at"`
@@ -120,7 +123,7 @@ func showWorkspace(request *web.Request) *web.Response {
 		"canConsult":            canConsult,
 		"prescriptionAvailable": false,
 		"openInvoice":           request.URL.Query().Get("section") == "invoice",
-		"account":               nil, "prescription": nil, "order": nil, "frames": []frame{}, "lenses": []catalogItem{}, "fitting": nil,
+		"account":               nil, "prescription": nil, "order": nil, "frames": []frame{}, "lenses": []lensPackage{}, "fitting": nil,
 	}
 	var historyID int64
 	if value := request.URL.Query().Get("invoice"); value != "" {
@@ -187,8 +190,7 @@ func showWorkspace(request *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		lenses, err := db.Table("dispensing_lens_packages").WhereEq("currency", account.Currency).
-			OrderBy("name").OrderBy("id").Get[catalogItem](ctx)
+		lenses, err := quoteOptions(ctx, account.Currency, issued)
 		props["frames"], props["lenses"] = frames, lenses
 		return err
 	})
@@ -244,17 +246,10 @@ func store(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	selectedLens, err := db.Table("dispensing_lens_packages").WhereEq("id", input.LensID).WhereEq("currency", account.Currency).First[catalogItem](request)
-	if errors.Is(err, sql.ErrNoRows) {
-		return web.Invalid("lensId", "Choose a lens package priced in the invoice currency.")
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
 	values := db.Values{
-		"frame_id": selectedFrame.ID, "lens_id": selectedLens.ID, "version": input.Version + 1,
-		"frame_label": selectedFrame.label(), "lens_label": selectedLens.label(), "frame_minor": selectedFrame.Price,
-		"lens_minor": selectedLens.Price, "recorded_by": users.CurrentUser(request).ID,
+		"frame_id": selectedFrame.ID, "lens_id": input.LensID, "version": input.Version + 1,
+		"frame_label": selectedFrame.label(), "frame_minor": selectedFrame.Price,
+		"recorded_by":     users.CurrentUser(request).ID,
 		"prescription_id": issued.ID, "fitting": string(fitting),
 	}
 	var count int64
@@ -266,6 +261,34 @@ func store(request *web.Request) *web.Response {
 		if current.ID != account.ID || current.VoidedAt != nil || (input.InvoiceID != 0 && current.ID != input.InvoiceID) {
 			return errChanged
 		}
+		currentOptics, err := prescriptions.IssuedOpticsForVisit(ctx, visit.ID)
+		if err != nil {
+			return err
+		}
+		if currentOptics.ID != issued.ID {
+			return errChanged
+		}
+		lens, err := db.Table("dispensing_lens_packages").WhereEq("id", input.LensID).WhereEq("currency", current.Currency).First[lensPackage](ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errLensCoverage
+		}
+		if err != nil {
+			return err
+		}
+		bands, err := lensBands().WhereEq("lens_id", lens.ID).Get[lensBand](ctx)
+		if err != nil {
+			return err
+		}
+		sphere, cylinder := maxOpticalPowers(&currentOptics)
+		price, eligible := bandPrice(lens.Price, sphere, cylinder, bands)
+		if !eligible {
+			return errLensCoverage
+		}
+		var tint int64
+		if input.Fitting.Tint != "" {
+			tint = lens.TintMinor
+		}
+		values["lens_label"], values["lens_minor"], values["lens_tint_minor"] = lens.label(), price+tint, tint
 		if input.Version != 0 {
 			count, err = orderForWrite(visit.ID, input.OrderID).WhereEq("invoice_id", current.ID).
 				WhereEq("version", input.Version).WhereNull("confirmed_at").Update(ctx, values)
@@ -291,6 +314,9 @@ func store(request *web.Request) *web.Response {
 	if errors.Is(err, errChanged) {
 		return web.Invalid("version", err.Error())
 	}
+	if errors.Is(err, errLensCoverage) {
+		return web.Invalid("lensId", err.Error())
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -302,8 +328,9 @@ func store(request *web.Request) *web.Response {
 }
 
 var (
-	errChanged = errors.New("The order, prescription, or invoice changed. Review and save the quote before confirming.")
-	errStock   = errors.New("This frame is no longer available. Choose a different frame and save a new quote.")
+	errChanged      = errors.New("The order, prescription, or invoice changed. Review and save the quote before confirming.")
+	errStock        = errors.New("This frame is no longer available. Choose a different frame and save a new quote.")
+	errLensCoverage = errors.New("Choose a lens package in the invoice currency that covers the issued prescription.")
 )
 
 func confirm(request *web.Request) *web.Response {
@@ -338,13 +365,10 @@ func confirm(request *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		count, err = db.Table("dispensing_frames").WhereEq("id", saved.FrameID).WhereRaw("on_hand > reserved").
-			Update(ctx, db.Values{"reserved": db.Raw("reserved + 1")})
-		if err != nil {
-			return err
-		}
-		if count != 1 {
+		if err := inventory.Reserve(ctx, saved.FrameID, actorID, saved.ID); errors.Is(err, inventory.ErrBalance) {
 			return errStock
+		} else if err != nil {
+			return err
 		}
 		return billing.AddDispensingCharge(ctx, saved.InvoiceID, saved.ID, saved.FramePrice+saved.LensPrice, saved.Currency)
 	})

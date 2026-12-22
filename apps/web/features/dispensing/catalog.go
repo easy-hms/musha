@@ -68,16 +68,17 @@ func (*AddCatalogItem) Run(ctx context.Context, terminal *console.Console) error
 		return err
 	}
 	table := "dispensing_lens_packages"
+	var stock int64
 	values := db.Values{"code": code, "name": name, "currency": currency, "price_minor": price}
 	if kind == "frame" {
 		table = "dispensing_frames"
-		stock, err := readCatalogNumber(ctx, terminal, "Units on hand", 0, 1000000)
+		stock, err = readCatalogNumber(ctx, terminal, "Units on hand", 0, 1000000)
 		if err != nil {
 			return err
 		}
 		values["on_hand"] = stock
 	}
-	if err := db.Table(table).Insert(ctx, values); err != nil {
+	if err := insertCatalog(ctx, table, values, stock, nil); err != nil {
 		return err
 	}
 	terminal.Success("Dispensing catalog item added.")

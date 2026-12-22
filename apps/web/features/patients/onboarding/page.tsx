@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
-import { ClinicShell, focusFormError } from '../../../platform/clinic-shell';
+import { useEffect, useRef, useState } from 'react';
+import { ClinicShell } from '../../../platform/clinic-shell';
 import { CoverageFields, Field, ReferralFields } from './fields';
 import { PossibleMatches, type Identity } from './matches';
 import { cancelOnboarding, clearDirectoryEntry } from './navigation';
@@ -12,6 +12,22 @@ export default function PatientOnboarding({ today }: { today: string }) {
     const [activeTab, setActiveTab] = useState<IntakeTab>('identity');
     const [coverageRevision, setCoverageRevision] = useState(0);
     const [referralRevision, setReferralRevision] = useState(0);
+    const [validationFocus, setValidationFocus] = useState<{ tab: IntakeTab }>();
+    const identityTab = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!validationFocus) return;
+        const frame = requestAnimationFrame(() => {
+            const panel = document.querySelector(`#registration-form [data-intake-panel="${validationFocus.tab}"]`);
+            panel?.querySelector<HTMLElement>('[aria-invalid="true"], [data-form-error]')?.focus();
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [validationFocus]);
+
+    function returnToIdentity() {
+        setActiveTab('identity');
+        identityTab.current?.focus();
+    }
 
     function change(field: keyof Identity, value: string) {
         setIdentity((current) => ({ ...current, [field]: value }));
@@ -51,14 +67,13 @@ export default function PatientOnboarding({ today }: { today: string }) {
                           ? 'insurance'
                           : 'referral';
                     setActiveTab(target);
-                    focusFormError(`intake-panel-${target}`);
+                    setValidationFocus({ tab: target });
                 }}
                 onSuccess={clearDirectoryEntry}
             >
                 {({ errors, processing }) => (
-                    <>
-                        <IntakeTabs active={activeTab} onChange={setActiveTab} />
-                        <IntakePanel tab="identity" active={activeTab}>
+                    <IntakeTabs active={activeTab} onChange={setActiveTab} identityRef={identityTab}>
+                        <IntakePanel tab="identity">
                             <div className="onboarding-workspace">
                                 <section
                                     className="clinic-card onboarding-card onboarding-identity"
@@ -149,7 +164,7 @@ export default function PatientOnboarding({ today }: { today: string }) {
                                 </section>
                             </div>
                         </IntakePanel>
-                        <IntakePanel tab="insurance" active={activeTab}>
+                        <IntakePanel tab="insurance">
                             <section
                                 className="clinic-card onboarding-card intake-optional-card"
                                 aria-labelledby="intake-insurance-title"
@@ -167,15 +182,14 @@ export default function PatientOnboarding({ today }: { today: string }) {
                                     type="button"
                                     onClick={() => {
                                         setCoverageRevision((revision) => revision + 1);
-                                        setActiveTab('identity');
-                                        document.getElementById('intake-tab-identity')?.focus();
+                                        returnToIdentity();
                                     }}
                                 >
                                     Skip insurance for now
                                 </button>
                             </section>
                         </IntakePanel>
-                        <IntakePanel tab="referral" active={activeTab}>
+                        <IntakePanel tab="referral">
                             <section
                                 className="clinic-card onboarding-card intake-optional-card"
                                 aria-labelledby="intake-referral-title"
@@ -193,8 +207,7 @@ export default function PatientOnboarding({ today }: { today: string }) {
                                     type="button"
                                     onClick={() => {
                                         setReferralRevision((revision) => revision + 1);
-                                        setActiveTab('identity');
-                                        document.getElementById('intake-tab-identity')?.focus();
+                                        returnToIdentity();
                                     }}
                                 >
                                     Skip referral for now
@@ -233,7 +246,7 @@ export default function PatientOnboarding({ today }: { today: string }) {
                                 </div>
                             </footer>
                         </div>
-                    </>
+                    </IntakeTabs>
                 )}
             </Form>
         </ClinicShell>

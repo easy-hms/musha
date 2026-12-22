@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { ClinicShell } from '../../../platform/clinic-shell';
@@ -20,6 +20,8 @@ interface CatalogItem {
     priceMinor: number;
     onHand: number | null;
     reserved: number | null;
+    threshold: number | null;
+    banded: boolean;
 }
 
 type Row = CatalogItem & { kind: 'frame' | 'lens' };
@@ -29,6 +31,7 @@ const stockStates = {
     available: 'In stock',
     reserved: 'Fully reserved',
     out: 'Out of stock',
+    low: 'Low stock (including unavailable)',
     untracked: 'Not tracked',
 };
 const filters = [
@@ -42,7 +45,13 @@ const filters = [
 function stockOf(row: Row) {
     if (row.kind === 'lens') return 'untracked';
     if (!row.onHand) return 'out';
-    return row.onHand > (row.reserved ?? 0) ? 'available' : 'reserved';
+    const available = row.onHand - (row.reserved ?? 0);
+    if (available === 0) return 'reserved';
+    return isLow(row) ? 'low' : 'available';
+}
+
+function isLow(row: CatalogItem) {
+    return row.onHand !== null && row.onHand - (row.reserved ?? 0) <= (row.threshold ?? 0);
 }
 
 const columns: ColumnDef<Row>[] = [
@@ -55,10 +64,12 @@ const columns: ColumnDef<Row>[] = [
         header: 'Price',
         enableSorting: false,
         meta: { align: 'end' },
-        cell: ({ row }) =>
-            new Intl.NumberFormat(undefined, { style: 'currency', currency: row.original.currency }).format(
-                row.original.priceMinor / 100,
-            ),
+        cell: ({ row: { original } }) =>
+            original.banded
+                ? 'By prescription'
+                : new Intl.NumberFormat(undefined, { style: 'currency', currency: original.currency }).format(
+                      original.priceMinor / 100,
+                  ),
     },
     {
         accessorFn: (row) => stockStates[stockOf(row)],
@@ -66,7 +77,9 @@ const columns: ColumnDef<Row>[] = [
         header: 'Stock',
         cell: ({ row }) => (
             <>
-                <span className="clinic-badge">{stockStates[stockOf(row.original)]}</span>
+                <span className="clinic-badge">
+                    {stockOf(row.original) === 'low' ? 'Low stock' : stockStates[stockOf(row.original)]}
+                </span>
                 {row.original.kind === 'frame' && (
                     <div className="clinic-muted">
                         {row.original.onHand ?? 0} on hand · {row.original.reserved ?? 0} reserved
@@ -75,10 +88,36 @@ const columns: ColumnDef<Row>[] = [
             </>
         ),
     },
+    {
+        id: 'manage',
+        header: 'Manage',
+        enableSorting: false,
+        cell: ({ row: { original } }) => (
+            <Link
+                className="clinic-link"
+                href={
+                    original.kind === 'frame'
+                        ? `/administration/catalog/frames/${original.id}/stock`
+                        : `/administration/catalog/lenses/${original.id}/pricing`
+                }
+                aria-label={`${original.kind === 'frame' ? 'Manage stock for' : 'Manage pricing for'} ${original.name}`}
+            >
+                {original.kind === 'frame' ? 'Stock' : 'Pricing'}
+            </Link>
+        ),
+    },
 ];
 
-export default function CatalogAdministration({ frames, lenses }: { frames: CatalogItem[]; lenses: CatalogItem[] }) {
-    const [selected, setSelected] = useState<DirectoryValues>({});
+export default function CatalogAdministration({
+    frames,
+    lenses,
+    lowStockOnly,
+}: {
+    frames: CatalogItem[];
+    lenses: CatalogItem[];
+    lowStockOnly: boolean;
+}) {
+    const [selected, setSelected] = useState<DirectoryValues>(lowStockOnly ? { stock: 'low' } : {});
     const [creating, setCreating] = useState(false);
     const rows = useMemo(
         () =>
@@ -91,7 +130,10 @@ export default function CatalogAdministration({ frames, lenses }: { frames: Cata
                     matchesDirectory(item.code, selected.code) &&
                     (!selected.kind || selected.kind === item.kind) &&
                     (!selected.currency || selected.currency === item.currency) &&
-                    (!selected.stock || selected.stock === stockOf(item)),
+                    (!selected.stock ||
+                        (selected.stock === 'low'
+                            ? item.kind === 'frame' && isLow(item)
+                            : selected.stock === stockOf(item))),
             ),
         [frames, lenses, selected],
     );
@@ -113,6 +155,7 @@ export default function CatalogAdministration({ frames, lenses }: { frames: Cata
                     { label: 'Items', value: frames.length + lenses.length },
                     { label: 'Frames', value: frames.length },
                     { label: 'Lens packages', value: lenses.length },
+                    { label: 'Low-stock frames', value: frames.filter(isLow).length },
                 ]}
                 tableTitle="Catalog items"
                 tableTitleId="catalog-items"

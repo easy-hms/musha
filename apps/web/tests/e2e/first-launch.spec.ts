@@ -7,7 +7,7 @@ test('[AUTH-05] first launch creates the clinic and signs in the first administr
     const token = clinic.setupToken;
     if (!token) throw new Error('The first-launch fixture did not supply a setup token');
     await page.goto('/setup');
-    await expect(page.getByText(/Open Lara LAN on this Mac/)).toBeVisible();
+    await expect(page.getByText(/Open Lara LAN on this computer/)).toBeVisible();
     await expect(button(page, 'Create clinic and continue')).toHaveCount(0);
     await page.goto('/login');
     await page.goto(`/setup#${token}`);

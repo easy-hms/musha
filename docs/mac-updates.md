@@ -6,7 +6,7 @@ The new build snapshots the bundled installation's SQLite database to `~/Library
 
 ## Publish a release
 
-1. Increment both `CFBundleShortVersionString` and the integer `CFBundleVersion` in `apps/web/release/mac/Info.plist`. Once distributed, never reuse a version or replace a published archive at the same URL.
+1. Use the [Changesets release PR](releases.md#publish-a-stable-release) to update `CFBundleShortVersionString` and increment `CFBundleVersion`. Once distributed, never reuse a version or replace a published archive at the same URL.
 2. Download the official [Sparkle release](https://github.com/sparkle-project/Sparkle/releases) and verify its published checksum. Use Sparkle's `generate_keys` to create or recover the existing release key. Keep the private key in the release keychain with a protected backup; only the public key is built into the app.
 3. Run the package builder with the same app identifier, Developer ID team, and Sparkle public key used for existing installations. Repeat for each architecture with a separate feed and archive directory:
 

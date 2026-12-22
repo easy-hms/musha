@@ -1,0 +1,72 @@
+name: Desktop launcher pilot
+
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/web/main.go'
+      - 'apps/web/platform/desktop.go'
+      - 'apps/web/platform/desktop_test.go'
+      - 'package.json'
+      - '.github/workflows/desktop-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.runner }} · ${{ matrix.bundle }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, bundle: dmg }
+          - { runner: macos-15-intel, bundle: dmg }
+          - { runner: windows-latest, bundle: nsis }
+          - { runner: ubuntu-24.04, bundle: appimage }
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.agents/artifacts/tauri-build
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/web/go.mod
+          cache-dependency-path: apps/web/go.sum
+      - name: Install Linux bundling dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libfuse2t64
+      - name: Prepare native payload and icons
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup component add rustfmt clippy
+          npm ci
+          npm run desktop:prepare
+          npx --yes @tauri-apps/cli@2.10.1 icon apps/desktop/icon.svg --output apps/desktop/src-tauri/generated/icons
+      - name: Check the launcher and rehearse an upgrade on synthetic data
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Package the launcher pilot
+        working-directory: apps/desktop
+        run: npx --yes @tauri-apps/cli@2.10.1 build --ci --debug --bundles '${{ matrix.bundle }}' -- --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-pilot-${{ matrix.runner }}
+          path: .agents/artifacts/tauri-build/debug/bundle/${{ matrix.bundle }}
+          include-hidden-files: true
+          if-no-files-found: error

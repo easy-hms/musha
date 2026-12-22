@@ -1,7 +1,7 @@
 .clinic-progress {
     display: grid;
     gap: 0.45rem;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
 }
 
 .clinic-progress-label {

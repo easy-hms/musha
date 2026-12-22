@@ -1,0 +1,114 @@
+[data-slot='sidebar-wrapper'] {
+    display: flex;
+    min-block-size: 100svh;
+}
+
+[data-slot='sidebar'] {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    inline-size: 15rem;
+    block-size: 100dvh;
+    border-inline-end: 1px solid var(--clinic-line);
+    background: var(--clinic-surface);
+    color: var(--clinic-ink);
+    transition: inline-size 150ms ease-out;
+}
+
+[data-slot='sidebar'][data-state='collapsed'] {
+    inline-size: 3.75rem;
+}
+
+[data-slot='sidebar-content'] {
+    min-block-size: 0;
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+[data-slot='sidebar-menu-button'] > svg,
+.sidebar-control svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+}
+
+[data-slot='sidebar'][data-state='collapsed']
+    :is([data-slot='sidebar-menu-button'], .clinic-brand-link, .clinic-staff-trigger) {
+    justify-content: center;
+    padding-inline: 0;
+}
+
+[data-slot='sidebar'][data-state='collapsed']
+    :is(
+        [data-slot='sidebar-group-label'],
+        [data-sidebar-label],
+        .clinic-staff-trigger .clinic-staff-details,
+        .clinic-staff-trigger > svg
+    ) {
+    display: none;
+}
+
+.sidebar-control svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    background: #10182866;
+    transition: opacity 160ms ease-out;
+}
+
+.sidebar-backdrop:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+}
+
+[data-slot='sidebar'].sidebar-drawer {
+    position: fixed;
+    z-index: 50;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: min(18rem, calc(100dvw - 2.75rem));
+    overscroll-behavior: contain;
+    transition: translate 160ms ease-out;
+}
+
+.sidebar-drawer:is([data-starting-style], [data-ending-style]) {
+    translate: -100%;
+}
+
+.sidebar-drawer:dir(rtl):is([data-starting-style], [data-ending-style]) {
+    translate: 100%;
+}
+
+.sidebar-drawer-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1rem 0.5rem;
+    border-block-end: 1px solid var(--clinic-line);
+}
+
+[data-slot='sidebar'][data-mobile] [data-slot='sidebar-menu-button'] {
+    min-block-size: calc(var(--spacing) * 11);
+}
+
+[data-slot='sidebar'] :focus-visible {
+    outline: 2px solid var(--clinic-accent);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='sidebar'],
+    [data-slot='sidebar'].sidebar-drawer,
+    .sidebar-backdrop {
+        transition: none;
+    }
+}

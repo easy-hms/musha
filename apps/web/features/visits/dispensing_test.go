@@ -62,6 +62,12 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	draft["lensId"] = wrongCurrency
 	staff.PostJSON(firstPath, draft).AssertUnprocessable().AssertInvalid("lensId")
 	draft["lensId"] = lensID
+	bandID := insertExamFixture(t, ctx, "lens_price_bands", db.Values{"lens_id": lensID, "max_sphere": 24, "max_cylinder": 0, "price_minor": 7000})
+	staff.PostJSON(firstPath, draft).AssertUnprocessable().AssertInvalid("lensId")
+	staff.Get(workspace).AssertOK().AssertPropCount("lenses", 0)
+	if _, err := db.Table("lens_price_bands").WhereEq("id", bandID).Delete(ctx); err != nil {
+		t.Fatal(err)
+	}
 	staff.PostJSON(firstPath, draft).AssertRedirect(firstPath)
 	staff.PostJSON(secondPath, draft).AssertRedirect(secondPath)
 	staff.PostJSON(firstPath, draft).AssertUnprocessable().AssertInvalid("version")
@@ -78,6 +84,10 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	client.AssertDatabaseHas("dispensing_orders", db.Values{"visit_id": firstVisit, "confirmed_at": nil, "version": 1})
 	client.AssertDatabaseHas("dispensing_frames", db.Values{"id": frameID, "reserved": 0})
 	client.AssertDatabaseHas("visit_invoices", db.Values{"visit_id": firstVisit, "total_minor": 8025})
+	movements, err := db.Table("frame_stock_movements").WhereEq("frame_id", frameID).Count(ctx)
+	if err != nil || movements != 0 {
+		t.Fatalf("rollback left %d stock movements: %v", movements, err)
+	}
 	if _, err := db.Exec(ctx, "DROP TRIGGER reject_dispensing_line"); err != nil {
 		t.Fatal(err)
 	}
@@ -87,6 +97,7 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	staff.PostJSON(secondPath+"/confirm", confirmation).AssertUnprocessable().AssertInvalid("confirm")
 	client.AssertDatabaseHas("dispensing_orders", db.Values{"visit_id": secondVisit, "confirmed_at": nil, "version": 1})
 	client.AssertDatabaseHas("dispensing_frames", db.Values{"id": frameID, "on_hand": 1, "reserved": 1})
+	client.AssertDatabaseHas("frame_stock_movements", db.Values{"frame_id": frameID, "kind": "reserve", "actor_id": staffUser.ID, "on_hand_delta": 0, "reserved_delta": 1, "reserved_after": 1})
 	client.AssertDatabaseCount("visit_invoice_lines", 3)
 	staff.Get(workspace).AssertOK().AssertProp("order.version", 2).AssertProp("account.totalMinor", 18525).
 		AssertProp("account.paidMinor", 0)
@@ -118,6 +129,7 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	staff.PostJSON(firstPath+"/cancellation", cancellation).AssertUnprocessable().AssertInvalid("cancellation")
 	staff.PostJSON(firstPath+"/confirm", confirmation).AssertUnprocessable().AssertInvalid("confirm")
 	client.AssertDatabaseHas("dispensing_frames", db.Values{"id": frameID, "on_hand": 1, "reserved": 0})
+	client.AssertDatabaseHas("frame_stock_movements", db.Values{"frame_id": frameID, "kind": "release", "on_hand_after": 1, "reserved_delta": -1, "reserved_after": 0})
 	client.AssertDatabaseHas("visit_invoices", db.Values{"visit_id": firstVisit, "total_minor": 8025, "paid_minor": 8025})
 	client.AssertDatabaseCount("visit_invoice_lines", 3)
 	client.AssertDatabaseCount("visit_invoice_events", 2)

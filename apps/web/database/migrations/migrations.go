@@ -30,4 +30,6 @@ var All = []db.Migration{
 	{Name: "2026_12_21_000020_add_staff_password_setup", Run: addStaffPasswordSetup},
 	{Name: "2026_12_21_000021_add_clinic_installation", Run: addClinicInstallation},
 	{Name: "2026_12_22_000022_add_staff_setup_links", Run: addStaffSetupLinks},
+	{Name: "2026_12_22_000023_add_frame_inventory", Run: addFrameInventory},
+	{Name: "2026_12_22_000024_add_lens_pricing", Run: addLensPricing},
 }
