@@ -1,0 +1,32 @@
+name: Browser acceptance
+
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/web/go.mod
+          cache-dependency-path: apps/web/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check && npm run types:check
+      - run: npm exec --workspace @lara-lan/web -- playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - run: npm test && go -C apps/web vet ./...
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failures
+          path: .agents/artifacts/playwright-results/
+          include-hidden-files: true

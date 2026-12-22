@@ -1,0 +1,17 @@
+/node_modules/
+.DS_Store
+/.agents/artifacts/*
+!/.agents/artifacts/architecture-decisions.md
+!/.agents/artifacts/staff-access-policy.md
+!/.agents/artifacts/rehearse-lan-deployment.mjs
+!/.agents/artifacts/verify-mac-installer.mjs
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.sqlite3*
+*.pem
+*.key
+*.p12
+*.p8

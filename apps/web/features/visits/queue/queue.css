@@ -1,0 +1,55 @@
+.visit-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0.75rem;
+    margin-block-end: 1.25rem;
+}
+.visit-metrics > div {
+    padding: 0.85rem 1rem;
+    background: var(--clinic-surface);
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.75rem;
+}
+.visit-metrics dt {
+    color: var(--clinic-muted);
+    font-size: 0.85rem;
+}
+.visit-metrics dd {
+    font-size: 1.6rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.visit-queue {
+    padding: 0;
+}
+.visit-toolbar {
+    padding: 0.9rem 1rem;
+}
+.visit-identity {
+    overflow-wrap: anywhere;
+}
+.visit-patient-link {
+    color: var(--clinic-accent);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+.visit-identity-meta {
+    display: none;
+}
+.visit-stage[data-stage='consultation_completed'] {
+    background: #eff2f5;
+    color: #39465a;
+}
+@media (max-width: 43rem) {
+    .visit-queue-table .visit-col-optional {
+        display: none;
+    }
+    .visit-identity-meta {
+        display: block;
+        font-size: 0.77rem;
+    }
+    .visit-queue-table :is(th, td) {
+        padding: 0.55rem;
+    }
+}

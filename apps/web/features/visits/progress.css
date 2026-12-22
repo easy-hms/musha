@@ -1,0 +1,57 @@
+.visit-progress {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.8rem;
+    background: var(--clinic-surface);
+    padding: 0.75rem;
+}
+
+.visit-progress-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visit-progress-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem;
+    border-radius: 0.45rem;
+    font-size: 0.88rem;
+}
+
+.visit-progress-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.5rem;
+    block-size: 1.5rem;
+    border: 1px solid var(--clinic-line);
+    border-radius: 50%;
+}
+
+.visit-progress-steps [aria-current='step'] {
+    background: var(--clinic-soft);
+    color: var(--clinic-accent);
+    font-weight: 700;
+}
+
+.visit-progress-steps [data-done='true'] .visit-progress-number {
+    color: var(--clinic-accent);
+    background: var(--clinic-soft);
+}
+
+.visit-progress-next {
+    margin-block-start: 0.55rem;
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+}
+
+.visit-progress-next a {
+    color: var(--clinic-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}

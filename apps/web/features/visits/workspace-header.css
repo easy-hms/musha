@@ -1,0 +1,50 @@
+.visit-workspace-header {
+    margin-block-end: 1.25rem;
+}
+
+.visit-workspace-patient {
+    color: var(--clinic-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.visit-workspace-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.8rem;
+    background: var(--clinic-surface);
+}
+
+.visit-workspace-nav :is(a, .visit-workspace-pending) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.55rem;
+    min-block-size: 2.75rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.55rem;
+    font-size: 0.9rem;
+}
+
+.visit-workspace-nav a:hover,
+.visit-workspace-nav a[aria-current='page'] {
+    color: var(--clinic-accent);
+    background: var(--clinic-soft);
+}
+
+.visit-workspace-nav a[aria-current='page'] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.visit-workspace-pending {
+    color: var(--clinic-muted);
+}
+
+.visit-exam-layout {
+    align-items: start;
+}

@@ -1,0 +1,64 @@
+.clinic-schedule-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+@media (min-width: 76rem) {
+    .clinic-schedule-layout {
+        grid-template-columns: minmax(19rem, 0.85fr) minmax(0, 1.25fr);
+        align-items: stretch;
+    }
+}
+
+.clinic-schedule-toolbar,
+.clinic-schedule-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.55rem;
+}
+
+.clinic-schedule-toolbar {
+    justify-content: space-between;
+    align-items: center;
+    min-block-size: 2.75rem;
+}
+
+.clinic-schedule-day-panel {
+    grid-template-rows: auto 1fr;
+}
+
+.clinic-schedule-table {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.clinic-schedule-table .data-table-footer {
+    margin-block-start: auto;
+}
+
+.clinic-schedule-empty-body {
+    display: grid;
+    align-items: center;
+}
+
+.clinic-schedule-arrow {
+    inline-size: 2.75rem;
+    padding: 0;
+    font-size: 1.55rem;
+    line-height: 1;
+}
+
+.clinic-schedule-date {
+    border-block-start: 1px solid var(--clinic-line);
+    padding-block-start: 0.85rem;
+}
+
+.clinic-schedule-patient {
+    color: var(--clinic-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}

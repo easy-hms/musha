@@ -1,0 +1,101 @@
+import { Link } from '@inertiajs/react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { RowActions } from '../../../platform/ui/row-actions';
+import { progressLabel } from '../progress';
+import { stages } from './filters';
+
+export interface VisitRow {
+    progress: string;
+    id: number;
+    stage: string;
+    patientId: number | null;
+    firstName: string | null;
+    lastName: string | null;
+    checkedIn: string | null;
+}
+
+const clock = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+
+function CheckInTime({ value }: { value: string | null }) {
+    return value ? <time dateTime={value}>{clock.format(new Date(`${value}Z`))}</time> : 'Not recorded';
+}
+
+function patientName(visit: VisitRow) {
+    return [visit.firstName, visit.lastName].filter(Boolean).join(' ') || 'Patient not linked';
+}
+
+function VisitActions({ visit, canConsult }: { visit: VisitRow; canConsult: boolean }) {
+    const canBill = visit.patientId != null && ['consulting', 'consultation_completed'].includes(visit.stage);
+    if (!canConsult && !canBill) return null;
+    return (
+        <RowActions label={`Actions for visit ${visit.id} for ${patientName(visit)}`}>
+            {canConsult && (
+                <Link className="row-actions-item" href={`/visits/${visit.id}`}>
+                    Open visit
+                </Link>
+            )}
+            {canBill && (
+                <Link className="row-actions-item" href={`/visits/${visit.id}/dispensing-billing`}>
+                    Dispensing &amp; billing
+                </Link>
+            )}
+        </RowActions>
+    );
+}
+
+export function visitColumns(canConsult: boolean): ColumnDef<VisitRow>[] {
+    return [
+        {
+            id: 'name',
+            accessorFn: patientName,
+            header: 'Patient',
+            cell: ({ row }) => {
+                const visit = row.original;
+                const name = patientName(visit);
+                return (
+                    <div className="visit-identity">
+                        {visit.patientId ? (
+                            <Link className="visit-patient-link" href={`/patients/${visit.patientId}`}>
+                                {name}
+                            </Link>
+                        ) : (
+                            name
+                        )}
+                        <div className="visit-identity-meta clinic-muted">
+                            #{visit.id} · <CheckInTime value={visit.checkedIn} />
+                        </div>
+                    </div>
+                );
+            },
+        },
+        {
+            accessorKey: 'id',
+            header: 'Visit ID',
+            meta: { className: 'visit-col-optional' },
+            cell: ({ row }) => <span className="clinic-muted">#{row.original.id}</span>,
+        },
+        {
+            accessorKey: 'stage',
+            header: 'Workflow status',
+            enableSorting: false,
+            cell: ({ row }) => (
+                <span className="clinic-badge visit-stage" data-stage={row.original.stage}>
+                    {progressLabel(row.original.progress) ?? stages[row.original.stage] ?? row.original.stage}
+                </span>
+            ),
+        },
+        {
+            accessorKey: 'checkedIn',
+            header: 'Checked in',
+            meta: { className: 'visit-col-optional' },
+            cell: ({ row }) => <CheckInTime value={row.original.checkedIn} />,
+        },
+        {
+            id: 'action',
+            header: 'Actions',
+            enableSorting: false,
+            meta: { align: 'end' },
+            cell: ({ row }) => <VisitActions visit={row.original} canConsult={canConsult} />,
+        },
+    ];
+}

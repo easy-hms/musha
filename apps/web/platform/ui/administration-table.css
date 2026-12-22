@@ -1,0 +1,32 @@
+.administration-dialog {
+    inline-size: min(36rem, calc(100% - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    padding: clamp(1rem, 4vw, 1.75rem);
+    border: 1px solid #dbe2ea;
+    border-radius: 1rem;
+    background: #fff;
+    color: #182437;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.administration-dialog::backdrop {
+    background: rgb(15 23 42 / 0.45);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+.administration-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+.administration-dialog-header h2 {
+    margin: 0;
+}
+.administration-directory > .empty-state {
+    min-block-size: 14rem;
+    align-content: center;
+}
+.staff-setup-links {
+    overflow-wrap: anywhere;
+}

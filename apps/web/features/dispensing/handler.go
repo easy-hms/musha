@@ -1,0 +1,392 @@
+package dispensing
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"maps"
+	"net/url"
+	"strconv"
+	"time"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/features/billing"
+	"app/features/optometry"
+	"app/features/patients"
+	"app/features/prescriptions"
+	"app/features/users"
+	"app/features/visits"
+)
+
+func Register(router *routing.Router) {
+	staff := users.StaffRoutes(router)
+	staff.Get("/visits/{visit}/dispensing-billing", showWorkspace).Name("visits.dispensing-billing.show")
+	staff.Get("/visits/{visit}/dispensing", redirectWorkspace(false)).Name("visits.dispensing.show")
+	staff.Get("/visits/{visit}/invoice", redirectWorkspace(true)).Name("visits.invoice.show")
+	staff.Post("/visits/{visit}/dispensing", store).Middleware(users.Require(editQuote)).Name("visits.dispensing.store")
+	staff.Post("/visits/{visit}/dispensing/confirm", confirm).Middleware(users.Require(confirmDispensing)).Name("visits.dispensing.confirm")
+	staff.Post("/visits/{visit}/dispensing/cancellation", cancelOrder).Middleware(users.Require(confirmDispensing)).Name("visits.dispensing.cancellation.store")
+	administration := staff.Middleware(users.Require(users.AdminAccess))
+	administration.Get("/administration/catalog", indexCatalog).Name("administration.catalog.index")
+	administration.Post("/administration/catalog", storeCatalogItem).Name("administration.catalog.store")
+}
+
+func editQuote(ctx context.Context, user *users.User) error { return users.StaffAccess(ctx, user) }
+
+func confirmDispensing(ctx context.Context, user *users.User) error {
+	return users.StaffAccess(ctx, user)
+}
+
+type order struct {
+	ID             int64      `json:"id"`
+	InvoiceID      int64      `json:"-" db:"invoice_id"`
+	PrescriptionID int64      `json:"prescriptionId" db:"prescription_id"`
+	FrameID        int64      `json:"frameId" db:"frame_id"`
+	LensID         int64      `json:"lensId" db:"lens_id"`
+	Currency       string     `json:"currency"`
+	FrameLabel     string     `json:"frameLabel" db:"frame_label"`
+	LensLabel      string     `json:"lensLabel" db:"lens_label"`
+	FramePrice     int64      `json:"frameMinor" db:"frame_minor"`
+	LensPrice      int64      `json:"lensMinor" db:"lens_minor"`
+	Version        int64      `json:"version"`
+	ConfirmedAt    *time.Time `json:"confirmedAt" db:"confirmed_at"`
+	CancelledAt    *time.Time `json:"cancelledAt" db:"cancelled_at"`
+	ReplacesID     *int64     `json:"replacesId"`
+	Fitting        string     `json:"-"`
+}
+
+type draftInput struct {
+	Version    int64          `json:"version"`
+	FrameID    int64          `json:"frameId"`
+	LensID     int64          `json:"lensId"`
+	Fitting    fittingDetails `json:"fitting"`
+	OrderID    int64          `json:"orderId"`
+	InvoiceID  int64          `json:"invoiceId"`
+	ReplacesID int64          `json:"replacesId"`
+}
+
+func (input *draftInput) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.Version, rule.Required, rule.Min(0)),
+		rule.Field(&input.FrameID, rule.Required, rule.Min(1)), rule.Field(&input.LensID, rule.Required, rule.Min(1)))
+}
+
+type confirmation struct {
+	Version int64 `json:"version"`
+	OrderID int64 `json:"orderId"`
+}
+
+func (input *confirmation) Rules() validation.Rules {
+	return validation.For(input, rule.Field(&input.Version, rule.Required, rule.Min(1)))
+}
+
+func redirectWorkspace(openInvoice bool) func(*web.Request) *web.Response {
+	return func(request *web.Request) *web.Response {
+		visit, failure := visitFromRoute(request)
+		if failure != nil {
+			return failure
+		}
+		redirect := web.RedirectRoute("visits.dispensing-billing.show", visit.ID)
+		if openInvoice {
+			return redirect.WithQuery(url.Values{"section": {"invoice"}})
+		}
+		return redirect
+	}
+}
+
+func showWorkspace(request *web.Request) *web.Response {
+	visit, failure := visitFromRoute(request)
+	if failure != nil {
+		return failure
+	}
+	patient, err := model.Find[patients.Patient](request, *visit.PatientID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	canConsult, err := auth.Can(request, users.ViewClinicalVisit)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props := inertia.Props{
+		"visitId": visit.ID, "patientId": patient.ID, "patientName": patient.FirstName + " " + patient.LastName,
+		"canConsult":            canConsult,
+		"prescriptionAvailable": false,
+		"openInvoice":           request.URL.Query().Get("section") == "invoice",
+		"account":               nil, "prescription": nil, "order": nil, "frames": []frame{}, "lenses": []catalogItem{}, "fitting": nil,
+	}
+	var historyID int64
+	if value := request.URL.Query().Get("invoice"); value != "" {
+		historyID, err = strconv.ParseInt(value, 10, 64)
+		if err != nil || historyID < 1 {
+			return web.Abort(404)
+		}
+	}
+	err = db.Transaction(request, func(ctx context.Context) error {
+		progress, err := visits.ReadProgress(ctx, visit.ID)
+		if err != nil {
+			return err
+		}
+		props["progress"] = progress
+		invoice, err := billing.InvoiceProps(ctx, visit.ID, historyID)
+		if err != nil {
+			return err
+		}
+		maps.Copy(props, invoice)
+		if canConsult {
+			available, err := optometry.HasFinalizedExam(ctx, visit.ID)
+			if err != nil {
+				return err
+			}
+			props["prescriptionAvailable"] = available
+		}
+		issued, account, err := prerequisites(ctx, visit.ID)
+		if err != nil {
+			return err
+		}
+		props["account"], props["prescription"] = account, issued
+		history, err := ordersForVisit(visit.ID).WhereNotNull("cancelled_at").Get[order](ctx)
+		if err != nil {
+			return err
+		}
+		props["orderHistory"] = history
+		if issued == nil || account == nil {
+			return nil
+		}
+		saved, err := ordersForVisit(visit.ID).WhereNull("cancelled_at").First[order](ctx)
+		if err == nil {
+			props["order"] = saved
+			props["fitting"] = json.RawMessage(saved.Fitting)
+			labSubmitted, err := db.Table("lab_orders").WhereEq("dispensing_order_id", saved.ID).
+				Where("fulfillment_status", "<>", "cancelled").Exists(ctx)
+			if err != nil {
+				return err
+			}
+			props["orderLabSubmitted"] = labSubmitted
+			if saved.ConfirmedAt != nil {
+				orderOptics, err := prescriptions.IssuedOpticsByID(ctx, saved.PrescriptionID)
+				if err != nil {
+					return err
+				}
+				props["prescription"] = orderOptics
+				return nil
+			}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		frames, err := db.Table("dispensing_frames").WhereEq("currency", account.Currency).
+			Select("id", "code", "name", "price_minor").SelectRaw("on_hand - reserved AS available").
+			OrderBy("name").OrderBy("id").Get[frame](ctx)
+		if err != nil {
+			return err
+		}
+		lenses, err := db.Table("dispensing_lens_packages").WhereEq("currency", account.Currency).
+			OrderBy("name").OrderBy("id").Get[catalogItem](ctx)
+		props["frames"], props["lenses"] = frames, lenses
+		return err
+	})
+	if errors.Is(err, sql.ErrNoRows) && historyID != 0 {
+		return web.Abort(404)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("features/dispensing/page", props)
+}
+
+func ordersForVisit(visitID int64) *db.Query {
+	return db.Table("dispensing_orders").WhereEq("visit_id", visitID).OrderByDesc("id")
+}
+
+func orderForWrite(visitID, expectedID int64) *db.Query {
+	query := db.Table("dispensing_orders").WhereEq("visit_id", visitID).WhereNull("cancelled_at")
+	if expectedID == 0 {
+		return query.WhereNull("replaces_id")
+	}
+	return query.WhereEq("id", expectedID)
+}
+
+func store(request *web.Request) *web.Response {
+	visit, failure := visitFromRoute(request)
+	if failure != nil {
+		return failure
+	}
+	input, err := request.Validate[draftInput]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if invalid := input.Fitting.check(); len(invalid) > 0 {
+		return web.InvalidErrors(invalid)
+	}
+	fitting, err := json.Marshal(input.Fitting)
+	if err != nil {
+		return web.Fail(err)
+	}
+	issued, account, err := prerequisites(request, visit.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if issued == nil || account == nil || account.VoidedAt != nil {
+		return web.Invalid("version", "An issued prescription and consultation invoice are required.")
+	}
+	selectedFrame, err := db.Table("dispensing_frames").WhereEq("id", input.FrameID).WhereEq("currency", account.Currency).
+		WhereRaw("on_hand > reserved").First[catalogItem](request)
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Invalid("frameId", "Choose an in-stock frame priced in the invoice currency.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	selectedLens, err := db.Table("dispensing_lens_packages").WhereEq("id", input.LensID).WhereEq("currency", account.Currency).First[catalogItem](request)
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Invalid("lensId", "Choose a lens package priced in the invoice currency.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	values := db.Values{
+		"frame_id": selectedFrame.ID, "lens_id": selectedLens.ID, "version": input.Version + 1,
+		"frame_label": selectedFrame.label(), "lens_label": selectedLens.label(), "frame_minor": selectedFrame.Price,
+		"lens_minor": selectedLens.Price, "recorded_by": users.CurrentUser(request).ID,
+		"prescription_id": issued.ID, "fitting": string(fitting),
+	}
+	var count int64
+	err = db.Transaction(request, func(ctx context.Context) error {
+		current, err := billing.AccountForVisit(ctx, visit.ID)
+		if err != nil {
+			return err
+		}
+		if current.ID != account.ID || current.VoidedAt != nil || (input.InvoiceID != 0 && current.ID != input.InvoiceID) {
+			return errChanged
+		}
+		if input.Version != 0 {
+			count, err = orderForWrite(visit.ID, input.OrderID).WhereEq("invoice_id", current.ID).
+				WhereEq("version", input.Version).WhereNull("confirmed_at").Update(ctx, values)
+			return err
+		}
+		latest, err := ordersForVisit(visit.ID).First[order](ctx)
+		switch {
+		case err == nil && latest.CancelledAt != nil && latest.ID == input.ReplacesID && input.InvoiceID == current.ID:
+			values["replaces_id"] = latest.ID
+		case errors.Is(err, sql.ErrNoRows) && input.ReplacesID == 0:
+		case err != nil && !errors.Is(err, sql.ErrNoRows):
+			return err
+		default:
+			return errChanged
+		}
+		if input.InvoiceID == 0 && current.ReplacesID != nil {
+			return errChanged
+		}
+		values["visit_id"], values["invoice_id"], values["currency"] = visit.ID, current.ID, current.Currency
+		count, err = db.Table("dispensing_orders").InsertOrIgnore(ctx, values)
+		return err
+	})
+	if errors.Is(err, errChanged) {
+		return web.Invalid("version", err.Error())
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if count != 1 {
+		return web.Invalid("version", "The order changed or was confirmed. Reload before editing.")
+	}
+	inertia.Flash(request, "notice", "Dispensing draft saved. No stock or money has changed.")
+	return web.RedirectRoute("visits.dispensing.show", visit.ID)
+}
+
+var (
+	errChanged = errors.New("The order, prescription, or invoice changed. Review and save the quote before confirming.")
+	errStock   = errors.New("This frame is no longer available. Choose a different frame and save a new quote.")
+)
+
+func confirm(request *web.Request) *web.Response {
+	visit, failure := visitFromRoute(request)
+	if failure != nil {
+		return failure
+	}
+	input, err := request.Validate[confirmation]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	actorID := users.CurrentUser(request).ID
+	var replayed bool
+	err = db.Transaction(request, func(ctx context.Context) error {
+		query := orderForWrite(visit.ID, input.OrderID).
+			WhereExists(db.Table("visit_invoices").WhereColumn("visit_invoices.id", "=", "dispensing_orders.invoice_id").WhereNull("voided_at"))
+		count, err := query.WhereEq("version", input.Version).WhereNull("confirmed_at").
+			WhereNotExists(db.Table("prescriptions").WhereColumn("supersedes_id", "=", "dispensing_orders.prescription_id")).Update(ctx, db.Values{
+			"confirmed_at": time.Now().UTC(), "confirmed_by": actorID, "version": input.Version + 1,
+		})
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			replayed, err = query.WhereEq("version", input.Version+1).WhereNotNull("confirmed_at").Exists(ctx)
+			if err == nil && !replayed {
+				return errChanged
+			}
+			return err
+		}
+		saved, err := query.First[order](ctx)
+		if err != nil {
+			return err
+		}
+		count, err = db.Table("dispensing_frames").WhereEq("id", saved.FrameID).WhereRaw("on_hand > reserved").
+			Update(ctx, db.Values{"reserved": db.Raw("reserved + 1")})
+		if err != nil {
+			return err
+		}
+		if count != 1 {
+			return errStock
+		}
+		return billing.AddDispensingCharge(ctx, saved.InvoiceID, saved.ID, saved.FramePrice+saved.LensPrice, saved.Currency)
+	})
+	if errors.Is(err, errChanged) || errors.Is(err, errStock) {
+		return web.Invalid("confirm", err.Error())
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if replayed {
+		inertia.Flash(request, "notice", "This dispensing order was already confirmed.")
+	} else {
+		inertia.Flash(request, "notice", "Order confirmed. Frame reserved and dispensing added to the invoice.")
+	}
+	return web.RedirectRoute("visits.dispensing.show", visit.ID)
+}
+
+func visitFromRoute(request *web.Request) (visits.Visit, *web.Response) {
+	visit, err := model.FromRoute[visits.Visit](request)
+	if err != nil {
+		return visit, web.Fail(err)
+	}
+	if visit.PatientID == nil || (visit.Stage != visits.Consulting && visit.Stage != visits.ConsultationCompleted) {
+		return visit, web.Abort(409)
+	}
+	return visit, nil
+}
+
+func prerequisites(ctx context.Context, visitID int64) (*prescriptions.IssuedOptics, *billing.VisitAccount, error) {
+	var issued *prescriptions.IssuedOptics
+	record, err := prescriptions.IssuedOpticsForVisit(ctx, visitID)
+	if err == nil {
+		issued = &record
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, err
+	}
+	account, err := billing.AccountForVisit(ctx, visitID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return issued, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return issued, &account, nil
+}

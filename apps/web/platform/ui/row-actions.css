@@ -1,0 +1,50 @@
+.row-actions-trigger {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 0.55rem;
+    color: var(--clinic-muted);
+    cursor: pointer;
+}
+.row-actions-trigger:hover,
+.row-actions-trigger:has(+ .row-actions:popover-open) {
+    background: var(--clinic-soft);
+    color: var(--clinic-accent);
+}
+.row-actions {
+    min-inline-size: 10rem;
+    padding: 0.3rem;
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.6rem;
+    background: var(--clinic-surface);
+    color: var(--clinic-ink);
+    text-align: start;
+    box-shadow: 0 0.45rem 1.1rem #10182822;
+}
+.row-actions-item {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-inline: 0.65rem;
+    border-radius: 0.35rem;
+    text-align: start;
+    cursor: pointer;
+}
+.row-actions-item:hover:not(:disabled) {
+    background: var(--clinic-soft);
+}
+.row-actions-item:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+@supports (position-area: block-end span-inline-start) {
+    .row-actions {
+        inset: auto;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block;
+        margin: 0.2rem 0;
+        justify-self: end;
+    }
+}

@@ -1,0 +1,64 @@
+.clinic-details.patient-identity-details {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.patient-activity-grid {
+    display: grid;
+    align-items: stretch;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.patient-activity-preview {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-inline-size: 0;
+    gap: 0.65rem;
+}
+
+.patient-activity-preview > h2:first-child:not(:last-child) {
+    margin-block: 0;
+}
+
+.patient-activity-preview > footer {
+    grid-row: 3;
+    justify-self: start;
+    align-self: end;
+}
+
+@supports (grid-template-rows: subgrid) {
+    .patient-activity-preview {
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+    }
+}
+
+.patient-text-link {
+    color: var(--clinic-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.patient-activity-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.8rem;
+    margin-block-end: 1rem;
+}
+
+.patient-activity-filters > .clinic-actions,
+.patient-activity-filters > .clinic-error {
+    grid-column: 1 / -1;
+}
+
+.patient-profile-form {
+    max-inline-size: 48rem;
+}
+
+.patient-profile-form .clinic-actions {
+    margin-block-start: 1rem;
+}
+
+.patient-profile-form .clinic-error {
+    margin-block-start: 0.35rem;
+}

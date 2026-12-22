@@ -1,0 +1,169 @@
+import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { Brand, focusFormError } from '../../../platform/clinic-shell';
+import { clearSetupToken, getSetupToken } from './launch-token';
+
+const fields = [
+    { name: 'clinicName', label: 'Clinic name', autocomplete: 'organization', limit: 100 },
+    { name: 'name', label: 'Your full name', autocomplete: 'name', limit: 120 },
+    { name: 'email', label: 'Email address', autocomplete: 'username', type: 'email', limit: 254 },
+    { name: 'password', label: 'Password', autocomplete: 'new-password', type: 'password', limit: 72 },
+    {
+        name: 'passwordConfirmation',
+        label: 'Confirm password',
+        autocomplete: 'new-password',
+        type: 'password',
+        limit: 72,
+    },
+] as const;
+
+export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boolean }) {
+    const token = getSetupToken();
+    const [submissionError, setSubmissionError] = useState('');
+
+    return (
+        <main className="clinic-login" id="main-content">
+            <Head title={staffSetup ? 'Set up your staff account' : 'Set up your clinic'} />
+            <div className="clinic-login-panel">
+                <Brand />
+                <div className="clinic-login-artwork">
+                    <img src="/clinic-sign-in.svg" alt="" width={640} height={500} decoding="async" />
+                </div>
+                <div className="clinic-login-caption">
+                    <p className="clinic-eyebrow">{staffSetup ? 'Team access' : 'First launch'}</p>
+                    <p>
+                        {staffSetup
+                            ? 'Set your own password to join the clinic team.'
+                            : 'Your clinic data stays on this Mac.'}
+                    </p>
+                </div>
+            </div>
+            <div className="clinic-login-form-pane">
+                <section
+                    className="clinic-login-content"
+                    aria-labelledby="setup-title"
+                    onInvalidCapture={({ target }) => {
+                        if (!(target instanceof HTMLInputElement)) return;
+                        const field = fields.find(({ name }) => name === target.name);
+                        if (!field) return;
+                        setSubmissionError((current) => current || `${field.label}: ${target.validationMessage}`);
+                    }}
+                    onInput={() => setSubmissionError('')}
+                >
+                    <div className="clinic-login-mobile-brand">
+                        <Brand />
+                    </div>
+                    <header className="clinic-login-heading">
+                        <p className="clinic-eyebrow">{staffSetup ? 'Staff setup' : 'Clinic setup'}</p>
+                        <h1 id="setup-title">{staffSetup ? 'Set up your staff account' : 'Set up your clinic'}</h1>
+                        <p>
+                            {staffSetup
+                                ? 'Choose a password for your clinic account.'
+                                : 'Create your administrator account. You can add your team on the next screen.'}
+                        </p>
+                    </header>
+                    {token ? (
+                        <Form
+                            id="clinic-setup-form"
+                            method="post"
+                            action={staffSetup ? '/staff/setup' : '/setup'}
+                            className="clinic-stack"
+                            transform={(data) => ({ ...data, setupToken: token })}
+                            onStart={() => setSubmissionError('')}
+                            onSuccess={() => clearSetupToken()}
+                            onError={() => focusFormError('clinic-setup-form')}
+                            onNetworkError={() => {
+                                setSubmissionError(
+                                    staffSetup
+                                        ? 'Could not reach the clinic server. Connect to the clinic network and try again.'
+                                        : 'Could not reach Lara LAN. Open the Mac app and choose Open clinic to get a fresh setup page.',
+                                );
+                                return false;
+                            }}
+                            onHttpException={() => {
+                                setSubmissionError(
+                                    staffSetup
+                                        ? 'Unable to finish setup. Ask your clinic administrator for a new link.'
+                                        : 'Setup could not be completed from this page. Choose Open clinic in the Mac app, then try again.',
+                                );
+                                return false;
+                            }}
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    {fields
+                                        .filter(
+                                            (field) => !staffSetup || ('type' in field && field.type === 'password'),
+                                        )
+                                        .map((field) => {
+                                            const type = 'type' in field ? field.type : 'text';
+                                            const identifier = `setup-${field.name}`;
+                                            const message = errors[field.name];
+                                            const hint = field.name === 'password' ? `${identifier}-hint` : '';
+                                            const describedBy = [hint, message ? `${identifier}-error` : '']
+                                                .filter(Boolean)
+                                                .join(' ');
+                                            return (
+                                                <div className="clinic-field" key={field.name}>
+                                                    <label htmlFor={identifier}>{field.label}</label>
+                                                    <input
+                                                        id={identifier}
+                                                        name={field.name}
+                                                        type={type}
+                                                        autoComplete={field.autocomplete}
+                                                        spellCheck={type === 'text'}
+                                                        minLength={type === 'password' ? 12 : undefined}
+                                                        maxLength={field.limit}
+                                                        required
+                                                        aria-invalid={Boolean(message)}
+                                                        aria-describedby={describedBy || undefined}
+                                                    />
+                                                    {hint && (
+                                                        <p id={hint} className="clinic-muted">
+                                                            Use at least 12 characters.
+                                                        </p>
+                                                    )}
+                                                    {message && (
+                                                        <p
+                                                            id={`${identifier}-error`}
+                                                            className="clinic-error"
+                                                            tabIndex={-1}
+                                                            data-form-error
+                                                        >
+                                                            {message}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    {(submissionError || errors.setupToken) && (
+                                        <p className="clinic-error" role="alert">
+                                            {submissionError || errors.setupToken}
+                                        </p>
+                                    )}
+                                    <button type="submit" className="clinic-button" disabled={processing}>
+                                        {processing
+                                            ? 'Setting up…'
+                                            : staffSetup
+                                              ? 'Activate my account'
+                                              : 'Create clinic and continue'}
+                                    </button>
+                                </>
+                            )}
+                        </Form>
+                    ) : (
+                        <p className="clinic-muted">
+                            {staffSetup ? (
+                                'Open the full setup link shared by your clinic administrator.'
+                            ) : (
+                                <>
+                                    Open Lara LAN on this Mac and choose <strong>Open clinic</strong> to continue setup.
+                                </>
+                            )}
+                        </p>
+                    )}
+                </section>
+            </div>
+        </main>
+    );
+}

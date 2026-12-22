@@ -1,0 +1,65 @@
+.patient-directory-table .data-table-grid {
+    min-inline-size: 39rem;
+}
+.patient-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    overflow-wrap: anywhere;
+}
+.patient-initials {
+    display: grid;
+    flex: 0 0 2.1rem;
+    block-size: 2.1rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--clinic-soft);
+    color: var(--clinic-accent);
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+.patient-identity-meta {
+    display: none;
+}
+.patient-id {
+    color: var(--clinic-muted);
+    font-variant-numeric: tabular-nums;
+}
+.patient-status {
+    display: inline-flex;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.4rem;
+    background: #eff2f5;
+    color: #39465a;
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+.patient-status-seen {
+    background: #eaf1fa;
+    color: #345276;
+}
+.patient-record-link {
+    color: var(--clinic-accent);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+@media (max-width: 43rem) {
+    .patient-directory-table .data-table-grid {
+        min-inline-size: 0;
+    }
+    .patient-directory-table :is(th, td) {
+        padding: 0.55rem;
+    }
+    .patient-directory-table .patient-col-optional {
+        display: none;
+    }
+    .patient-identity-meta {
+        display: block;
+        font-size: 0.77rem;
+    }
+    .patient-initials {
+        display: none;
+    }
+}

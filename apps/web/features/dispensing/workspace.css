@@ -1,0 +1,26 @@
+.dispensing-sections-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-block-end: 1.15rem;
+}
+
+.dispensing-sections-nav a {
+    color: var(--clinic-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.dispensing-workspace-section {
+    scroll-margin-block-start: 1rem;
+}
+
+.dispensing-workspace-section > h2 {
+    font-size: 1.2rem;
+    font-weight: 650;
+}
+
+.dispensing-workspace-section .clinic-card h3 {
+    font-size: 1.08rem;
+    font-weight: 650;
+}

@@ -1,0 +1,54 @@
+.fitting-details {
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.6rem;
+    padding: 0.65rem 0.85rem;
+}
+
+.fitting-details summary {
+    min-block-size: 2.75rem;
+    padding-block: 0.5rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.fitting-details small {
+    margin-inline-start: 0.35rem;
+    color: var(--clinic-muted);
+}
+
+.fitting-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    margin-block-start: 0.8rem;
+}
+
+.fitting-grid fieldset {
+    min-inline-size: 0;
+    border-block-start: 1px solid var(--clinic-line);
+    padding-block-start: 0.5rem;
+}
+
+.fitting-grid legend {
+    font-weight: 650;
+}
+
+.fitting-summary {
+    overflow-wrap: anywhere;
+}
+.fitting-table {
+    inline-size: 100%;
+}
+.fitting-table :is(th, td) {
+    padding: 0.4rem;
+    border-block-end: 1px solid var(--clinic-line);
+}
+.fitting-table th:first-child {
+    text-align: start;
+}
+.fitting-table :is(td, thead th:not(:first-child)) {
+    text-align: center;
+}
+.fitting-table small {
+    display: block;
+}

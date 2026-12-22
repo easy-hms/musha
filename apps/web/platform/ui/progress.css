@@ -1,0 +1,44 @@
+.clinic-progress {
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+}
+
+.clinic-progress-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.clinic-progress progress {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 0.5rem;
+    border: 0;
+    border-radius: 100vw;
+    overflow: clip;
+    background: var(--clinic-line);
+}
+
+.clinic-progress progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+.clinic-progress progress::-webkit-progress-value {
+    background: var(--clinic-accent);
+    border-radius: 100vw;
+}
+
+.clinic-progress progress::-moz-progress-bar {
+    background: var(--clinic-accent);
+    border-radius: 100vw;
+}
+
+@media (forced-colors: active) {
+    .clinic-progress progress {
+        appearance: auto;
+    }
+}

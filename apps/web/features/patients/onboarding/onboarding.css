@@ -1,0 +1,149 @@
+.onboarding-form {
+    --onboarding-gap: 1.25rem;
+    --onboarding-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    --onboarding-optional-width: 61rem;
+}
+.onboarding-workspace {
+    display: grid;
+    gap: var(--onboarding-gap);
+    align-items: start;
+}
+.onboarding-card h2,
+.onboarding-review h2 {
+    font-size: 1.12rem;
+}
+.onboarding-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+}
+.onboarding-optional {
+    margin-inline-start: 0.35rem;
+    color: var(--clinic-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+.onboarding-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding-block: 0.85rem;
+}
+.onboarding-form:not([data-intake-tab='identity']) .onboarding-actions-frame {
+    max-inline-size: var(--onboarding-optional-width);
+}
+.intake-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    border-block-end: 1px solid var(--clinic-line);
+}
+.intake-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border-block-end: 3px solid transparent;
+    color: var(--clinic-muted);
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+.intake-tab[aria-selected='true'] {
+    border-color: var(--clinic-accent);
+    color: var(--clinic-accent);
+    background: var(--clinic-soft);
+    border-radius: 0.45rem 0.45rem 0 0;
+}
+.intake-optional-card {
+    max-inline-size: var(--onboarding-optional-width);
+}
+.intake-optional-card > button {
+    margin-block-start: 1rem;
+}
+.intake-full-field {
+    grid-column: 1 / -1;
+}
+.intake-records {
+    display: grid;
+    gap: 0.8rem;
+}
+.intake-records li {
+    display: grid;
+    gap: 0.3rem;
+    border-block-start: 1px solid var(--clinic-line);
+    padding-block-start: 0.65rem;
+    overflow-wrap: anywhere;
+}
+.intake-records li header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.intake-details-panel details {
+    margin-block-start: 1rem;
+}
+.intake-details-panel summary {
+    color: var(--clinic-accent);
+    font-weight: 650;
+    cursor: pointer;
+}
+.intake-details-panel form {
+    margin-block-start: 0.75rem;
+}
+.onboarding-matches {
+    display: grid;
+    gap: 0.75rem;
+    margin-block-start: 0.65rem;
+}
+.onboarding-matches li {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+    padding-block-start: 0.65rem;
+    border-block-start: 1px solid var(--clinic-line);
+}
+.onboarding-matches a {
+    color: var(--clinic-accent);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 56rem) {
+    .onboarding-workspace {
+        grid-template-columns: var(--onboarding-columns);
+        grid-template-areas:
+            'identity matches'
+            'contact next';
+    }
+    .onboarding-identity {
+        grid-area: identity;
+    }
+    .onboarding-match-card {
+        grid-area: matches;
+    }
+    .onboarding-contact {
+        grid-area: contact;
+    }
+    .onboarding-next {
+        grid-area: next;
+    }
+    .onboarding-form[data-intake-tab='identity'] .onboarding-actions-frame {
+        display: grid;
+        grid-template-columns: var(--onboarding-columns);
+        gap: var(--onboarding-gap);
+    }
+}
+@media (max-width: 32rem) {
+    .onboarding-actions > .clinic-actions {
+        inline-size: 100%;
+    }
+    .onboarding-actions > .clinic-actions > .clinic-button {
+        flex: 1 1 10rem;
+    }
+}

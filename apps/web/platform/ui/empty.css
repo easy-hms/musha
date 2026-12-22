@@ -1,0 +1,35 @@
+.empty-state {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.65rem;
+    min-inline-size: 0;
+    padding: 0.9rem 0.65rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.empty-state-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: 0.65rem;
+    background: var(--clinic-soft);
+    color: var(--clinic-accent);
+}
+
+.empty-state-copy {
+    display: grid;
+    gap: 0.2rem;
+    max-inline-size: 34ch;
+}
+
+.empty-state-title {
+    font-size: 0.95rem;
+    font-weight: 650;
+}
+
+.empty-state-copy > .clinic-muted {
+    font-size: 0.875rem;
+}

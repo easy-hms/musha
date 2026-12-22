@@ -1,0 +1,105 @@
+.month-calendar {
+    min-inline-size: 0;
+}
+
+.month-calendar-heading,
+.month-calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.month-calendar-heading {
+    justify-content: space-between;
+    min-block-size: 2.75rem;
+}
+
+.month-calendar-arrow {
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.6rem;
+    font-size: 1.55rem;
+    line-height: 1;
+}
+
+.month-calendar-arrow:hover {
+    background: var(--clinic-soft);
+}
+
+.month-calendar-grid {
+    table-layout: fixed;
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0.15rem;
+    text-align: center;
+}
+
+.month-calendar-grid th {
+    block-size: 2rem;
+    vertical-align: middle;
+    color: var(--clinic-muted);
+    font-size: 0.72rem;
+    overflow-wrap: anywhere;
+}
+
+.month-calendar-day {
+    display: grid;
+    grid-template-rows: auto 1.1rem;
+    min-block-size: 3.15rem;
+    padding: 0.25rem clamp(0.18rem, 0.55vw, 0.45rem);
+    border: 1px solid var(--clinic-line);
+    border-radius: 0.5rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.month-calendar-day time {
+    justify-self: start;
+    line-height: 1.25;
+}
+
+.month-calendar-day .month-calendar-count {
+    grid-row: 2;
+    align-self: end;
+    justify-self: end;
+}
+
+.month-calendar-day:hover {
+    background: var(--clinic-soft);
+}
+.month-calendar-day[aria-current='date'] time {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+.month-calendar-grid [aria-selected='true'] .month-calendar-day {
+    background: var(--clinic-accent);
+    border-color: var(--clinic-accent);
+    color: white;
+}
+
+.month-calendar-count {
+    display: inline-grid;
+    min-inline-size: 1.12rem;
+    min-block-size: 1.05rem;
+    place-items: center;
+    padding-inline: 0.2rem;
+    border-radius: 1rem;
+    background: var(--clinic-soft);
+    color: var(--clinic-accent);
+    font-size: 0.7rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.month-calendar-grid [aria-selected='true'] .month-calendar-count {
+    background: white;
+}
+.month-calendar-help {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+}
