@@ -180,7 +180,7 @@ func printOutgoingReferral(request *web.Request) *web.Response {
 	if failure != nil {
 		return failure
 	}
-	return inertia.Render("platform/clinical-document", inertia.Props{
+	return inertia.Render("ui/clinical-document", inertia.Props{
 		"kind": "referral", "recordId": record.ID, "visitId": record.VisitID, "issuedAt": record.CreatedAt,
 		"issuer": record.Signer, "patientName": record.PatientName, "birthDate": record.BirthDate,
 		"recipient": record.Recipient, "urgency": record.Urgency, "reason": record.Reason,

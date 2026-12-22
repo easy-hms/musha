@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import concurrently from 'concurrently';
+import { developmentPorts } from '../../tooling/dev/ports.mjs';
 
 if (spawnSync('caddy', ['version'], { stdio: 'ignore' }).status !== 0) {
     console.error(
@@ -8,20 +9,7 @@ if (spawnSync('caddy', ['version'], { stdio: 'ignore' }).status !== 0) {
     process.exit(1);
 }
 
-function port(name, fallback) {
-    const value = Number(process.env[name] ?? fallback);
-    if (!Number.isInteger(value) || value < 1024 || value > 65535) {
-        throw new Error(`${name} must be a port between 1024 and 65535.`);
-    }
-    return String(value);
-}
-
-const httpsPort = port('LARA_DEV_HTTPS_PORT', 8443);
-const appPort = port('LARA_DEV_APP_PORT', 8000);
-const vitePort = port('LARA_DEV_VITE_PORT', 5173);
-if (new Set([httpsPort, appPort, vitePort]).size !== 3) {
-    throw new Error('Caddy, Laravel, and Vite need distinct ports.');
-}
+const { https: httpsPort, app: appPort, vite: vitePort } = developmentPorts();
 
 const origin = `https://localhost:${httpsPort}`;
 Object.assign(process.env, {

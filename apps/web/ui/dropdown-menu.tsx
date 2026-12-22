@@ -53,6 +53,10 @@ export function DropdownMenuLabel(props: Omit<Menu.GroupLabel.Props, 'className'
     );
 }
 
+export function DropdownMenuItem(props: Omit<Menu.Item.Props, 'className'>) {
+    return <Menu.Item data-slot="dropdown-menu-item" className={itemStyle} {...props} />;
+}
+
 export function DropdownMenuLink({ children, ...props }: ComponentProps<typeof Link>) {
     return (
         <Menu.LinkItem data-slot="dropdown-menu-item" className={itemStyle} render={<Link {...props} />}>
@@ -63,11 +67,13 @@ export function DropdownMenuLink({ children, ...props }: ComponentProps<typeof L
 
 export function DropdownMenuFormItem({
     action,
+    fields,
     confirmation,
     errorField,
     children,
 }: {
     action: string;
+    fields?: Record<string, string>;
     confirmation?: string;
     errorField?: string;
     children: ReactNode;
@@ -77,6 +83,7 @@ export function DropdownMenuFormItem({
         <Form
             action={action}
             method="post"
+            transform={fields ? () => fields : undefined}
             onBefore={() => !confirmation || window.confirm(confirmation)}
             onSuccess={close}
         >

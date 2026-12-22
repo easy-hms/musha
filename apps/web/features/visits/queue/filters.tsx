@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FilterDateRange, FilterPanel } from '../../../platform/ui/filter-panel';
+import { FilterDateRange, FilterPanel } from '../../../ui/filter-panel';
 
 export const emptyVisitFilters = { patientName: '', visitId: '', stage: 'all', from: '', to: '' };
 export type VisitFilters = typeof emptyVisitFilters;

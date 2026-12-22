@@ -75,7 +75,7 @@ func (command *StaffAccountCommand) Run(ctx context.Context, terminal *console.C
 var errStaffState = errors.New("No staff account found in the required state.")
 
 func changeStaffAccount(ctx context.Context, query *db.Query, action string) error {
-	values := db.Values{"session_generation": db.Raw("session_generation + 1"), "remember_token": nil, "updated_at": time.Now().UTC()}
+	values := revokedStaffCredentials()
 	switch action {
 	case "disable":
 		query = query.WhereNull("disabled_at")
@@ -95,4 +95,11 @@ func changeStaffAccount(ctx context.Context, query *db.Query, action string) err
 		return errStaffState
 	}
 	return nil
+}
+
+func revokedStaffCredentials() db.Values {
+	return db.Values{
+		"session_generation": db.Raw("session_generation + 1"), "remember_token": nil, "updated_at": time.Now().UTC(),
+		"recovery_token_digest": nil, "recovery_token_expires_at": nil,
+	}
 }

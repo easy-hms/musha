@@ -3,12 +3,13 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { artifacts, clinicVersion } from './clinic-payload.mjs';
 
 const archive = resolve(process.argv[2]);
-const root = mkdtempSync(join(tmpdir(), 'lara-lan-package-smoke-'));
+mkdirSync(artifacts, { recursive: true });
+const root = mkdtempSync(join(artifacts, 'lara-lan-package-smoke-'));
 const platform = process.platform === 'win32' ? 'windows' : process.platform;
 const architecture = process.arch === 'x64' ? 'amd64' : process.arch;
 const bundle = `lara-lan-${platform}-${architecture}`;
@@ -21,6 +22,11 @@ try {
     assert.equal(basename(archive), `${bundle}.${platform === 'windows' ? 'zip' : 'tar.gz'}`);
     const tar = platform === 'windows' ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
     execFileSync(tar, ['-xf', archive, '-C', root], { stdio: 'inherit' });
+    assert.deepEqual(JSON.parse(readFileSync(join(directory, 'payload.json'), 'utf8')), {
+        version: clinicVersion,
+        platform,
+        architecture,
+    });
     if (platform === 'windows') {
         const overwrite = spawnSync(
             'pwsh',
@@ -68,7 +74,12 @@ try {
     assert.ok(ready, 'Packaged clinic did not start');
     const response = await fetch(`${origin}/login`);
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /features\/users\/page/);
+    const login = await response.text();
+    assert.match(login, /features\/users\/page/);
+    const manifest = JSON.parse(readFileSync(join(directory, 'public', 'build', 'manifest.json'), 'utf8'));
+    const entry = `/build/${manifest['app.tsx'].file}`;
+    assert.ok(login.includes(entry), 'The app uses the packaged frontend entry');
+    assert.equal((await fetch(`${origin}${entry}`)).status, 200);
     assert.equal((await fetch(`${origin}/clinic-sign-in.svg`)).status, 200);
     console.log(`Verified ${basename(archive)}: fresh SQLite migration, login, and static assets.`);
 } finally {

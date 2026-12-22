@@ -1,19 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { artifacts, buildClinicPayload, clinicVersion } from './clinic-payload.mjs';
 
-const app = fileURLToPath(new URL('..', import.meta.url));
-const workspace = fileURLToPath(new URL('../../..', import.meta.url));
 const architecture = process.argv[2] ?? (process.arch === 'arm64' ? 'arm64' : 'amd64');
 if (process.platform !== 'darwin' || !['arm64', 'amd64'].includes(architecture) || process.argv.length > 3) {
     throw new Error('Run on macOS with the Command Line Tools: npm run package:mac -- [arm64|amd64]');
 }
 
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: 'inherit', ...options });
-const release = join(app, 'release', 'mac');
-const output = join(workspace, '.agents', 'artifacts');
+const release = join(import.meta.dirname, 'mac');
 const appIdentity = process.env.LARA_MAC_APP_SIGN_IDENTITY;
 const installerIdentity = process.env.LARA_MAC_INSTALLER_SIGN_IDENTITY;
 const sparkleSource = process.env.LARA_MAC_SPARKLE_FRAMEWORK;
@@ -36,23 +32,18 @@ if (feed || publicKey) {
         throw new Error('A live update channel requires Sparkle and both Developer ID signing identities.');
     }
 }
-const staging = mkdtempSync(join(tmpdir(), 'lara-lan-mac-'));
-const bundle = join(staging, 'Lara LAN.app');
-const contents = join(bundle, 'Contents');
-const resources = join(contents, 'Resources');
 const version = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(release, 'Info.plist')], {
     encoding: 'utf8',
 }).trim();
+if (version !== clinicVersion) throw new Error('The macOS package version does not match the clinic payload.');
+mkdirSync(artifacts, { recursive: true });
+const staging = mkdtempSync(join(artifacts, 'lara-lan-mac-'));
+const bundle = join(staging, 'Lara LAN.app');
+const contents = join(bundle, 'Contents');
+const resources = join(contents, 'Resources');
 try {
-    run('npm', ['run', 'build'], { cwd: workspace });
-    mkdirSync(join(resources, 'public'), { recursive: true });
+    const executable = buildClinicPayload(resources, { platform: 'darwin', architecture });
     mkdirSync(join(contents, 'MacOS'), { recursive: true });
-    mkdirSync(output, { recursive: true });
-    const executable = join(resources, 'clinic');
-    run('go', ['build', '-trimpath', '-o', executable, '.'], {
-        cwd: app,
-        env: { ...process.env, GOOS: 'darwin', GOARCH: architecture, CGO_ENABLED: '0' },
-    });
     const swiftArchitecture = architecture === 'amd64' ? 'x86_64' : 'arm64';
     const frameworks = join(contents, 'Frameworks');
     const sparkle = join(frameworks, 'Sparkle.framework');
@@ -87,10 +78,6 @@ try {
         run('plutil', ['-insert', 'SUEnableAutomaticChecks', '-bool', 'NO', plist]);
         run('plutil', ['-insert', 'SUAllowsAutomaticUpdates', '-bool', 'NO', plist]);
     }
-    cpSync(join(app, 'release', 'install.env'), join(resources, 'install.env'));
-    for (const asset of ['build', 'clinic-sign-in.svg', 'favicon.ico']) {
-        cpSync(join(app, 'public', asset), join(resources, 'public', asset), { recursive: true });
-    }
     const signing = appIdentity ? ['--sign', appIdentity, '--options', 'runtime', '--timestamp'] : ['--sign', '-'];
     run('codesign', ['--force', ...signing, executable]);
     if (sparkleSource) {
@@ -107,7 +94,7 @@ try {
     }
     run('codesign', ['--force', ...signing, bundle]);
     run('codesign', ['--verify', '--deep', '--strict', bundle]);
-    const installer = join(output, `lara-lan-macos-${architecture}.pkg`);
+    const installer = join(artifacts, `lara-lan-macos-${architecture}.pkg`);
     run('pkgbuild', [
         '--component',
         bundle,
@@ -122,7 +109,7 @@ try {
     ]);
     console.log(`Mac installer: ${installer}`);
     if (feed) {
-        const update = join(output, `lara-lan-macos-${architecture}-${version}.zip`);
+        const update = join(artifacts, `lara-lan-macos-${architecture}-${version}.zip`);
         run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', bundle, update]);
         console.log(`Signed app archive (notarize and staple before publishing): ${update}`);
     }

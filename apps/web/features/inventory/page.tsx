@@ -1,7 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { ClinicShell } from '../../platform/clinic-shell';
-import { Empty } from '../../platform/ui/empty';
+import { ClinicShell } from '../../ui/clinic-shell';
+import { Empty } from '../../ui/empty';
 
 interface Frame {
     id: number;

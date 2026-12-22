@@ -47,7 +47,7 @@ func TestClinicalFollowUpIsSignedAndDoesNotChangeFinalizedExam(t *testing.T) {
 	printPath := fmt.Sprintf("%s/outgoing-referrals/%d/print", path, referralID)
 	client.Get(printPath).AssertRedirect("/login")
 	staff.Get(printPath).AssertForbidden()
-	signedIn.Get(printPath).AssertOK().AssertInertia("platform/clinical-document").AssertHeader("Cache-Control", "no-store").
+	signedIn.Get(printPath).AssertOK().AssertInertia("ui/clinical-document").AssertHeader("Cache-Control", "no-store").
 		AssertProp("kind", "referral").AssertProp("patientName", "Demo Patient").AssertProp("issuer", clinician.Name)
 }
 

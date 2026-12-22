@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Empty } from '../../platform/ui/empty';
+import { Empty } from '../../ui/empty';
 import {
     backgroundFields,
     eyes,

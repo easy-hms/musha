@@ -18,12 +18,14 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/patients"
 	"app/features/users"
 	"app/features/visits"
 )
 
 func Register(router *routing.Router) {
 	staff := users.StaffRoutes(router)
+	registerCashReconciliation(staff.Middleware(users.Require(users.AdminAccess)))
 	staff.Post("/visits/{visit}/invoice", store).Middleware(users.Require(createInvoice)).Name("visits.invoice.store")
 	staff.Post("/visits/{visit}/invoice/payments", storePayment).Middleware(users.Require(recordPayment)).Name("visits.invoice.payments.store")
 	staff.Post("/visits/{visit}/invoice/events", storeInvoiceEvent).Middleware(users.Require(users.AdminAccess)).Name("visits.invoice.events.store")
@@ -259,7 +261,7 @@ func storePayment(request *web.Request) *web.Response {
 		payments := db.Table("visit_payments")
 		count, err := payments.InsertOrIgnore(ctx, db.Values{
 			"invoice_id": identifier, "submission_key": input.Key, "amount_minor": amount,
-			"recorded_by": actorID, "created_at": time.Now().UTC(),
+			"recorded_by": actorID, "created_at": patients.ClinicNow(ctx).UTC(),
 		})
 		if err != nil {
 			return err

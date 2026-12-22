@@ -1,11 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { useId, type ReactNode } from 'react';
-import { ClinicShell } from '../../platform/clinic-shell';
+import { ClinicShell } from '../../ui/clinic-shell';
 
 interface Props {
     day: string;
     displayDay: string;
-    appointments: number;
+    appointmentWeek: AppointmentDay[];
     actionable: number;
     unpaid: number;
     invoiceRows: { id: number; visitId: number; currency: string; balanceMinor: number }[];
@@ -16,10 +16,18 @@ interface Props {
     lowStock: number | null;
 }
 
+interface AppointmentDay {
+    day: string;
+    count: number;
+}
+
+const weekdayFormat = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' });
+const fullDateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' });
+
 export default function Dashboard({
     day,
     displayDay,
-    appointments,
+    appointmentWeek,
     actionable,
     unpaid,
     invoiceRows,
@@ -43,7 +51,7 @@ export default function Dashboard({
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Summary
                     title="Today’s appointments"
-                    count={appointments}
+                    count={appointmentWeek[0].count}
                     description="Scheduled and checked-in bookings today."
                 >
                     <Link className="clinic-link" href={`/appointments?day=${day}`}>
@@ -71,6 +79,7 @@ export default function Dashboard({
                     </Summary>
                 )}
             </div>
+            <AppointmentOutlook days={appointmentWeek} />
             <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
                 <Summary title="Unpaid invoices" count={unpaid} description="Open invoices with a balance due.">
                     {invoiceRows.length ? (
@@ -146,6 +155,49 @@ export default function Dashboard({
                 </Summary>
             </div>
         </ClinicShell>
+    );
+}
+
+function AppointmentOutlook({ days }: { days: AppointmentDay[] }) {
+    const heading = useId();
+    const maxCount = Math.max(1, ...days.map(({ count }) => count));
+    return (
+        <section className="clinic-card mt-4" aria-labelledby={heading}>
+            <h2 id={heading}>Appointments over the next 7 days</h2>
+            <p className="text-sm text-clinic-muted">
+                Scheduled and checked-in bookings. Select a day to open its schedule.
+            </p>
+            <ul className="mt-3 grid grid-cols-7 gap-1 sm:gap-3">
+                {days.map(({ day, count }, index) => {
+                    const date = new Date(`${day}T00:00:00Z`);
+                    const label = `${fullDateFormat.format(date)}: ${count} ${count === 1 ? 'appointment' : 'appointments'}`;
+                    return (
+                        <li key={day} className="min-w-0">
+                            <Link
+                                className={`grid justify-items-center gap-1 rounded-lg px-0.5 py-2 text-center text-clinic-ink hover:bg-clinic-soft focus-visible:ring-2 focus-visible:ring-clinic-accent sm:px-2 ${index === 0 ? 'bg-clinic-soft' : ''}`}
+                                href={`/appointments?day=${day}`}
+                                aria-label={label}
+                            >
+                                <span
+                                    className="flex h-20 w-full items-end justify-center border-b border-clinic-line"
+                                    aria-hidden="true"
+                                >
+                                    <span
+                                        className="w-3/5 max-w-14 rounded-t bg-clinic-accent"
+                                        style={{ height: `${(count / maxCount) * 100}%` }}
+                                    />
+                                </span>
+                                <span className="text-sm font-semibold tabular-nums">{count}</span>
+                                <time dateTime={day} className="grid text-xs leading-tight text-clinic-muted">
+                                    <span>{index === 0 ? 'Today' : weekdayFormat.format(date)}</span>
+                                    <span>{date.getUTCDate()}</span>
+                                </time>
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
     );
 }
 

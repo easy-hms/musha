@@ -1,6 +1,6 @@
 import { Form, Head, Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { ClinicShell } from '../../platform/clinic-shell';
+import { ClinicShell } from '../../ui/clinic-shell';
 import { VisitWorkspaceHeader } from '../visits/workspace-header';
 import './prescription.css';
 

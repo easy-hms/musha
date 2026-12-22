@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ClinicShell } from '../../../../../platform/clinic-shell';
+import { ClinicShell } from '../../../../../ui/clinic-shell';
 import { PatientBreadcrumb, type PatientIdentity } from '../../dashboard';
 
 export default function ConfirmPatientMerge({

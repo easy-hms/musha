@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'apps/desktop/**'
+      - 'tooling/release/**'
       - 'apps/web/main.go'
       - 'apps/web/platform/desktop.go'
       - 'apps/web/platform/desktop_test.go'

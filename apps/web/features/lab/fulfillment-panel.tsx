@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { focusFormError } from '../../platform/clinic-shell';
+import { focusFormError } from '../../ui/clinic-shell';
 
 const statuses: Record<string, string> = {
     queued: 'Awaiting manual send',

@@ -13,29 +13,57 @@ jobs:
   release-plan:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.version.outputs.tag }}
+      tag: ${{ steps.plan.outputs.tag }}
+      package: ${{ steps.plan.outputs.package }}
     steps:
-      - if: github.event_name == 'push'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - if: github.event_name == 'push'
-        id: version
+      - id: plan
         shell: bash
         env:
-          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
         run: |
-          if [[ "$BEFORE" == '0000000000000000000000000000000000000000' ]]; then exit 0; fi
-          previous=$(git show "$BEFORE:apps/web/package.json" | jq -r '.version // empty')
-          current=$(jq -r '.version' apps/web/package.json)
-          if [[ -n "$previous" && "$previous" != "$current" ]]; then
-            [[ "$current" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-            grep -Fxq "## $current" apps/web/CHANGELOG.md
-            echo "tag=v$current" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE" == '0000000000000000000000000000000000000000' ]]; then
+            echo 'package=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            previous=$(git show "$BASE:apps/web/package.json" | jq -r '.version // empty')
+            current=$(jq -r '.version' apps/web/package.json)
+            if [[ -n "$previous" && "$previous" != "$current" ]]; then
+              [[ "$current" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+              grep -Fxq "## $current" apps/web/CHANGELOG.md
+              printf 'tag=v%s\npackage=true\n' "$current" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          changed=$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")
+          if grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
+            echo 'package=true' >> "$GITHUB_OUTPUT"
           fi
 
+  verify:
+    name: Fast clinic checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/web/go.mod
+          cache-dependency-path: apps/web/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+
   playwright:
+    name: Browser journeys
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,11 +77,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run release:check
-      - run: npm run check && npm run types:check
       - run: npm exec --workspace @lara-lan/web -- playwright install --with-deps chromium webkit
       - run: npm run test:e2e
-      - run: npm test && go -C apps/web vet ./...
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -63,6 +88,7 @@ jobs:
 
   package:
     needs: release-plan
+    if: needs.release-plan.outputs.package == 'true'
     name: Package ${{ matrix.platform }} ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
@@ -96,20 +122,20 @@ jobs:
           foreach ($file in 'install.ps1', 'start.ps1') {
             $tokens = $null
             $errors = $null
-            $null = [System.Management.Automation.Language.Parser]::ParseFile("$PWD/apps/web/release/$file", [ref]$tokens, [ref]$errors)
+            $null = [System.Management.Automation.Language.Parser]::ParseFile("$PWD/tooling/release/$file", [ref]$tokens, [ref]$errors)
             if ($errors.Count) { throw ($errors -join "`n") }
           }
       - if: matrix.platform != 'macos'
         run: |
           npm run package:installer -- '${{ matrix.platform }}' '${{ matrix.arch }}'
       - if: matrix.platform != 'macos'
-        run: node apps/web/release/verify-package.mjs '.agents/artifacts/${{ env.ASSET }}'
+        run: node tooling/release/verify-package.mjs '.agents/artifacts/${{ env.ASSET }}'
       - if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != ''
         shell: bash
         env:
           RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
         run: |
-          version=$(plutil -extract CFBundleShortVersionString raw apps/web/release/mac/Info.plist)
+          version=$(plutil -extract CFBundleShortVersionString raw tooling/release/mac/Info.plist)
           [[ "$RELEASE_TAG" == "v$version" ]]
       - name: Import Developer ID certificates for a release
         if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
@@ -147,7 +173,13 @@ jobs:
           pkgutil --expand-full ".agents/artifacts/$ASSET" "$RUNNER_TEMP/expanded-pkg"
           launcher=$(find "$RUNNER_TEMP/expanded-pkg" -type f -name LaraLAN -print -quit)
           test -n "$launcher"
-          codesign --verify --deep --strict "${launcher%/Contents/MacOS/LaraLAN}"
+          bundle="${launcher%/Contents/MacOS/LaraLAN}"
+          version=$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")
+          jq -e --arg version "$version" --arg architecture '${{ matrix.arch }}' \
+            '. == {version: $version, platform: "darwin", architecture: $architecture}' \
+            "$bundle/Contents/Resources/payload.json"
+          test -f "$bundle/Contents/Resources/public/build/manifest.json"
+          codesign --verify --deep --strict "$bundle"
           [[ "$(lipo -archs "$launcher")" == '${{ matrix.arch == 'amd64' && 'x86_64' || 'arm64' }}' ]]
       - name: Notarize and staple the macOS installer
         if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
@@ -177,7 +209,7 @@ jobs:
 
   publish:
     if: needs.release-plan.outputs.tag != ''
-    needs: [release-plan, playwright, package]
+    needs: [release-plan, verify, playwright, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write

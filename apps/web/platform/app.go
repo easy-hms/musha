@@ -37,7 +37,7 @@ func Options() laravel.Options {
 
 			m.Web.Append(inertia.Middleware{
 				Share:          share,
-				ErrorPage:      "platform/error",
+				ErrorPage:      "ui/error",
 				EncryptHistory: true,
 			})
 		},
@@ -62,6 +62,7 @@ func Options() laravel.Options {
 			&inspire{}, &users.ProvisionStaff{Role: users.Clinician}, &users.ProvisionStaff{Role: users.Admin}, &dispensing.AddCatalogItem{},
 			&users.StaffAccountCommand{Action: "disable"}, &users.StaffAccountCommand{Action: "enable"},
 			&users.StaffAccountCommand{Action: "revoke-sessions"},
+			&users.ResetStaffPassword{},
 			&clinicBackup{},
 		},
 		Schedule:  scheduleCommands,

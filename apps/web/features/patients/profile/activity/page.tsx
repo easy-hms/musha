@@ -1,10 +1,10 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
-import { ClinicShell } from '../../../../platform/clinic-shell';
-import { DataTable } from '../../../../platform/ui/data-table';
-import { RowActions } from '../../../../platform/ui/row-actions';
-import { DropdownMenuFormItem, DropdownMenuLink } from '../../../../platform/ui/dropdown-menu';
+import { ClinicShell } from '../../../../ui/clinic-shell';
+import { DataTable } from '../../../../ui/data-table';
+import { RowActions } from '../../../../ui/row-actions';
+import { DropdownMenuFormItem, DropdownMenuLink } from '../../../../ui/dropdown-menu';
 import { Field } from '../../onboarding/fields';
 import {
     ActivityTime,

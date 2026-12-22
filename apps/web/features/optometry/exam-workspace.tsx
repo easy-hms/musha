@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useId, useRef, useState } from 'react';
-import { Progress } from '../../platform/ui/progress';
+import { Progress } from '../../ui/progress';
 import {
     backgroundFields,
     hasMeasurement,

@@ -52,7 +52,7 @@ These accepted decisions describe the initial Laravel Go port of the Easy HMS co
 
 **Combined search:** Present an expandable form with name keywords, exact patient ID, exact birth date, visit status, and an inclusive last-visit date range. Nonempty filters are intersected, and applying them resets to the first page. The table lists the applied filters separately from the draft form. Escape returns focus to the search trigger; expansion is instant when reduced motion is requested.
 
-**Reuse:** `platform/ui/data-table.tsx` renders a typed TanStack table with sortable headers, pagination, and loading, empty, and error states. It accepts a configured table instance rather than owning data fetching or deciding between client and server pagination. Features define columns, filters, row actions, and responsive visibility; column metadata carries presentation hints into the shared markup.
+**Reuse:** `ui/data-table.tsx` renders a typed TanStack table with sortable headers, pagination, and loading, empty, and error states. It accepts a configured table instance rather than owning data fetching or deciding between client and server pagination. Features define columns, filters, row actions, and responsive visibility; column metadata carries presentation hints into the shared markup.
 
 ## ADR 007 — Patient registration gets a dedicated onboarding page
 
@@ -215,3 +215,19 @@ Show the active schedule in clinic-local time, visit stages that need a staff ac
 ## ADR 036 — Pilot Tauri as the host operator console
 
 Keep the clinic UI in the browser and use the native window only for local process supervision, connection checks, backups and explicit signed updates. Preserve the Swift launcher’s macOS state path and exclusive lock. Bind the Go sidecar to loopback, use a private stdin pipe to request graceful shutdown, and do not bring the server online if a pre-migration backup fails. Publish separate pilot packages, leaving stable installers and Sparkle unchanged until native signed update rehearsals pass. Do not expose patient data or app-admin privileges in the launcher.
+
+## ADR 037 — Package both apps through a versioned clinic payload
+
+Keep distribution and version tooling outside the clinic feature and desktop runtime trees. Build a target-specific Go server and its matching web assets together in an isolated staging directory, and label that payload with its clinic version and target. The stable archives, Swift installer, and Tauri resource bundle consume this layout without duplicating the asset list or depending on a development build. Each wrapper still owns its own packaging and signing.
+
+## ADR 038 — Separate shared web UI from server wiring
+
+Put cross-feature React components and styles in `apps/web/ui`. Keep Inertia feature pages beside their Go handlers and keep the embedded HTML shell with Laravel wiring in `apps/web/platform`. Shared Inertia pages use `ui/` component names so the Go template and Vite resolver target the same built chunks. This is a source boundary, not a second web runtime or a change to clinic URLs.
+
+## ADR 039 — Reconcile physical cash without editing invoices
+
+Use visit payments and explicit refund events as the cash ledger, including transactions on subsequently voided invoices. Bound each report by local midnight and the next local midnight and never total across currencies. A dated drawer count records the float, counts, totals, actor, and discrepancy note. It is append-only and checked against the current ledger and latest count inside the write transaction. Late cash activity calls for a recount rather than revising prior records.
+
+## ADR 040 — Recover active staff accounts without an email service
+
+An administrator may generate a one-time, 30-minute reset link only for an active staff or clinician account. Its digest and expiry are stored; the fragment is removed before Inertia initializes. Reissuing, changing access, and using a link invalidate it. Resetting updates the password and revokes existing sessions in the same write, then returns to normal sign-in. Only the host command can reset an administrator password. Browser recovery never activates or re-enables an account.

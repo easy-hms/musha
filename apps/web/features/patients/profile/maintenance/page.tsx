@@ -1,6 +1,6 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { ClinicShell } from '../../../../platform/clinic-shell';
+import { ClinicShell } from '../../../../ui/clinic-shell';
 import { PatientBreadcrumb, type PatientIdentity } from '../dashboard';
 
 interface RecordEvent {

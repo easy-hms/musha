@@ -8,12 +8,23 @@ test('[STOCK-01, HOME-01] overview links to clinic work and admin stock reconcil
 }) => {
     const patient = await register(page, 'OverviewBooking');
     const day = await book(page, patient);
+    const lastDay = await book(page, patient, 6);
+    const outsideWeek = await book(page, patient, 7);
     const visit = await prepareQuote(page.context(), 'OverviewBalance');
     await link(page, 'Overview').click();
     await expect(page.getByRole('heading', { name: 'Clinic overview' })).toBeVisible();
     const appointments = page.getByRole('region', { name: 'Today’s appointments' });
     await expect(appointments.getByText('1', { exact: true })).toBeVisible();
     await expect(link(page, 'Open today’s schedule')).toHaveAttribute('href', `/appointments?day=${day}`);
+    const outlook = page.getByRole('region', { name: 'Appointments over the next 7 days' });
+    await expect(outlook.getByRole('link')).toHaveCount(7);
+    await expect(outlook.getByRole('link', { name: /: 0 appointments$/ })).toHaveCount(5);
+    await expect(outlook.locator(`[href="/appointments?day=${outsideWeek}"]`)).toHaveCount(0);
+    const lastDayLink = outlook.getByRole('link', { name: /: 1 appointment$/ }).last();
+    await expect(lastDayLink).toHaveAttribute('href', `/appointments?day=${lastDay}`);
+    await lastDayLink.press('Enter');
+    await expect(page).toHaveURL(`/appointments?day=${lastDay}`);
+    await link(page, 'Overview').click();
     await expect(link(page, 'Open visit queue')).toHaveAttribute('href', '/visits');
     await expect(link(page, 'Open lab queue')).toHaveAttribute('href', '/lab');
     await expect(page.getByRole('heading', { name: 'Low-stock frames' })).toHaveCount(0);

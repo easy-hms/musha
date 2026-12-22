@@ -5,8 +5,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 ## Project Layout
 
 - `features/<feature>/` — Feature routes, handlers, models, factories, React pages, and tests, as needed.
-- `platform/` — Laravel options (`platform.Options()`), shared routes and middleware, console and event wiring, embedded views, and the shared error page.
-- `platform/ui/` — Reusable UI primitives. Features own their column definitions, filters, actions, and data fetching.
+- `platform/` — Go application wiring: Laravel options (`platform.Options()`), routes and middleware, console and events, and embedded server views.
+- `ui/` — Shared React shell, UI primitives, styles, and cross-feature Inertia pages. Features own their column definitions, filters, actions, and data fetching.
 - `database/` — Migrations, schema dumps, and seeders in Laravel's standard locations.
 - `app.tsx` and `app.css` — Inertia entry point, feature page resolution, and global styles.
 - `tests/` — Shared HTTP test setup (`tests.New(t)`); place tests next to the code they cover.

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../platform/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../ui/tabs';
 
 const tabs = [
     { id: 'identity', label: 'Identity & contact' },

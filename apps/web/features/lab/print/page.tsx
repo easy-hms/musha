@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import '../../../platform/clinical-document.css';
+import '../../../ui/clinical-document.css';
 import { FittingSummary, type Fitting } from '../../dispensing/fitting';
 
 interface Props {

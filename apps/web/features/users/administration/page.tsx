@@ -1,16 +1,19 @@
 import { Form, Head, http } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useMemo, useState } from 'react';
-import { ClinicShell } from '../../../platform/clinic-shell';
+import { useMemo, useRef, useState } from 'react';
+import { ClinicShell } from '../../../ui/clinic-shell';
 import {
     AdministrationDialog,
     DirectoryFilters,
     matchesDirectory,
     useDirectoryTable,
     type DirectoryValues,
-} from '../../../platform/ui/administration-table';
-import { DataTable } from '../../../platform/ui/data-table';
-import { TablePage } from '../../../platform/ui/table-page';
+} from '../../../ui/administration-table';
+import { DataTable } from '../../../ui/data-table';
+import { DropdownMenuFormItem, DropdownMenuItem } from '../../../ui/dropdown-menu';
+import { RowActions } from '../../../ui/row-actions';
+import { Sheet, SheetContent } from '../../../ui/sheet';
+import { TablePage } from '../../../ui/table-page';
 
 interface Account {
     id: number;
@@ -21,7 +24,14 @@ interface Account {
     passwordSetupRequired: boolean;
 }
 
-type Modal = 'create' | 'import' | { account: Account } | { ids: number[] };
+type Modal = 'create' | 'import' | { ids: number[] };
+type StaffAction = 'activation' | 'setup' | 'recovery';
+type StaffPanel = { account: Account; action: StaffAction; trigger: HTMLButtonElement | null; open: boolean };
+const panelTitles = {
+    activation: 'Set initial password',
+    setup: 'Staff setup link',
+    recovery: 'Staff password recovery',
+};
 const endpoint = '/administration/staff';
 const roles = { staff: 'Clinic staff', clinician: 'Clinician' };
 const statuses = { active: 'Active', pending: 'Awaiting password setup', disabled: 'Disabled' };
@@ -34,10 +44,52 @@ const staffFields = [
     { name: 'status', label: 'Account status', options: statuses },
 ];
 
+function StaffRowActions({ account, onSelect }: { account: Account; onSelect: (panel: StaffPanel) => void }) {
+    const trigger = useRef<HTMLButtonElement>(null);
+    const select = (action: StaffAction) => onSelect({ account, action, trigger: trigger.current, open: true });
+    const access = `${endpoint}/${account.id}/access`;
+    return (
+        <RowActions label={`Actions for ${account.name}`} triggerRef={trigger}>
+            {account.passwordSetupRequired ? (
+                <>
+                    <DropdownMenuItem onClick={() => select('activation')}>Set initial password</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => select('setup')}>Get setup link</DropdownMenuItem>
+                </>
+            ) : (
+                <>
+                    <DropdownMenuFormItem
+                        action={access}
+                        fields={{ action: account.disabledAt ? 'enable' : 'disable' }}
+                        errorField="action"
+                    >
+                        {account.disabledAt ? 'Enable account' : 'Disable account'}
+                    </DropdownMenuFormItem>
+                    {!account.disabledAt && (
+                        <>
+                            <DropdownMenuFormItem
+                                action={access}
+                                fields={{ action: 'revoke-sessions' }}
+                                errorField="action"
+                            >
+                                Revoke sessions
+                            </DropdownMenuFormItem>
+                            <DropdownMenuItem onClick={() => select('recovery')}>
+                                Get password reset link
+                            </DropdownMenuItem>
+                        </>
+                    )}
+                </>
+            )}
+        </RowActions>
+    );
+}
+
 export default function StaffAdministration({ accounts }: { accounts: Account[] }) {
     const [filters, setFilters] = useState<DirectoryValues>({});
     const [modal, setModal] = useState<Modal>();
+    const [panel, setPanel] = useState<StaffPanel>();
     const close = () => setModal(undefined);
+    const closePanel = () => setPanel((current) => current && { ...current, open: false });
     const rows = useMemo(
         () =>
             accounts.filter(
@@ -65,16 +117,7 @@ export default function StaffAdministration({ accounts }: { accounts: Account[] 
                 header: 'Actions',
                 enableSorting: false,
                 meta: { align: 'end' },
-                cell: ({ row }) => (
-                    <button
-                        type="button"
-                        className="clinic-button clinic-secondary"
-                        aria-label={`Manage ${row.original.name}`}
-                        onClick={() => setModal({ account: row.original })}
-                    >
-                        Manage
-                    </button>
-                ),
+                cell: ({ row }) => <StaffRowActions account={row.original} onSelect={setPanel} />,
             },
         ],
         [],
@@ -85,9 +128,7 @@ export default function StaffAdministration({ accounts }: { accounts: Account[] 
             ? 'Create staff account'
             : modal === 'import'
               ? 'Import staff from CSV'
-              : modal && 'ids' in modal
-                ? 'Staff setup links'
-                : modal?.account.name;
+              : 'Staff setup links';
     return (
         <ClinicShell active="staff">
             <Head title="Staff accounts" />
@@ -139,23 +180,40 @@ export default function StaffAdministration({ accounts }: { accounts: Account[] 
                     emptyMessage={accounts.length ? 'No staff accounts match these filters.' : 'No staff accounts yet.'}
                 />
             </TablePage>
-            {modal && title && (
+            {modal && (
                 <AdministrationDialog title={title} onClose={close}>
                     {modal === 'create' ? (
                         <CreateAccount onSuccess={close} />
                     ) : modal === 'import' ? (
                         <ImportAccounts onImported={(ids) => setModal({ ids })} />
-                    ) : 'ids' in modal ? (
-                        <SetupLinks ids={modal.ids} />
                     ) : (
-                        <ManageAccount
-                            account={modal.account}
-                            onSuccess={close}
-                            onLinks={() => setModal({ ids: [modal.account.id] })}
-                        />
+                        <SetupLinks ids={modal.ids} />
                     )}
                 </AdministrationDialog>
             )}
+            <Sheet
+                open={panel?.open ?? false}
+                onOpenChange={(open) => {
+                    if (!open) closePanel();
+                }}
+                onOpenChangeComplete={(open) => {
+                    if (!open) setPanel((current) => (current?.open ? current : undefined));
+                }}
+            >
+                {panel && (
+                    <SheetContent
+                        title={panelTitles[panel.action]}
+                        description={`${panel.account.name} · ${panel.account.email} · ${roles[panel.account.role]} · ${statuses[statusOf(panel.account)]}`}
+                        finalFocus={() => (panel.trigger?.isConnected ? panel.trigger : true)}
+                    >
+                        {panel.action === 'activation' ? (
+                            <ActivateAccount accountId={panel.account.id} onSuccess={closePanel} />
+                        ) : (
+                            <SetupLinks ids={[panel.account.id]} recovery={panel.action === 'recovery'} />
+                        )}
+                    </SheetContent>
+                )}
+            </Sheet>
         </ClinicShell>
     );
 }
@@ -252,103 +310,47 @@ function ImportAccounts({ onImported }: { onImported: (ids: number[]) => void })
     );
 }
 
-function ManageAccount({
-    account,
-    onSuccess,
-    onLinks,
-}: {
-    account: Account;
-    onSuccess: () => void;
-    onLinks: () => void;
-}) {
-    if (account.passwordSetupRequired)
-        return (
-            <>
-                <p>{account.email} · Awaiting password setup</p>
-                <div className="clinic-actions">
-                    <button type="button" className="clinic-button" onClick={onLinks}>
-                        Get setup link
-                    </button>
-                </div>
-                <details>
-                    <summary>Set initial password manually</summary>
-                    <Form
-                        action={`${endpoint}/${account.id}/activation`}
-                        method="post"
-                        className="clinic-stack"
-                        onSuccess={onSuccess}
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <label className="clinic-field">
-                                    Initial password
-                                    <input
-                                        type="password"
-                                        name="password"
-                                        autoComplete="new-password"
-                                        minLength={12}
-                                        maxLength={72}
-                                        required
-                                    />
-                                </label>
-                                <label className="clinic-field">
-                                    Confirm initial password
-                                    <input
-                                        type="password"
-                                        name="passwordConfirmation"
-                                        autoComplete="new-password"
-                                        minLength={12}
-                                        maxLength={72}
-                                        required
-                                    />
-                                </label>
-                                <FormError errors={errors} />
-                                <div className="clinic-actions">
-                                    <button className="clinic-button" type="submit" disabled={processing}>
-                                        Activate account
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </details>
-            </>
-        );
+function ActivateAccount({ accountId, onSuccess }: { accountId: number; onSuccess: () => void }) {
     return (
-        <>
-            <p>
-                {account.email} · {roles[account.role]} · {statuses[statusOf(account)]}
-            </p>
-            <Form action={`${endpoint}/${account.id}/access`} method="post" onSuccess={onSuccess}>
-                {({ errors, processing }) => (
-                    <>
-                        <FormError errors={errors} />
-                        <div className="clinic-actions">
-                            <button
-                                type="submit"
-                                className="clinic-button clinic-secondary"
-                                name="action"
-                                value={account.disabledAt ? 'enable' : 'disable'}
-                                disabled={processing}
-                            >
-                                {account.disabledAt ? 'Enable account' : 'Disable account'}
-                            </button>
-                            {!account.disabledAt && (
-                                <button
-                                    type="submit"
-                                    className="clinic-button clinic-secondary"
-                                    name="action"
-                                    value="revoke-sessions"
-                                    disabled={processing}
-                                >
-                                    Revoke sessions
-                                </button>
-                            )}
-                        </div>
-                    </>
-                )}
-            </Form>
-        </>
+        <Form
+            action={`${endpoint}/${accountId}/activation`}
+            method="post"
+            className="clinic-stack"
+            onSuccess={onSuccess}
+        >
+            {({ errors, processing }) => (
+                <>
+                    <label className="clinic-field">
+                        Initial password
+                        <input
+                            type="password"
+                            name="password"
+                            autoComplete="new-password"
+                            minLength={12}
+                            maxLength={72}
+                            required
+                        />
+                    </label>
+                    <label className="clinic-field">
+                        Confirm initial password
+                        <input
+                            type="password"
+                            name="passwordConfirmation"
+                            autoComplete="new-password"
+                            minLength={12}
+                            maxLength={72}
+                            required
+                        />
+                    </label>
+                    <FormError errors={errors} />
+                    <div className="clinic-actions">
+                        <button className="clinic-button" type="submit" disabled={processing}>
+                            Activate account
+                        </button>
+                    </div>
+                </>
+            )}
+        </Form>
     );
 }
 
@@ -358,7 +360,7 @@ interface SetupLink {
     token: string;
 }
 
-function SetupLinks({ ids }: { ids: number[] }) {
+function SetupLinks({ ids, recovery = false }: { ids: number[]; recovery?: boolean }) {
     const [links, setLinks] = useState<SetupLink[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -369,14 +371,14 @@ function SetupLinks({ ids }: { ids: number[] }) {
         try {
             const response = await http.getClient().request({
                 method: 'post',
-                url: `${endpoint}/setup-links`,
-                data: { ids },
+                url: recovery ? `${endpoint}/${ids[0]}/recovery` : `${endpoint}/setup-links`,
+                data: recovery ? {} : { ids },
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             });
             setLinks((JSON.parse(response.data) as { links: SetupLink[] }).links);
         } catch {
             setError(
-                'Could not generate links. Check that the accounts are still pending and use the clinic HTTPS address or the clinic Mac.',
+                `Could not generate the ${recovery ? 'reset' : 'setup'} link. Check account status and use clinic HTTPS or the clinic host.`,
             );
         } finally {
             setBusy(false);
@@ -385,12 +387,14 @@ function SetupLinks({ ids }: { ids: number[] }) {
     return (
         <>
             <p>
-                Share each link privately. If you’re helping someone on the clinic Mac, open the link in a private
-                browser window. Links expire in 48 hours and work once. Generating a new link replaces the old one.
+                {recovery
+                    ? 'Share the reset link privately with the verified account owner. It expires in 30 minutes and works once. Generating a new link replaces the old one.'
+                    : 'Share each link privately. Links expire in 48 hours and work once. Generating a new link replaces the old one.'}{' '}
+                If someone is already signed in, open the link in a private browser window.
             </p>
             {window.location.hostname === '127.0.0.1' && (
                 <p className="clinic-muted">
-                    Links created here work only on this Mac. To share them with other devices, open Staff accounts
+                    Links created here work only on this computer. To share them with other devices, open Staff accounts
                     through the clinic’s LAN HTTPS address.
                 </p>
             )}
@@ -402,16 +406,18 @@ function SetupLinks({ ids }: { ids: number[] }) {
             {links.length === 0 ? (
                 <div className="clinic-actions">
                     <button className="clinic-button" type="button" onClick={() => void issue()} disabled={busy}>
-                        {busy ? 'Generating…' : 'Generate setup links'}
+                        {busy ? 'Generating…' : recovery ? 'Generate reset link' : 'Generate setup links'}
                     </button>
                 </div>
             ) : (
                 <ul className="clinic-stack staff-setup-links">
                     {links.map(({ id, name, token }) => {
-                        const url = `${window.location.origin}/staff/setup#${token}`;
+                        const url = `${window.location.origin}/staff/${recovery ? 'recover' : 'setup'}#${token}`;
                         return (
                             <li key={id} className="clinic-field">
-                                <label htmlFor={`staff-setup-link-${id}`}>Setup link for {name}</label>
+                                <label htmlFor={`staff-setup-link-${id}`}>
+                                    {recovery ? 'Reset' : 'Setup'} link for {name}
+                                </label>
                                 <input
                                     id={`staff-setup-link-${id}`}
                                     readOnly

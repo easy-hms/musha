@@ -1,6 +1,6 @@
 # Build and publish Lara LAN
 
-The [CI and releases workflow](../.github/workflows/e2e.yml) builds Windows x64, Linux x64, and both macOS architectures on pull requests and `main`. It boots the Windows and Linux packages on their native runners with fresh synthetic SQLite data and checks the macOS packages’ bundle signatures and architectures. Windows gets a PowerShell installer in a ZIP, not an MSI. CI artifacts are available from the corresponding workflow run.
+The [CI and releases workflow](../.github/workflows/e2e.yml) runs **Fast clinic checks** and **Browser journeys** independently on pull requests and `main`. Native packaging runs on release-related changes, on manual workflow runs, and for every versioned release. It boots the Windows and Linux packages on their native runners with fresh synthetic SQLite data and checks the macOS packages’ bundle signatures and architectures. Windows gets a PowerShell installer in a ZIP, not an MSI. CI artifacts are available from the corresponding workflow run. Require the fast and browser jobs for branch protection; the package matrix can be skipped on ordinary changes, but stable publication requires all three gates to pass.
 
 ## Publish a stable release
 
@@ -27,3 +27,7 @@ Unsigned macOS packages stay in CI artifacts and are not attached to stable rele
 Signing and notarization run only for a new release version on `main`. A signing or notarization failure blocks the release when signing is enabled. Keep the signing flag enabled after beginning Mac distribution so future stable releases continue to include the Mac assets.
 
 For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on macOS with Apple’s Command Line Tools (`amd64` for Intel). Artifacts are written to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and does not substitute for running it on Windows.
+
+## Clinic payload boundary
+
+Product-wide packaging, version sync, and package verification live in `tooling/release/`. The stable CLI archives, Swift macOS installer, and `npm run desktop:prepare` all use `clinic-payload.mjs` to build a target-specific Go executable, matching frontend under `public/`, and the starter `install.env`. Each payload includes `payload.json` with the clinic version, platform, and architecture. Each build stages its own assets rather than packaging whatever happens to be in the development build directory. The public commands, download filenames, and persistent clinic data locations are unchanged.

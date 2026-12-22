@@ -7,7 +7,7 @@ import {
     DropdownMenuGroup,
     DropdownMenuLabel,
     DropdownMenuTrigger,
-} from './ui/dropdown-menu';
+} from './dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -21,7 +21,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
     useSidebar,
-} from './ui/sidebar';
+} from './sidebar';
 
 const links = {
     overview: {
@@ -58,6 +58,11 @@ const links = {
         title: 'Dispensing catalog',
         path: '/administration/catalog',
         icon: 'M3 7h18v14H3zM7 7V3h10v4m-9 5h8m-8 4h8',
+    },
+    cash: {
+        title: 'Cash reconciliation',
+        path: '/administration/cash-reconciliation',
+        icon: 'M3 6h18v12H3zM6 12h.01M18 12h.01M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
     },
 };
 
@@ -139,7 +144,10 @@ function ClinicSidebar({ active }: { active: Destination }) {
             </SidebarHeader>
             <SidebarContent aria-label="Clinic">
                 {(props.staffRole === 'admin'
-                    ? [...groups, { title: 'Administration', destinations: ['staff', 'catalog'] as Destination[] }]
+                    ? [
+                          ...groups,
+                          { title: 'Administration', destinations: ['staff', 'catalog', 'cash'] as Destination[] },
+                      ]
                     : groups
                 ).map((group) => (
                     <SidebarGroup key={group.title}>

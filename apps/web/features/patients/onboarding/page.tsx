@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { ClinicShell } from '../../../platform/clinic-shell';
+import { ClinicShell } from '../../../ui/clinic-shell';
 import { CoverageFields, Field, ReferralFields } from './fields';
 import { PossibleMatches, type Identity } from './matches';
 import { cancelOnboarding, clearDirectoryEntry } from './navigation';

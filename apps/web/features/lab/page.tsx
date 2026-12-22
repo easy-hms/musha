@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ClinicShell, focusFormError } from '../../platform/clinic-shell';
-import { Empty } from '../../platform/ui/empty';
+import { ClinicShell, focusFormError } from '../../ui/clinic-shell';
+import { Empty } from '../../ui/empty';
 import { FittingSummary, type Fitting } from '../dispensing/fitting';
 import { VisitProgress } from '../visits/progress';
 import { FulfillmentPanel, labStatus, type FulfillmentAction, type FulfillmentEvent } from './fulfillment-panel';

@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
-import { ClinicShell, focusFormError } from '../../platform/clinic-shell';
-import { Empty } from '../../platform/ui/empty';
+import { ClinicShell, focusFormError } from '../../ui/clinic-shell';
+import { Empty } from '../../ui/empty';
 import { ExamWorkspace, FinalizedExam } from '../optometry/exam-workspace';
 import type { Exam } from '../optometry/exam-data';
 import { ClinicalFollowUp, type FollowUp } from '../optometry/follow-up';

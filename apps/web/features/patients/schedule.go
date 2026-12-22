@@ -1,6 +1,7 @@
 package patients
 
 import (
+	"context"
 	"slices"
 	"time"
 
@@ -66,21 +67,28 @@ func schedule(request *web.Request) *web.Response {
 		nextDay = next.Format(time.DateOnly)
 	}
 	firstOfMonth := day.AddDate(0, 0, 1-day.Day())
-	lastOfMonth := firstOfMonth.AddDate(0, 1, -1)
-	counts, err := db.Table("patient_appointments").
-		Where("starts_at", ">=", firstOfMonth.Format(time.DateOnly)+"T00:00").
-		Where("starts_at", "<=", lastOfMonth.Format(time.DateOnly)+"T23:59").
-		WhereIn("status", []string{"scheduled", "checked_in"}).
-		SelectRaw("substr(starts_at, 1, 10) AS day, COUNT(*) AS count").GroupBy("day").Get[bookingCount](request)
+	monthCounts, err := BookingCountsByDay(request, firstOfMonth, firstOfMonth.AddDate(0, 1, -1))
 	if err != nil {
 		return web.Fail(err)
-	}
-	monthCounts := make(map[string]int, len(counts))
-	for _, entry := range counts {
-		monthCounts[entry.Day] = entry.Count
 	}
 	return inertia.Render("features/patients/schedule/page", inertia.Props{
 		"rows": rows, "rowCount": count, "filters": filters, "today": today, "previousDay": previousDay, "nextDay": nextDay,
 		"clinicTimezone": now.Location().String(), "monthCounts": monthCounts, "pageSizes": schedulePageSizes,
 	})
+}
+
+func BookingCountsByDay(ctx context.Context, firstDay, lastDay time.Time) (map[string]int, error) {
+	counts, err := db.Table("patient_appointments").
+		Where("starts_at", ">=", firstDay.Format(time.DateOnly)+"T00:00").
+		Where("starts_at", "<=", lastDay.Format(time.DateOnly)+"T23:59").
+		WhereIn("status", []string{"scheduled", "checked_in"}).
+		SelectRaw("substr(starts_at, 1, 10) AS day, COUNT(*) AS count").GroupBy("day").Get[bookingCount](ctx)
+	if err != nil {
+		return nil, err
+	}
+	byDay := make(map[string]int, len(counts))
+	for _, entry := range counts {
+		byDay[entry.Day] = entry.Count
+	}
+	return byDay, nil
 }

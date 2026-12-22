@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { focusFormError } from '../../../platform/clinic-shell';
-import { Empty } from '../../../platform/ui/empty';
+import { focusFormError } from '../../../ui/clinic-shell';
+import { Empty } from '../../../ui/empty';
 import { CoverageFields, policyholderLabel, ReferralFields, referralSourceLabel } from '../onboarding/fields';
 import '../onboarding/onboarding.css';
 

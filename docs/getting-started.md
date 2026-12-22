@@ -10,6 +10,16 @@ Install Lara LAN on the computer that will host the clinic. You do not need Go o
 
 The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See [Mac updates](mac-updates.md) for the signed update channel and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
 
+## Recover a staff password
+
+In **Staff accounts**, open the row’s **Actions** menu for an active staff or clinician account and select **Get password reset link**. Generate the link in the side panel, verify the recipient, and share it privately. It expires in 30 minutes and can be used once. Use clinic HTTPS for another device; a link issued on loopback works only on the host. The recipient should open the link in a private window if anyone is already signed in. Using the link invalidates the previous password and sessions, then asks the recipient to sign in again.
+
+Browser recovery does not grant access to administrator, disabled, or pending accounts. To recover an administrator from the host, run the installed `clinic` executable with `staff:reset-password` from the clinic data directory that contains its `.env`. The command prompts for the email and new password. It does not re-enable disabled accounts.
+
+## Reconcile the drawer
+
+Open **Cash reconciliation** as an admin, choose the clinic day and currency, and compare payments and refunds with the physical drawer. Enter the opening float and counted cash. A mismatch needs a note. Each saved count preserves its figures; a late payment or refund marks the day for recount without rewriting history. Corrections and voids are not cash movements, and this screen does not change invoices or cash receipts.
+
 ## Add your team
 
 In **Administration → Staff accounts**, add users individually or import a CSV with the exact header `name,email,role`. Roles are `staff` or `clinician`; administrators and passwords cannot be imported. Imports are all-or-nothing and limited to 100 rows.

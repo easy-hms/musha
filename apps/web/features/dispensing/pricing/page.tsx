@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Empty } from '../../../platform/ui/empty';
-import { ClinicShell } from '../../../platform/clinic-shell';
+import { Empty } from '../../../ui/empty';
+import { ClinicShell } from '../../../ui/clinic-shell';
 
 interface Lens {
     id: number;

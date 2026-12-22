@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FilterDateRange, FilterPanel } from '../../platform/ui/filter-panel';
+import { FilterDateRange, FilterPanel } from '../../ui/filter-panel';
 
 export type PatientFilters = {
     name: string;

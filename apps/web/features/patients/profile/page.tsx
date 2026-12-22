@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ClinicShell } from '../../../platform/clinic-shell';
+import { ClinicShell } from '../../../ui/clinic-shell';
 import { ActivityPreview, DemographicsHistory, PatientBreadcrumb } from './dashboard';
 import type { ActivityEntry, DemographicsChange, PatientIdentity } from './dashboard';
 import { PatientIntakeDetails, type Coverage, type Referral, type ReferralDocument } from './intake-details';

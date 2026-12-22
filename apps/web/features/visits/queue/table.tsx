@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { RowActions } from '../../../platform/ui/row-actions';
-import { DropdownMenuLink } from '../../../platform/ui/dropdown-menu';
+import { RowActions } from '../../../ui/row-actions';
+import { DropdownMenuLink } from '../../../ui/dropdown-menu';
 import { progressLabel } from '../progress';
 import { stages } from './filters';
 

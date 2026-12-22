@@ -1,7 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { ClinicShell } from '../../platform/clinic-shell';
-import { Empty } from '../../platform/ui/empty';
+import { ClinicShell } from '../../ui/clinic-shell';
+import { Empty } from '../../ui/empty';
 import { InvoicePanel, type InvoicePanelProps } from '../billing/invoice-panel';
 import { VisitWorkspaceHeader } from '../visits/workspace-header';
 import { FittingFields, FittingSummary, type Fitting } from './fitting';

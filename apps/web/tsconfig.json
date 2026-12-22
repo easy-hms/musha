@@ -7,6 +7,7 @@
         "strict": true,
         "noEmit": true,
         "isolatedModules": true,
+        "allowImportingTsExtensions": true,
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
@@ -19,8 +20,8 @@
         "app.tsx",
         "features/**/*.ts",
         "features/**/*.tsx",
-        "platform/**/*.ts",
-        "platform/**/*.tsx",
+        "ui/**/*.ts",
+        "ui/**/*.tsx",
         "vite.config.ts",
         "playwright.config.ts",
         "tests/e2e/**/*.ts"

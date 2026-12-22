@@ -1,10 +1,10 @@
 import { Head, Link, useRemember } from '@inertiajs/react';
 import { getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import { ClinicShell } from '../../../platform/clinic-shell';
-import { DataTable } from '../../../platform/ui/data-table';
-import { TablePage } from '../../../platform/ui/table-page';
-import { usePrivateTablePage } from '../../../platform/ui/use-private-table-page';
+import { ClinicShell } from '../../../ui/clinic-shell';
+import { DataTable } from '../../../ui/data-table';
+import { TablePage } from '../../../ui/table-page';
+import { usePrivateTablePage } from '../../../ui/use-private-table-page';
 import { labStatus } from '../fulfillment-panel';
 import { emptyLabFilters, labFilterLabels, LabSearch, type LabFilters } from './filters';
 

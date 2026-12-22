@@ -17,6 +17,7 @@ import (
 
 	"app/features/patients"
 	"app/features/users"
+	"app/features/visits"
 	"app/platform"
 )
 
@@ -47,8 +48,43 @@ func main() {
 			return next(request.WithContext(patients.WithClinicTime(request, at.In(location))))
 		}))
 	}
-	options.Seeders = []laravel.Seeder{{Name: "playwright", Run: seed, WithoutEvents: true}}
+	options.Seeders = []laravel.Seeder{
+		{Name: "playwright", Run: seed, WithoutEvents: true},
+		{Name: "demo", Run: func(ctx context.Context) error {
+			return seedDemo(patients.WithClinicTime(ctx, at.In(location)), at.In(location))
+		}, WithoutEvents: true},
+	}
 	laravel.Run(options)
+}
+
+func seedDemo(ctx context.Context, now time.Time) error {
+	operator, err := db.Table("users").WhereEq("email", "staff@clinic.example.test").Value[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+	for _, patient := range []struct{ name, outcome string }{
+		{"Booked", "appointment"}, {"Checked In", "visit"}, {"Returning", "record"},
+	} {
+		identifier, err := db.Table("patients").InsertGetID(ctx, db.Values{
+			"first_name": "Synthetic", "last_name": patient.name, "birth_date": "1988-07-12",
+		})
+		if err != nil {
+			return err
+		}
+		switch patient.outcome {
+		case "appointment":
+			err = db.Table("patient_appointments").Insert(ctx, db.Values{
+				"patient_id": identifier, "starts_at": now.Format(time.DateOnly) + "T15:00",
+				"scheduled_by": operator, "created_at": now.UTC(),
+			})
+		case "visit":
+			_, err = visits.CheckInPatient(ctx, identifier, operator)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func seed(ctx context.Context) error {

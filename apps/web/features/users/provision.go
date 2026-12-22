@@ -32,19 +32,9 @@ func (command *ProvisionStaff) Run(ctx context.Context, terminal *console.Consol
 	if strings.TrimSpace(name) == "" || err != nil || parsed.Address != address || len(address) > 254 {
 		return errors.New("enter a staff name and a valid email address")
 	}
-	password, err := terminal.Secret(ctx, "Choose a password (12–72 bytes)", console.Required())
+	password, err := confirmedStaffPassword(ctx, terminal)
 	if err != nil {
 		return err
-	}
-	if len(password) < 12 || len(password) > 72 {
-		return errors.New("password must be 12–72 bytes")
-	}
-	confirmation, err := terminal.Secret(ctx, "Repeat the password", console.Required())
-	if err != nil {
-		return err
-	}
-	if password != confirmation {
-		return errors.New("passwords do not match")
 	}
 	encoded, err := hash.Make(ctx, password)
 	if err != nil {
@@ -56,4 +46,22 @@ func (command *ProvisionStaff) Run(ctx context.Context, terminal *console.Consol
 	}
 	terminal.Success("Staff account created.")
 	return nil
+}
+
+func confirmedStaffPassword(ctx context.Context, terminal *console.Console) (string, error) {
+	password, err := terminal.Secret(ctx, "Choose a password (12–72 bytes)", console.Required())
+	if err != nil {
+		return "", err
+	}
+	if len(password) < 12 || len(password) > 72 {
+		return "", errors.New("password must be 12–72 bytes")
+	}
+	confirmation, err := terminal.Secret(ctx, "Repeat the password", console.Required())
+	if err != nil {
+		return "", err
+	}
+	if password != confirmation {
+		return "", errors.New("passwords do not match")
+	}
+	return password, nil
 }

@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/patients"
 	"app/features/users"
 )
 
@@ -85,7 +86,7 @@ func applyInvoiceEvent(ctx context.Context, visitID, actor, amount int64, input 
 	if err != nil {
 		return err
 	}
-	now := time.Now().UTC()
+	now := patients.ClinicNow(ctx).UTC()
 	events := db.Table("visit_invoice_events")
 	count, err := events.InsertOrIgnore(ctx, db.Values{
 		"invoice_id": identifier, "recorded_by": actor, "amount_minor": amount, "kind": input.Kind,

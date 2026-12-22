@@ -32,4 +32,5 @@ var All = []db.Migration{
 	{Name: "2026_12_22_000022_add_staff_setup_links", Run: addStaffSetupLinks},
 	{Name: "2026_12_22_000023_add_frame_inventory", Run: addFrameInventory},
 	{Name: "2026_12_22_000024_add_lens_pricing", Run: addLensPricing},
+	{Name: "2026_12_22_000025_add_cash_reconciliation_and_recovery", Run: addCashReconciliationAndRecovery},
 }

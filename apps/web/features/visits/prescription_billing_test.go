@@ -56,7 +56,7 @@ func TestPrescriptionPrefillsOnlyFinalizedSubjectiveValuesAndLocksOnIssue(t *tes
 	staff.PostJSON(path, input).AssertRedirect(path)
 	staff.Get(path).AssertOK().AssertProp("prescription.issuedBy", clinician.Name).AssertProp("prescription.version", 2).
 		AssertProp("eyes.0.axis", 180)
-	staff.Get(printPath).AssertOK().AssertInertia("platform/clinical-document").AssertHeader("Cache-Control", "no-store").
+	staff.Get(printPath).AssertOK().AssertInertia("ui/clinical-document").AssertHeader("Cache-Control", "no-store").
 		AssertProp("kind", "prescription").AssertProp("patientName", "Demo Patient").AssertProp("issuer", clinician.Name).
 		AssertProp("eyes.0.axis", 180).AssertProp("superseded", false).AssertPropMissing("exam")
 	client.AssertDatabaseHas("prescriptions", db.Values{"exam_id": examID, "issued_by": clinician.ID})

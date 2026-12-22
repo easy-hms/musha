@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Empty, type EmptyIcon } from '../../../platform/ui/empty';
+import { Empty, type EmptyIcon } from '../../../ui/empty';
 import './dashboard.css';
 
 export interface PatientIdentity {

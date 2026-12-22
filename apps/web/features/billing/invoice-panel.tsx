@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
-import { Empty } from '../../platform/ui/empty';
+import { Empty } from '../../ui/empty';
 import './invoice.css';
 
 interface Invoice {

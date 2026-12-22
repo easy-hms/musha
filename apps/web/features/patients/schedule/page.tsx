@@ -1,10 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import { ClinicShell } from '../../../platform/clinic-shell';
-import { DataTable } from '../../../platform/ui/data-table';
-import { Empty } from '../../../platform/ui/empty';
-import { MonthCalendar } from '../../../platform/ui/month-calendar';
+import { ClinicShell } from '../../../ui/clinic-shell';
+import { DataTable } from '../../../ui/data-table';
+import { Empty } from '../../../ui/empty';
+import { MonthCalendar } from '../../../ui/month-calendar';
 import './schedule.css';
 
 interface Booking {

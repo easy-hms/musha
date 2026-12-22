@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/rate"
 	"go.laravel.com/routing"
 	"go.laravel.com/validation"
@@ -18,12 +19,15 @@ func Register(router *routing.Router) {
 	guests.Post("/login", createSession).Name("login.store")
 	guests.Get("/staff/setup", showStaffSetup).Name("staff.setup")
 	guests.Post("/staff/setup", finishStaffSetup).Name("staff.setup.store")
+	router.Get("/staff/recover", showStaffRecovery).Name("staff.recover")
+	guests.Post("/staff/recover", finishStaffRecovery).Middleware(middleware.ThrottlePerMinute(10).WithBucket("staff-recovery")).Name("staff.recover.store")
 	router.Middleware(auth.Authenticate{}).Post("/logout", destroySession).Name("logout")
 	administration := StaffRoutes(router).Middleware(Require(AdminAccess))
 	administration.Get("/administration/staff", indexStaff).Name("administration.staff.index")
 	administration.Post("/administration/staff", storeStaff).Name("administration.staff.store")
 	administration.Post("/administration/staff/import", storeStaffImport).Limits(web.Limits{Uploads: maxStaffCSVBytes + (16 << 10)}).Name("administration.staff.import")
 	administration.Post("/administration/staff/setup-links", issueStaffSetupLinks).Name("administration.staff.setup-links")
+	administration.Post("/administration/staff/{staff}/recovery", issueStaffRecovery).Name("administration.staff.recovery")
 	administration.Post("/administration/staff/{staff}/activation", activateImportedStaff).Name("administration.staff.activation")
 	administration.Post("/administration/staff/{staff}/access", updateStaffAccess).Name("administration.staff.access")
 }

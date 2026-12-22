@@ -3,12 +3,9 @@ import './app.css';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { captureSetupToken } from './features/users/setup/launch-token';
 
-const pages = import.meta.glob<ResolvedComponent>(
-    ['./features/**/page.tsx', './platform/{error,clinical-document}.tsx'],
-    {
-        import: 'default',
-    },
-);
+const pages = import.meta.glob<ResolvedComponent>(['./features/**/page.tsx', './ui/{error,clinical-document}.tsx'], {
+    import: 'default',
+});
 
 captureSetupToken();
 void createInertiaApp({

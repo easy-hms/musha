@@ -41,7 +41,7 @@ func printIssued(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("platform/clinical-document", inertia.Props{
+	return inertia.Render("ui/clinical-document", inertia.Props{
 		"kind": "prescription", "recordId": issued.ID, "visitId": visit.ID, "issuedAt": issued.IssuedAt,
 		"issuer": issued.IssuedBy, "patientName": patient.FirstName + " " + patient.LastName, "birthDate": patient.BirthDate,
 		"eyes": eyes, "instructions": issued.Instructions, "superseded": superseded,

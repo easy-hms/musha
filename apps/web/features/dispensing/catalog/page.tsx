@@ -1,16 +1,16 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
-import { ClinicShell } from '../../../platform/clinic-shell';
+import { ClinicShell } from '../../../ui/clinic-shell';
 import {
     AdministrationDialog,
     DirectoryFilters,
     matchesDirectory,
     useDirectoryTable,
     type DirectoryValues,
-} from '../../../platform/ui/administration-table';
-import { DataTable } from '../../../platform/ui/data-table';
-import { TablePage } from '../../../platform/ui/table-page';
+} from '../../../ui/administration-table';
+import { DataTable } from '../../../ui/data-table';
+import { TablePage } from '../../../ui/table-page';
 
 interface CatalogItem {
     id: number;

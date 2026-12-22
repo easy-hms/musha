@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { createColumnHelper } from '@tanstack/react-table';
-import { RowActions } from '../../platform/ui/row-actions';
-import { DropdownMenuFormItem } from '../../platform/ui/dropdown-menu';
+import { RowActions } from '../../ui/row-actions';
+import { DropdownMenuFormItem } from '../../ui/dropdown-menu';
 
 export interface PatientRow {
     id: number;

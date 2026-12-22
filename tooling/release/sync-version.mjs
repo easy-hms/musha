@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { clinicVersion as version } from './clinic-payload.mjs';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, 'Expected a stable app version');
 
 const plistPath = new URL('mac/Info.plist', import.meta.url);
@@ -14,7 +14,7 @@ assert.ok(currentVersion && currentBuild, 'Expected version and build entries in
 
 if (process.argv.includes('--check')) {
     assert.equal(currentVersion, version, 'The macOS package and the app workspace must have the same version');
-    const lockfile = JSON.parse(readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8'));
+    const lockfile = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
     assert.equal(lockfile.packages['apps/web'].version, version, 'The lockfile must record the app workspace version');
 } else if (currentVersion !== version) {
     const nextBuild = Number(currentBuild) + 1;

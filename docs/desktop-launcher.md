@@ -20,6 +20,8 @@ On Windows and Linux, the pilot uses `Lara LAN Desktop` under the current userâ€
 
 Use a native runner with Go, Node, Rust, and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/). From the repository root:
 
+`desktop:prepare` stages the [shared clinic payload](releases.md#clinic-payload-boundary) in Tauriâ€™s generated resources. The launcher does not build or copy web assets itself at packaging time.
+
 ```sh
 npm ci
 npm run desktop:prepare

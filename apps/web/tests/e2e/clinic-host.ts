@@ -31,6 +31,7 @@ export function clinicEnvironment(cwd: string, password: string, clock = default
 }
 
 export type Clinic = { password: string; origin: string; clock: ClinicClock; setupToken?: string };
+type ClinicHost = { root: string; binary: string; password: string };
 
 export async function withClinic(
     clock: ClinicClock,
@@ -42,6 +43,16 @@ export async function withClinic(
     const binary = process.env.PLAYWRIGHT_CLINIC_BINARY;
     const password = process.env.PLAYWRIGHT_CLINIC_PASSWORD;
     if (!root || !binary || !password) throw new Error('Run this suite with its Playwright config and global setup.');
+    await runClinic({ root, binary, password }, clock, freshClinic, use, failureLog);
+}
+
+export async function runClinic(
+    { root, binary, password }: ClinicHost,
+    clock: ClinicClock,
+    freshClinic: boolean,
+    use: (clinic: Clinic) => Promise<void>,
+    failureLog: (log: string) => Promise<void>,
+) {
     const cwd = mkdtempSync(join(root, 'case-'));
     let log = '';
     try {
@@ -72,7 +83,12 @@ export async function withClinic(
                 startupTimer = setTimeout(() => reject(new Error(`Clinic did not start:\n${log}`)), 10_000);
             });
             clearTimeout(startupTimer);
-            await use({ origin, password, clock, setupToken });
+            await Promise.race([
+                use({ origin, password, clock, setupToken }),
+                stopped.then(() => {
+                    throw new Error('The synthetic clinic exited unexpectedly.');
+                }),
+            ]);
         } finally {
             clearTimeout(startupTimer);
             server.kill('SIGTERM');

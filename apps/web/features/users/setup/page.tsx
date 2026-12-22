@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Brand, focusFormError } from '../../../platform/clinic-shell';
+import { Brand, focusFormError } from '../../../ui/clinic-shell';
 import { clearSetupToken, getSetupToken } from './launch-token';
 
 const fields = [
@@ -23,24 +23,40 @@ const fields = [
     },
 ] as const;
 
-export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boolean }) {
+export default function ClinicSetup({
+    staffSetup = false,
+    staffRecovery = false,
+    recoveryBlocked = false,
+}: {
+    staffSetup?: boolean;
+    staffRecovery?: boolean;
+    recoveryBlocked?: boolean;
+}) {
     const token = getSetupToken();
     const [submissionError, setSubmissionError] = useState('');
+    const teamAccess = staffSetup || staffRecovery;
+    const title = staffRecovery
+        ? 'Reset your password'
+        : staffSetup
+          ? 'Set up your staff account'
+          : 'Set up your clinic';
 
     return (
         <main className="clinic-login" id="main-content">
-            <Head title={staffSetup ? 'Set up your staff account' : 'Set up your clinic'} />
+            <Head title={title} />
             <div className="clinic-login-panel">
                 <Brand />
                 <div className="clinic-login-artwork">
                     <img src="/clinic-sign-in.svg" alt="" width={640} height={500} decoding="async" />
                 </div>
                 <div className="clinic-login-caption">
-                    <p className="clinic-eyebrow">{staffSetup ? 'Team access' : 'First launch'}</p>
+                    <p className="clinic-eyebrow">{teamAccess ? 'Team access' : 'First launch'}</p>
                     <p>
-                        {staffSetup
-                            ? 'Set your own password to join the clinic team.'
-                            : 'Your clinic data stays on this computer.'}
+                        {staffRecovery
+                            ? 'Recover access to your clinic account.'
+                            : staffSetup
+                              ? 'Set your own password to join the clinic team.'
+                              : 'Your clinic data stays on this computer.'}
                     </p>
                 </div>
             </div>
@@ -60,19 +76,27 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                         <Brand />
                     </div>
                     <header className="clinic-login-heading">
-                        <p className="clinic-eyebrow">{staffSetup ? 'Staff setup' : 'Clinic setup'}</p>
-                        <h1 id="setup-title">{staffSetup ? 'Set up your staff account' : 'Set up your clinic'}</h1>
+                        <p className="clinic-eyebrow">
+                            {staffRecovery ? 'Account recovery' : staffSetup ? 'Staff setup' : 'Clinic setup'}
+                        </p>
+                        <h1 id="setup-title">{title}</h1>
                         <p>
-                            {staffSetup
-                                ? 'Choose a password for your clinic account.'
-                                : 'Create your administrator account. You can add your team on the next screen.'}
+                            {staffRecovery
+                                ? 'Choose a new password, then sign in again. Previous sessions will end.'
+                                : staffSetup
+                                  ? 'Choose a password for your clinic account.'
+                                  : 'Create your administrator account. You can add your team on the next screen.'}
                         </p>
                     </header>
-                    {token ? (
+                    {recoveryBlocked ? (
+                        <p className="clinic-muted">
+                            Open the original reset link in a private browser window, where no one is signed in.
+                        </p>
+                    ) : token ? (
                         <Form
                             id="clinic-setup-form"
                             method="post"
-                            action={staffSetup ? '/staff/setup' : '/setup'}
+                            action={staffRecovery ? '/staff/recover' : staffSetup ? '/staff/setup' : '/setup'}
                             className="clinic-stack"
                             transform={(data) => ({ ...data, setupToken: token })}
                             onStart={() => setSubmissionError('')}
@@ -80,7 +104,7 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                             onError={() => focusFormError('clinic-setup-form')}
                             onNetworkError={() => {
                                 setSubmissionError(
-                                    staffSetup
+                                    teamAccess
                                         ? 'Could not reach the clinic server. Connect to the clinic network and try again.'
                                         : 'Could not reach Lara LAN. Open the desktop launcher and choose Open clinic to get a fresh setup page.',
                                 );
@@ -88,8 +112,8 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                             }}
                             onHttpException={() => {
                                 setSubmissionError(
-                                    staffSetup
-                                        ? 'Unable to finish setup. Ask your clinic administrator for a new link.'
+                                    teamAccess
+                                        ? 'Could not complete the request. Try again, or ask your clinic administrator for a new link.'
                                         : 'Setup could not be completed from this page. Choose Open clinic in the desktop launcher, then try again.',
                                 );
                                 return false;
@@ -99,7 +123,7 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                                 <>
                                     {fields
                                         .filter(
-                                            (field) => !staffSetup || ('type' in field && field.type === 'password'),
+                                            (field) => !teamAccess || ('type' in field && field.type === 'password'),
                                         )
                                         .map((field) => {
                                             const type = 'type' in field ? field.type : 'text';
@@ -149,18 +173,20 @@ export default function ClinicSetup({ staffSetup = false }: { staffSetup?: boole
                                     )}
                                     <button type="submit" className="clinic-button" disabled={processing}>
                                         {processing
-                                            ? 'Setting up…'
-                                            : staffSetup
-                                              ? 'Activate my account'
-                                              : 'Create clinic and continue'}
+                                            ? 'Saving…'
+                                            : staffRecovery
+                                              ? 'Reset password'
+                                              : staffSetup
+                                                ? 'Activate my account'
+                                                : 'Create clinic and continue'}
                                     </button>
                                 </>
                             )}
                         </Form>
                     ) : (
                         <p className="clinic-muted">
-                            {staffSetup ? (
-                                'Open the full setup link shared by your clinic administrator.'
+                            {teamAccess ? (
+                                `Open the full ${staffRecovery ? 'reset' : 'setup'} link shared by your clinic administrator.`
                             ) : (
                                 <>
                                     Open Lara LAN on this computer and choose <strong>Open clinic</strong> to continue

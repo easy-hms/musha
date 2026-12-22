@@ -33,6 +33,11 @@ type labException struct {
 	Status  string `json:"status"`
 }
 
+type appointmentDay struct {
+	Day   string `json:"day"`
+	Count int    `json:"count"`
+}
+
 func index(request *web.Request) *web.Response {
 	admin, err := auth.Can(request, users.AdminAccess)
 	if err != nil {
@@ -43,10 +48,15 @@ func index(request *web.Request) *web.Response {
 	props := inertia.Props{"day": day, "displayDay": now.Format("Monday, 2 January 2006"), "lowStock": nil}
 	invoicePage, _ := strconv.Atoi(request.URL.Query().Get("invoicePage"))
 	err = db.Transaction(request, func(ctx context.Context) error {
-		appointments, err := db.Table("patient_appointments").Where("starts_at", ">=", day+"T00:00").
-			Where("starts_at", "<=", day+"T23:59").WhereIn("status", []string{"scheduled", "checked_in"}).Count(ctx)
+		const outlookDays = 7
+		bookings, err := patients.BookingCountsByDay(ctx, now, now.AddDate(0, 0, outlookDays-1))
 		if err != nil {
 			return err
+		}
+		appointmentWeek := make([]appointmentDay, outlookDays)
+		for offset := range appointmentWeek {
+			date := now.AddDate(0, 0, offset).Format(time.DateOnly)
+			appointmentWeek[offset] = appointmentDay{Day: date, Count: bookings[date]}
 		}
 		actionable, err := visits.AwaitingStaff(ctx)
 		if err != nil {
@@ -77,7 +87,7 @@ func index(request *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		props["appointments"], props["actionable"] = appointments, actionable
+		props["appointmentWeek"], props["actionable"] = appointmentWeek, actionable
 		props["unpaid"], props["invoiceRows"], props["invoicePage"], props["invoicePages"] = unpaid, invoiceRows, invoicePage, pages
 		props["labCount"], props["labRows"] = labCount, labRows
 		if admin {

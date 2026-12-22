@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { clinicEnvironment } from './clinic-host';
+import { clinicEnvironment } from './clinic-host.ts';
 
-export default function buildHost() {
-    const root = mkdtempSync(join(realpathSync(tmpdir()), 'lara-lan-e2e-'));
+export function prepareClinicHost(demo = false) {
+    const artifacts = fileURLToPath(new URL('../../../../.agents/artifacts/', import.meta.url));
+    mkdirSync(artifacts, { recursive: true });
+    const root = mkdtempSync(join(realpathSync(artifacts), 'lara-lan-e2e-'));
     const binary = join(root, process.platform === 'win32' ? 'clinic.exe' : 'clinic');
     const password = randomBytes(24).toString('hex');
     const clean = () => rmSync(root, { recursive: true, force: true });
@@ -33,12 +34,18 @@ export default function buildHost() {
         run(['migrate']);
         copyFileSync(join(template, 'clinic.sqlite'), join(template, 'fresh.sqlite'));
         run(['db:seed', 'playwright']);
+        if (demo) run(['db:seed', 'demo']);
     } catch (error) {
         clean();
         throw error;
     }
-    process.env.PLAYWRIGHT_CLINIC_ROOT = root;
-    process.env.PLAYWRIGHT_CLINIC_BINARY = binary;
-    process.env.PLAYWRIGHT_CLINIC_PASSWORD = password;
-    return clean;
+    return { root, binary, password, clean };
+}
+
+export default function buildHost() {
+    const host = prepareClinicHost();
+    process.env.PLAYWRIGHT_CLINIC_ROOT = host.root;
+    process.env.PLAYWRIGHT_CLINIC_BINARY = host.binary;
+    process.env.PLAYWRIGHT_CLINIC_PASSWORD = host.password;
+    return host.clean;
 }

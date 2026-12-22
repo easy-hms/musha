@@ -1,9 +1,10 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Brand, focusFormError } from '../../platform/clinic-shell';
+import { Brand, focusFormError } from '../../ui/clinic-shell';
 
 export default function SignIn() {
     const [showPassword, setShowPassword] = useState(false);
+    const { notice } = usePage().flash;
 
     return (
         <main className="clinic-login" id="main-content">
@@ -26,7 +27,13 @@ export default function SignIn() {
                     <header className="clinic-login-heading">
                         <h1 id="login-title">Log in to your account</h1>
                         <p>Use your clinic email and password to sign in.</p>
+                        <p>Forgot your password? Ask your clinic administrator for a private reset link.</p>
                     </header>
+                    {typeof notice === 'string' && (
+                        <p className="clinic-notice" role="status">
+                            {notice}
+                        </p>
+                    )}
                     <Form
                         id="sign-in-form"
                         action="/login"
