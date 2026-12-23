@@ -10,6 +10,8 @@ Install Lara LAN on the computer that will host the clinic. You do not need Go o
 
 The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See the [desktop launcher guide](desktop-launcher.md) for migration and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
 
+For a first pilot with one host and a couple of staff devices, follow the [pilot checklist](pilot-checklist.md).
+
 ## Check the download
 
 If the release includes `SHA256SUMS.minisig`, check the download before you install it. Install [minisign](https://jedisct1.github.io/minisign/), put the download, `SHA256SUMS`, and `SHA256SUMS.minisig` in one folder, and run:
