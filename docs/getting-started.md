@@ -6,9 +6,9 @@ Install Lara LAN on the computer that will host the clinic. You do not need Go o
 | --- | --- |
 | Windows (64-bit Intel/AMD) | Extract the ZIP and run `.\install.ps1` in an interactive PowerShell terminal that allows reviewed local scripts. The default install location is `%LOCALAPPDATA%\Lara LAN`. Use the printed `start.ps1` command and open `http://127.0.0.1:8000/login`. Do not change your organization’s PowerShell policy. |
 | Linux (64-bit Intel/AMD) | Extract the archive, run `./install.sh` in a terminal, and follow the printed `start.sh` command. Open `http://127.0.0.1:8000/login`. The default location is `~/.local/share/lara-lan` or `$XDG_DATA_HOME/lara-lan`. |
-| macOS 13 or later | Open the `.pkg`, then open **Lara LAN** in Applications. The browser opens the setup form. Enter your clinic name and create the first administrator. Closing the launcher window leaves the clinic running; quitting stops it. |
+| macOS 13 or later | Open the `.pkg`, then open **Lara LAN Console** in Applications. Choose **Open clinic** after the server starts. Enter your clinic name and create the first administrator. Closing the launcher window leaves the clinic running; use **Quit launcher** to stop it. |
 
-The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See [Mac updates](mac-updates.md) for the signed update channel and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
+The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See the [desktop launcher guide](desktop-launcher.md) for migration and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
 
 ## Recover a staff password
 

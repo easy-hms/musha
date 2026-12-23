@@ -65,8 +65,8 @@ This is the acceptance matrix for the **Laravel Go, single-host SQLite** port. R
 
 1. Before implementation, add or update the rule, its actor and prerequisites, and the observable result. Include at least one rejection, retry, or exception where it affects clinic operations.
 2. Prefix browser test titles with the rule IDs (for example, `[EXAM-01, RX-01]`). The `test:e2e` command fails if a Browser row lacks a spec or a spec references an undocumented or non-Browser ID. To run one rule, use `npm run test:e2e -- --grep RX-01`. For HTTP-only rules, add the Go test reference instead of implying browser coverage.
-3. When a test exposes a missing or ambiguous edge, record the agreed behavior here first and then assert it. When deferring work, leave a Planned row and state why rather than marking it covered.
-4. Prefer a small number of real cross-feature journeys with additional targeted exceptions. See the [architecture decisions](../.agents/artifacts/architecture-decisions.md) for why rules exist, and the [smoke artifacts](../.agents/artifacts/) for historical visual verification, not release status.
+3. When a test exposes a missing or ambiguous edge, record the agreed behavior here first and then assert it. When deferring work, leave a Planned row and state why rather than marking it covered. Operations, distribution, and layout work that is not yet a clinic rule is tracked in the [production hardening workstream](production-hardening.md).
+4. Prefer a small number of real cross-feature journeys with additional targeted exceptions. See the [architecture decisions](architecture/decisions.md) for why rules exist. Screenshots and traces under `.agents/artifacts/` are local verification output, not release status.
 
 ### Playwright conventions
 

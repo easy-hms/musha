@@ -5,18 +5,18 @@ The [CI and releases workflow](../.github/workflows/e2e.yml) runs **Fast clinic 
 ## Publish a stable release
 
 1. For user-facing changes, run `npm run changeset`, select `@lara-lan/web` and a semver bump, and describe the change for clinic users. Commit the generated Markdown file with the feature. Docs-only changes do not need a changeset.
-2. After changesets merge into `main`, CI opens or updates **Release Lara LAN**. That PR updates the workspace version and changelog, lockfile, and macOS bundle version and build number. Review the notes and merge after checks pass; do not manually bump versions or push a release tag.
+2. After changesets merge into `main`, CI opens or updates **Release Lara LAN**. That PR updates the workspace version, changelog, and lockfile. Tauri reads the bundle version from the web workspace. Review the notes and merge after checks pass; do not manually bump versions or push a release tag.
 3. Merging the version PR triggers packaging. When acceptance and packaging pass, CI creates the `vX.Y.Z` tag and GitHub Release at the tested commit, using the Changesets notes and attaching `SHA256SUMS`. Packages are never published to npm. If a release run fails, rerun the workflow for that same commit rather than bumping the version again.
 
 In GitHub **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests** so Changesets can open the version PR. If GitHub marks its checks as approval-required, choose **Approve workflows to run** on the PR.
 
-The README uses `releases/latest/download/` and fixed filenames, so its URLs follow the latest release without a README edit. Before the first successful release there are no downloadable assets. This does not publish a Sparkle feed; see [Mac updates](mac-updates.md) for that separate channel.
+The README uses `releases/latest/download/` and fixed filenames, so its URLs follow the latest release without a README edit. Before the first successful release there are no downloadable assets.
 
-The [Tauri desktop launcher](desktop-launcher.md) is a separate pilot. Its native CI artifacts are not promoted to stable releases or published as an update channel.
+The package matrix builds Tauri macOS `.pkg` candidates for Apple silicon and Intel. The separate [Tauri desktop launcher pilot](desktop-launcher.md) still builds test bundles on desktop platforms; neither workflow publishes a Tauri updater feed.
 
 ## macOS release signing
 
-Unsigned macOS packages stay in CI artifacts and are not attached to stable releases. To include macOS downloads, set the repository variable `MACOS_SIGN_RELEASES=true` and configure the following:
+Tauri is the only macOS packager. The `.pkg` files keep the same download filenames and install **Lara LAN Console**. Unsigned packages stay in CI artifacts. Stable releases omit macOS downloads unless both `MACOS_SIGN_RELEASES=true` and `MACOS_TAURI_RELEASES=true` are set. Enable the latter only after the migration and signed update rehearsals in [HARD-52](production-hardening.md#f-release-and-distribution) pass. Configure the following before enabling publication:
 
 | Scope | Name | Value |
 | --- | --- | --- |
@@ -24,10 +24,17 @@ Unsigned macOS packages stay in CI artifacts and are not attached to stable rele
 | Secrets | `MACOS_CERTIFICATES_P12_BASE64`, `MACOS_CERTIFICATES_PASSWORD` | Base64-encoded PKCS#12 export containing both identities and their private keys, and its password |
 | Secrets | `MACOS_NOTARY_KEY_BASE64`, `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_ISSUER` | Base64-encoded App Store Connect team API key (`.p8`), key ID, and issuer ID for notarization |
 
-Signing and notarization run only for a new release version on `main`. A signing or notarization failure blocks the release when signing is enabled. Keep the signing flag enabled after beginning Mac distribution so future stable releases continue to include the Mac assets.
+CI signs and notarizes only a new release version on `main` when both flags are enabled. A signing or notarization failure then blocks the release. Keep both flags enabled after beginning Mac distribution so future stable releases continue to include the Mac assets.
 
-For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on macOS with Apple’s Command Line Tools (`amd64` for Intel). Artifacts are written to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and does not substitute for running it on Windows.
+For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on an Apple silicon Mac with stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (`amd64` on an Intel Mac). Output goes to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and does not substitute for running it on Windows.
+
+## Local rehearsals
+
+Use only synthetic data for rehearsals. Never run an install or upgrade rehearsal on a live clinic host.
+
+- **LAN backup and restore:** from the workspace root, with dependencies installed and `go`, `node`, `openssl`, and `sqlite3` on `PATH`, run `node tooling/release/rehearse-lan-deployment.mjs`. It builds the deployment binary and puts an HTTPS proxy in front of it on loopback, with a test certificate authority (CA) that only the drill client trusts. It does not change OS trust or expose a LAN port. It then backs up the clinic, restores it into a separate app directory, and verifies a synthetic visit, lab event, and referral attachment. This covers part of [OPS-02](product-delivery.md); it does not replace the Caddy, device, and separate-host checks in the [LAN deployment checklist](lan-deployment.md).
+- **macOS package:** install the matching `.pkg` on a disposable Mac, launch **Lara LAN Console**, and verify first setup, browser access, and shutdown. Rehearse [migration and signed updates](desktop-launcher.md) separately before enabling stable downloads.
 
 ## Clinic payload boundary
 
-Product-wide packaging, version sync, and package verification live in `tooling/release/`. The stable CLI archives, Swift macOS installer, and `npm run desktop:prepare` all use `clinic-payload.mjs` to build a target-specific Go executable, matching frontend under `public/`, and the starter `install.env`. Each payload includes `payload.json` with the clinic version, platform, and architecture. Each build stages its own assets rather than packaging whatever happens to be in the development build directory. The public commands, download filenames, and persistent clinic data locations are unchanged.
+Product-wide packaging, version checks, and package verification live in `tooling/release/`. The CLI archives and `npm run desktop:prepare` use `clinic-payload.mjs` to build a target-specific Go executable, matching frontend under `public/`, and the starter `install.env`. The macOS packager uses `desktop:prepare` to embed this payload in the Tauri app. Each payload includes `payload.json` with the clinic version, platform, and architecture. Each build stages its own assets rather than packaging whatever happens to be in the development build directory.

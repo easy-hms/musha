@@ -4,7 +4,7 @@ import { artifacts, buildClinicPayload } from '../../tooling/release/clinic-payl
 
 const platform = { darwin: 'darwin', linux: 'linux', win32: 'windows' }[process.platform];
 const architecture = { arm64: 'arm64', x64: 'amd64' }[process.arch];
-if (!platform || !architecture) throw new Error('Build the pilot natively on an ARM64 or x64 desktop host.');
+if (!platform || !architecture) throw new Error('Build the launcher natively on an ARM64 or x64 desktop host.');
 
 const generated = join(import.meta.dirname, 'src-tauri', 'generated');
 const destination = join(generated, 'payload');

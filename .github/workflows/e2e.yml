@@ -41,7 +41,7 @@ jobs:
             fi
           fi
           changed=$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")
-          if grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
+          if grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/desktop/|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
             echo 'package=true' >> "$GITHUB_OUTPUT"
           fi
 
@@ -91,7 +91,7 @@ jobs:
     if: needs.release-plan.outputs.package == 'true'
     name: Package ${{ matrix.platform }} ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -102,6 +102,7 @@ jobs:
           - { platform: macos, arch: amd64, runner: macos-15-intel, extension: pkg }
     env:
       ASSET: lara-lan-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
+      SIGN_MACOS: ${{ matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -130,15 +131,13 @@ jobs:
           npm run package:installer -- '${{ matrix.platform }}' '${{ matrix.arch }}'
       - if: matrix.platform != 'macos'
         run: node tooling/release/verify-package.mjs '.agents/artifacts/${{ env.ASSET }}'
-      - if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != ''
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
+      - name: Prepare Rust for Tauri packaging
+        if: matrix.platform == 'macos'
         run: |
-          version=$(plutil -extract CFBundleShortVersionString raw tooling/release/mac/Info.plist)
-          [[ "$RELEASE_TAG" == "v$version" ]]
+          rustup update stable
+          rustup default stable
       - name: Import Developer ID certificates for a release
-        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
+        if: env.SIGN_MACOS == 'true'
         shell: bash
         env:
           MACOS_CERTIFICATES: ${{ secrets.MACOS_CERTIFICATES_P12_BASE64 }}
@@ -160,29 +159,36 @@ jobs:
         if: matrix.platform == 'macos'
         shell: bash
         env:
-          SIGN_RELEASE: ${{ needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' }}
+          RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
           APP_IDENTITY: ${{ vars.MACOS_APP_SIGN_IDENTITY }}
           INSTALLER_IDENTITY: ${{ vars.MACOS_INSTALLER_SIGN_IDENTITY }}
         run: |
           set -euo pipefail
-          if [[ "$SIGN_RELEASE" == true ]]; then
+          if [[ "$SIGN_MACOS" == true ]]; then
             [[ "$APP_IDENTITY" == 'Developer ID Application: '* && "$INSTALLER_IDENTITY" == 'Developer ID Installer: '* ]]
             export LARA_MAC_APP_SIGN_IDENTITY="$APP_IDENTITY" LARA_MAC_INSTALLER_SIGN_IDENTITY="$INSTALLER_IDENTITY"
           fi
           npm run package:mac -- '${{ matrix.arch }}'
           pkgutil --expand-full ".agents/artifacts/$ASSET" "$RUNNER_TEMP/expanded-pkg"
-          launcher=$(find "$RUNNER_TEMP/expanded-pkg" -type f -name LaraLAN -print -quit)
-          test -n "$launcher"
-          bundle="${launcher%/Contents/MacOS/LaraLAN}"
-          version=$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")
+          bundle=$(find "$RUNNER_TEMP/expanded-pkg" -type d -name 'Lara LAN Console.app' -print -quit)
+          test -n "$bundle"
+          plist="$bundle/Contents/Info.plist"
+          [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == 'com.laralan.console' ]]
+          version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+          [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" == "v$version" ]]
+          launcher="$bundle/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
+          payload="$bundle/Contents/Resources/clinic"
           jq -e --arg version "$version" --arg architecture '${{ matrix.arch }}' \
             '. == {version: $version, platform: "darwin", architecture: $architecture}' \
-            "$bundle/Contents/Resources/payload.json"
-          test -f "$bundle/Contents/Resources/public/build/manifest.json"
+            "$payload/payload.json"
+          test -f "$payload/public/build/manifest.json"
           codesign --verify --deep --strict "$bundle"
-          [[ "$(lipo -archs "$launcher")" == '${{ matrix.arch == 'amd64' && 'x86_64' || 'arm64' }}' ]]
+          codesign --verify --strict "$payload/clinic"
+          expected_arch='${{ matrix.arch == 'amd64' && 'x86_64' || 'arm64' }}'
+          [[ "$(lipo -archs "$launcher")" == "$expected_arch" ]]
+          [[ "$(lipo -archs "$payload/clinic")" == "$expected_arch" ]]
       - name: Notarize and staple the macOS installer
-        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true'
+        if: env.SIGN_MACOS == 'true'
         shell: bash
         env:
           NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
@@ -227,7 +233,7 @@ jobs:
       - name: Publish the tested packages
         env:
           GH_TOKEN: ${{ github.token }}
-          SIGNED_MACOS: ${{ vars.MACOS_SIGN_RELEASES }}
+          SIGNED_MACOS: ${{ vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
           RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
         shell: bash
         working-directory: release-assets

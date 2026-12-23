@@ -5,7 +5,7 @@ Rehearse on a non-production host with synthetic patients and an attached synthe
 ## HTTPS on the LAN
 
 1. Give the clinic host a stable LAN address and local DNS name. Restrict access to the clinic network; do not forward ports from the internet. Set the host timezone to the clinic's timezone.
-2. Deploy matching `go build` and `npm run build` output together, including `public/`. Keep the persistent `storage/` directory and production `.env` outside anything replaced on upgrade. Run under a dedicated OS account.
+2. Deploy the `clinic` executable and `public/` from the same release together. Keep the persistent `storage/` directory and production `.env` outside anything replaced on upgrade. Run under a dedicated OS account.
 3. Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` to the exact HTTPS origin, and `SESSION_SECURE_COOKIE=true`. Generate a unique `APP_KEY` at first installation; preserve it across restarts and restores. Run the production migration before starting the new server.
 4. Bind the app to loopback and put an HTTPS reverse proxy on the LAN. Configure Laravel's trusted proxies for the proxy's exact address, not a client subnet or wildcard. The proxy must preserve the configured host and set forwarded headers itself. Use a certificate for the DNS name; for an internal CA, install only its public trust certificate through the clinic's device-management process.
 5. On every supported device class, open the HTTPS URL without bypassing any warning, check `/up`, sign in, complete one synthetic write, and sign out. Confirm the session cookie is secure and the app port cannot be reached over the LAN. Test with the internet disconnected if offline LAN operation is a requirement.
@@ -42,6 +42,4 @@ Set the app key and absolute SQLite path in protected host configuration. Valida
 3. Restore to a new directory on an isolated test host, never over the live database during a drill. Use the matched app version and point `DATABASE_URL` at the restored file. Do not copy active database sidecar files from another deployment. Before startup, `sqlite3 "$RESTORED_DB" 'PRAGMA integrity_check; PRAGMA foreign_key_check;'` should return exactly `ok` with no foreign-key rows.
 4. Sign in with a synthetic clinician, find the known patient and visit, and download the synthetic attachment. Compare its checksum with the original and verify unauthorized staff cannot download it. Verify the newest expected visit and lab event are present. Record elapsed time, backup timestamp, and any missing data. Repeat after storage or deployment changes.
 
-## Local rehearsal
-
-From the workspace root, with dependencies installed and `go`, `node`, `openssl`, and `sqlite3` on `PATH`, run `node .agents/artifacts/rehearse-lan-deployment.mjs`. It builds the deployment binary and uses fresh synthetic directories on loopback. The test CA is trusted only by the drill client; it does not change OS trust, expose a LAN port, or read the clinic database. The drill uses a synthetic PNG referral attachment and restores into a separate app directory. This does not replace the Caddy, device, and separate-host checks above.
+Lara LAN developers also run an automated loopback rehearsal of the backup and restore steps from the source repository. It does not replace these checks on clinic hardware.
