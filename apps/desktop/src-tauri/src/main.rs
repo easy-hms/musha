@@ -100,8 +100,9 @@ async fn configure_lan(app: AppHandle, address: String) -> HostResult<String> {
 #[tauri::command]
 async fn reveal_certificate(app: AppHandle) -> HostResult<()> {
     let path = with_host(&app, |host| {
-        host.certificate_path()
-            .ok_or_else(|| "The clinic certificate is created when staff HTTPS first starts.".into())
+        host.certificate_path().ok_or_else(|| {
+            "The clinic certificate is created when staff HTTPS first starts.".into()
+        })
     })
     .await?;
     tauri_plugin_opener::reveal_item_in_dir(path)

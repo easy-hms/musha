@@ -230,9 +230,9 @@ impl Host {
         if was_running {
             self.start()?;
         }
-        self.staff_url()
-            .map(str::to_owned)
-            .ok_or_else(|| "Staff HTTPS was saved, but the clinic address could not be read.".into())
+        self.staff_url().map(str::to_owned).ok_or_else(|| {
+            "Staff HTTPS was saved, but the clinic address could not be read.".into()
+        })
     }
 
     pub fn browser_url(&mut self) -> HostResult<String> {
@@ -670,7 +670,11 @@ fn command_error(stderr: &[u8]) -> Option<String> {
     let mut characters = line.chars();
     let first = characters.next()?.to_uppercase().collect::<String>();
     let sentence = first + characters.as_str();
-    Some(if sentence.ends_with('.') { sentence } else { sentence + "." })
+    Some(if sentence.ends_with('.') {
+        sentence
+    } else {
+        sentence + "."
+    })
 }
 
 fn ready_port(line: &str, configured: u16) -> Option<u16> {
