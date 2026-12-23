@@ -26,7 +26,13 @@ Tauri is the only macOS packager. The `.pkg` files keep the same download filena
 
 CI signs and notarizes only a new release version on `main` when both flags are enabled. A signing or notarization failure then blocks the release. Keep both flags enabled after beginning Mac distribution so future stable releases continue to include the Mac assets.
 
-For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on an Apple silicon Mac with stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (`amd64` on an Intel Mac). Output goes to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and does not substitute for running it on Windows.
+For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on an Apple silicon Mac with stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (`amd64` on an Intel Mac). Output goes to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and `unzip` and does not substitute for running it on Windows.
+
+## Bundled Caddy
+
+The Windows and Linux packages include the Caddy release pinned in `tooling/release/caddy.json`. Packaging downloads it from Caddy's GitHub release and refuses an archive whose SHA-512 differs from the pin. It then places `caddy` (or `caddy.exe`), Caddy's `LICENSE`, and a `VERSION` file under `caddy/` in the package. Downloads are cached in `.agents/artifacts/caddy-cache/`. macOS packages do not include Caddy.
+
+To update Caddy, change `version` and each target's `file` and `sha512` in `caddy.json`. Take the hashes from that release's `caddy_<version>_checksums.txt` and verify its signature as Caddy's release notes describe. Then package each target. Package verification configures LAN HTTPS on a free port and starts the bundled Caddy. It checks `/up` and `/login` over HTTPS using the generated clinic root and confirms the cookies are `Secure`. It also checks that a client without that root rejects the connection.
 
 ## Local rehearsals
 

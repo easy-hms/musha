@@ -63,7 +63,7 @@ func Options() laravel.Options {
 			&users.StaffAccountCommand{Action: "disable"}, &users.StaffAccountCommand{Action: "enable"},
 			&users.StaffAccountCommand{Action: "revoke-sessions"},
 			&users.ResetStaffPassword{},
-			&clinicBackup{},
+			&clinicBackup{}, &lanConfigure{},
 		},
 		Schedule:  scheduleCommands,
 		Listeners: []laravel.Listener{laravel.Listen(handleExample)},
