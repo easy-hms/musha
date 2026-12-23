@@ -36,7 +36,7 @@ Run `npm run demo` from the repository root. It builds the frontend, starts a fr
 
 `apps/web` is the Go module and the Inertia/React app. Application settings live there, while the workspace root owns shared npm commands. Keep routes, handlers, models, and pages with their owning feature in `features/`. `platform/` owns Go framework wiring and the embedded HTML layout. `ui/` owns the shared React shell, reusable components, styles, and shared Inertia pages. Framework-managed schema history lives in `database/`.
 
-See the [architecture decisions](../.agents/artifacts/architecture-decisions.md), [product delivery matrix](product-delivery.md), and [release guide](releases.md).
+See the [architecture decisions](architecture/decisions.md), [product delivery matrix](product-delivery.md), [production hardening workstream](production-hardening.md), and [release guide](releases.md).
 
 ## UI styling
 

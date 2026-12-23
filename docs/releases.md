@@ -28,6 +28,13 @@ Signing and notarization run only for a new release version on `main`. A signing
 
 For local builds, run `npm ci`, then `npm run package:installer -- windows amd64`, `npm run package:installer -- linux amd64`, or `npm run package:mac -- arm64` on macOS with Apple’s Command Line Tools (`amd64` for Intel). Artifacts are written to `.agents/artifacts/`. Cross-building the Windows ZIP on a Unix host requires `zip` and does not substitute for running it on Windows.
 
+## Local rehearsals
+
+Both rehearsals use only synthetic data in fresh temporary directories, and neither reads a clinic database or `.env`.
+
+- **LAN backup and restore:** from the workspace root, with dependencies installed and `go`, `node`, `openssl`, and `sqlite3` on `PATH`, run `node tooling/release/rehearse-lan-deployment.mjs`. It builds the deployment binary and puts an HTTPS proxy in front of it on loopback, with a test certificate authority (CA) that only the drill client trusts. It does not change OS trust or expose a LAN port. It then backs up the clinic, restores it into a separate app directory, and verifies a synthetic visit, lab event, and referral attachment. This covers part of [OPS-02](product-delivery.md); it does not replace the Caddy, device, and separate-host checks in the [LAN deployment checklist](lan-deployment.md).
+- **macOS package:** after `npm run package:mac -- arm64`, run `node tooling/release/verify-mac-installer.mjs [path/to/package.pkg] [chromium|webkit]`. The defaults are `.agents/artifacts/lara-lan-macos-arm64.pkg` and Chromium. It expands the package without installing it and launches the app with an isolated home directory, then drives first setup in the browser.
+
 ## Clinic payload boundary
 
 Product-wide packaging, version sync, and package verification live in `tooling/release/`. The stable CLI archives, Swift macOS installer, and `npm run desktop:prepare` all use `clinic-payload.mjs` to build a target-specific Go executable, matching frontend under `public/`, and the starter `install.env`. Each payload includes `payload.json` with the clinic version, platform, and architecture. Each build stages its own assets rather than packaging whatever happens to be in the development build directory. The public commands, download filenames, and persistent clinic data locations are unchanged.

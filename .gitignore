@@ -3,11 +3,7 @@
 /apps/desktop/src-tauri/gen/
 /apps/desktop/src-tauri/target/
 .DS_Store
-/.agents/artifacts/*
-!/.agents/artifacts/architecture-decisions.md
-!/.agents/artifacts/staff-access-policy.md
-!/.agents/artifacts/rehearse-lan-deployment.mjs
-!/.agents/artifacts/verify-mac-installer.mjs
+/.agents/artifacts/
 .env
 .env.*
 !.env.example

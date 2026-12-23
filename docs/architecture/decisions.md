@@ -1,6 +1,6 @@
 # Clinic architecture decisions
 
-**Desktop delivery:** Use Sparkle for user-initiated, signed macOS updates rather than downloading and replacing our own executable. Per-user clinic data lives outside the bundle. The launcher snapshots the default SQLite database before running migrations on a new build; separate full backups remain necessary. The HTTPS distribution channel is independent of the private source repository. See [macOS updates](../../docs/mac-updates.md).
+**Desktop delivery:** Use Sparkle for user-initiated, signed macOS updates rather than downloading and replacing our own executable. Per-user clinic data lives outside the bundle. The launcher snapshots the default SQLite database before running migrations on a new build; separate full backups remain necessary. The HTTPS distribution channel is independent of the private source repository. See [macOS updates](../mac-updates.md).
 
 These accepted decisions describe the initial Laravel Go port of the Easy HMS consultation workflow. The upstream [architecture decisions](https://github.com/2wce/rustic-easy-hms/blob/main/docs/decisions/README.md) and [visit domain](https://github.com/2wce/rustic-easy-hms/tree/main/apps/hono-api/src/domains/visits) informed the design.
 
