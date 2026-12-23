@@ -10,6 +10,19 @@ Install Lara LAN on the computer that will host the clinic. You do not need Go o
 
 The Windows and Linux installers create the first administrator interactively and never overwrite an existing installation. Keep the host running while staff are connected. The Mac desktop installation keeps `.env` and SQLite under `~/Library/Application Support/Lara LAN Desktop`; it does not automatically move data from an earlier terminal installation. See the [desktop launcher guide](desktop-launcher.md) for migration and the [deployment checklist](lan-deployment.md) for upgrades on a separate LAN host.
 
+For a first pilot with one host and a couple of staff devices, follow the [pilot checklist](pilot-checklist.md).
+
+## Check the download
+
+If the release includes `SHA256SUMS.minisig`, check the download before you install it. Install [minisign](https://jedisct1.github.io/minisign/), put the download, `SHA256SUMS`, and `SHA256SUMS.minisig` in one folder, and run:
+
+```sh
+minisign -Vm SHA256SUMS -p minisign.pub
+sha256sum --ignore-missing -c SHA256SUMS   # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS
+```
+
+`minisign.pub` is the [Lara LAN release key](../tooling/release/minisign.pub). Get it from this repository, not from the release itself. On Windows, run `Get-FileHash` on the ZIP and compare the result with its line in `SHA256SUMS`. Signed Windows releases also show **Valid** under `Get-AuthenticodeSignature .\clinic.exe`. Do not install a download that fails any of these checks.
+
 ## Recover a staff password
 
 In **Staff accounts**, open the row’s **Actions** menu for an active staff or clinician account and select **Get password reset link**. Generate the link in the side panel, verify the recipient, and share it privately. It expires in 30 minutes and can be used once. Use clinic HTTPS for another device; a link issued on loopback works only on the host. The recipient should open the link in a private window if anyone is already signed in. Using the link invalidates the previous password and sessions, then asks the recipient to sign in again.

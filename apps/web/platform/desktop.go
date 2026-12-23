@@ -2,11 +2,17 @@ package platform
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -42,10 +48,43 @@ func DesktopSettings(output io.Writer) error {
 		}
 	}
 	return json.NewEncoder(output).Encode(struct {
-		HasKey   bool   `json:"hasKey"`
-		Port     int    `json:"port"`
-		StaffURL string `json:"staffUrl"`
-	}{cfg.App.Key != "", cfg.Server.Port, staffURL})
+		HasKey           bool   `json:"hasKey"`
+		Port             int    `json:"port"`
+		StaffURL         string `json:"staffUrl"`
+		SuggestedAddress string `json:"suggestedAddress"`
+		Certificate      string `json:"certificateFingerprint"`
+	}{cfg.App.Key != "", cfg.Server.Port, staffURL, suggestedLANAddress(localHostName()), clinicRootFingerprint()})
+}
+
+// clinicRootFingerprint lets the host operator compare the public root that
+// staff devices are asked to trust. Caddy creates it on first start.
+func clinicRootFingerprint() string {
+	contents, err := os.ReadFile("storage/caddy/pki/authorities/local/root.crt")
+	if err != nil {
+		return ""
+	}
+	block, _ := pem.Decode(contents)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return ""
+	}
+	sum := sha256.Sum256(block.Bytes)
+	pairs := make([]string, len(sum))
+	for i, b := range sum {
+		pairs[i] = fmt.Sprintf("%02X", b)
+	}
+	return strings.Join(pairs, ":")
+}
+
+// localHostName prefers the macOS Bonjour name, which is the name other devices
+// resolve under .local and can differ from the network-assigned hostname.
+func localHostName() string {
+	if runtime.GOOS == "darwin" {
+		if name, err := exec.Command("/usr/sbin/scutil", "--get", "LocalHostName").Output(); err == nil {
+			return strings.TrimSpace(string(name))
+		}
+	}
+	name, _ := os.Hostname()
+	return name
 }
 
 func ServeDesktop(control io.Reader) error {

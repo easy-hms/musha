@@ -121,8 +121,8 @@ try {
     assert.equal((await fetch(`${origin}/clinic-sign-in.svg`)).status, 200);
 
     const caddy = join(directory, 'caddy', platform === 'windows' ? 'caddy.exe' : 'caddy');
-    if (platform !== 'darwin') assert.ok(existsSync(caddy), 'The package bundles Caddy');
-    if (existsSync(caddy)) {
+    assert.ok(existsSync(caddy), 'The package bundles Caddy');
+    {
         const address = 'clinic-smoke.home.arpa';
         const httpsPort = await freePort();
         execFileSync(executable, ['lan:configure', `--address=${address}`, `--port=${httpsPort}`], {
@@ -156,7 +156,7 @@ try {
         assert.ok(cookies.length > 0 && cookies.every((cookie) => /;\s*secure/i.test(cookie)), 'Cookies are Secure over LAN HTTPS');
         await assert.rejects(httpsGet(address, httpsPort, '/up'), 'A client without the clinic root rejects the certificate');
     }
-    console.log(`Verified ${basename(archive)}: fresh SQLite migration, login, static assets, and any bundled LAN HTTPS.`);
+    console.log(`Verified ${basename(archive)}: fresh SQLite migration, login, static assets, and bundled LAN HTTPS.`);
 } finally {
     for (const { child } of [...children].reverse()) await stop(child);
     rmSync(root, { recursive: true, force: true });
