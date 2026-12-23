@@ -32,14 +32,14 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/.agents/artifacts/tauri-build
       APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/web/go.mod
           cache-dependency-path: apps/web/go.sum
@@ -65,7 +65,7 @@ jobs:
       - name: Package the launcher pilot
         working-directory: apps/desktop
         run: npx --yes @tauri-apps/cli@2.10.1 build --ci --debug --bundles '${{ matrix.bundle }}' -- --locked
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: launcher-pilot-${{ matrix.runner }}
           path: .agents/artifacts/tauri-build/debug/bundle/${{ matrix.bundle }}
