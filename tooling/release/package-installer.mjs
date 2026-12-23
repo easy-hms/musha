@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { bundleCaddy } from './caddy.mjs';
 import { artifacts, buildClinicPayload, repository } from './clinic-payload.mjs';
 
 const target = process.argv.slice(2);
@@ -23,6 +24,7 @@ const staging = mkdtempSync(join(artifacts, 'lara-lan-package-'));
 const bundle = join(staging, name);
 try {
     buildClinicPayload(bundle, { platform, architecture });
+    await bundleCaddy(bundle, { platform, architecture });
     for (const script of windows ? ['install.ps1', 'start.ps1'] : ['install.sh', 'start.sh']) {
         const destination = join(bundle, script);
         cpSync(join(import.meta.dirname, script), destination);
