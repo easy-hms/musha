@@ -28,12 +28,14 @@ const tauri = (args, env = process.env) =>
 
 run('npm', ['run', 'desktop:prepare'], { cwd: repository });
 tauri(['icon', 'icon.svg', '--output', join(generated, 'icons')]);
-run('codesign', [
-    '--force',
-    '--sign', appIdentity || '-',
-    ...(appIdentity ? ['--options', 'runtime', '--timestamp'] : []),
-    join(generated, 'payload', 'clinic'),
-]);
+for (const executable of [join(generated, 'payload', 'clinic'), join(generated, 'payload', 'caddy', 'caddy')]) {
+    run('codesign', [
+        '--force',
+        '--sign', appIdentity || '-',
+        ...(appIdentity ? ['--options', 'runtime', '--timestamp'] : []),
+        executable,
+    ]);
+}
 tauri(['build', '--ci', '--target', target, '--bundles', 'app', '--', '--locked'], {
     ...process.env,
     CARGO_TARGET_DIR: targetDirectory,

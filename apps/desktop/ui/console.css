@@ -206,6 +206,63 @@ dialog form {
 dialog .actions {
   justify-content: end;
 }
+h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.lan-form,
+.certificate {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-block-start: 0.75rem;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+.hint {
+  font-size: 0.875rem;
+}
+#lan-error {
+  display: none;
+}
+#lan-address[aria-invalid="true"] ~ #lan-error {
+  display: block;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+}
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[aria-invalid="true"] {
+  border-color: var(--error);
+  border-width: 2px;
+}
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
 [hidden] {
   display: none !important;
 }

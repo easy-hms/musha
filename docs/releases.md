@@ -30,7 +30,7 @@ For local builds, run `npm ci`, then `npm run package:installer -- windows amd64
 
 ## Bundled Caddy
 
-The Windows and Linux packages include the Caddy release pinned in `tooling/release/caddy.json`. Packaging downloads it from Caddy's GitHub release and refuses an archive whose SHA-512 differs from the pin. It then places `caddy` (or `caddy.exe`), Caddy's `LICENSE`, and a `VERSION` file under `caddy/` in the package. Downloads are cached in `.agents/artifacts/caddy-cache/`. macOS packages do not include Caddy.
+The Windows and Linux packages include the Caddy release pinned in `tooling/release/caddy.json`. Packaging downloads it from Caddy's GitHub release and refuses an archive whose SHA-512 differs from the pin. It then places `caddy` (or `caddy.exe`), Caddy's `LICENSE`, and a `VERSION` file under `caddy/` in the package. Downloads are cached in `.agents/artifacts/caddy-cache/`. `npm run desktop:prepare` places the same `caddy/` directory in the Tauri payload, so the macOS `.pkg` and the desktop pilot bundles include it. `package-mac-tauri.mjs` signs `caddy/caddy` with the hardened runtime, as it does the clinic executable.
 
 To update Caddy, change `version` and each target's `file` and `sha512` in `caddy.json`. Take the hashes from that release's `caddy_<version>_checksums.txt` and verify its signature as Caddy's release notes describe. Then package each target. Package verification configures LAN HTTPS on a free port and starts the bundled Caddy. It checks `/up` and `/login` over HTTPS using the generated clinic root and confirms the cookies are `Secure`. It also checks that a client without that root rejects the connection.
 

@@ -2,6 +2,11 @@ package platform
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/pem"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -26,7 +31,8 @@ func TestDesktopSettingsExposeOnlySafeConnectionInformation(t *testing.T) {
 		if err := DesktopSettings(&output); err != nil {
 			t.Fatal(err)
 		}
-		if expected := `{"hasKey":true,"port":8123,"staffUrl":"` + scenario.staffURL + `"}`; strings.TrimSpace(output.String()) != expected {
+		expected := `{"hasKey":true,"port":8123,"staffUrl":"` + scenario.staffURL + `","suggestedAddress":"` + suggestedLANAddress(localHostName()) + `","certificateFingerprint":""}`
+		if strings.TrimSpace(output.String()) != expected {
 			t.Fatalf("unexpected settings for %q: %s", scenario.url, output.String())
 		}
 	}
@@ -34,4 +40,31 @@ func TestDesktopSettingsExposeOnlySafeConnectionInformation(t *testing.T) {
 	if err := DesktopSettings(&bytes.Buffer{}); err == nil {
 		t.Fatal("an unmanaged database was accepted")
 	}
+}
+
+func TestClinicRootFingerprintMatchesTheCertificateDER(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if clinicRootFingerprint() != "" {
+		t.Fatal("a fingerprint was reported before Caddy created its root")
+	}
+	directory := filepath.Join("storage", "caddy", "pki", "authorities", "local")
+	if err := os.MkdirAll(directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	der := []byte("synthetic certificate bytes")
+	if err := os.WriteFile(filepath.Join(directory, "root.crt"), pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(der)
+	if fingerprint := clinicRootFingerprint(); fingerprint != strings.ToUpper(strings.Join(hexPairs(sum[:]), ":")) {
+		t.Fatalf("unexpected fingerprint %q", fingerprint)
+	}
+}
+
+func hexPairs(bytes []byte) []string {
+	pairs := make([]string, len(bytes))
+	for i, b := range bytes {
+		pairs[i] = hex.EncodeToString([]byte{b})
+	}
+	return pairs
 }

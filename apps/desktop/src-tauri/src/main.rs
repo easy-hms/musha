@@ -90,6 +90,25 @@ async fn test_staff_link(app: AppHandle) -> HostResult<()> {
 }
 
 #[tauri::command]
+async fn configure_lan(app: AppHandle, address: String) -> HostResult<String> {
+    with_host(&app, move |host| {
+        host.configure_lan(&address, host::STAFF_HTTPS_PORT)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn reveal_certificate(app: AppHandle) -> HostResult<()> {
+    let path = with_host(&app, |host| {
+        host.certificate_path()
+            .ok_or_else(|| "The clinic certificate is created when staff HTTPS first starts.".into())
+    })
+    .await?;
+    tauri_plugin_opener::reveal_item_in_dir(path)
+        .map_err(|_| "Could not show the clinic certificate.".into())
+}
+
+#[tauri::command]
 async fn backup(app: AppHandle) -> HostResult<String> {
     with_host(&app, |host| host.backup("manual")).await
 }
@@ -222,6 +241,8 @@ fn main() {
             open_clinic,
             copy_staff_link,
             test_staff_link,
+            configure_lan,
+            reveal_certificate,
             backup,
             diagnostics,
             check_update,
