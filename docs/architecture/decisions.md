@@ -1,6 +1,6 @@
 # Clinic architecture decisions
 
-**Desktop delivery:** Use Sparkle for user-initiated, signed macOS updates rather than downloading and replacing our own executable. Per-user clinic data lives outside the bundle. The launcher snapshots the default SQLite database before running migrations on a new build; separate full backups remain necessary. The HTTPS distribution channel is independent of the private source repository. See [macOS updates](../mac-updates.md).
+**Desktop delivery:** Use Tauri for the macOS launcher and its opt-in signed updater rather than downloading and replacing our own executable. Per-user clinic data lives outside the bundle. The launcher snapshots the default SQLite database before running migrations on a new build; separate full backups remain necessary. The HTTPS distribution channel is independent of the private source repository. See [desktop launcher](../desktop-launcher.md).
 
 These accepted decisions describe the initial Laravel Go port of the Easy HMS consultation workflow. The upstream [architecture decisions](https://github.com/2wce/rustic-easy-hms/blob/main/docs/decisions/README.md) and [visit domain](https://github.com/2wce/rustic-easy-hms/tree/main/apps/hono-api/src/domains/visits) informed the design.
 
@@ -214,11 +214,11 @@ Show the active schedule in clinic-local time, visit stages that need a staff ac
 
 ## ADR 036 — Pilot Tauri as the host operator console
 
-Keep the clinic UI in the browser and use the native window only for local process supervision, connection checks, backups and explicit signed updates. Preserve the Swift launcher’s macOS state path and exclusive lock. Bind the Go sidecar to loopback, use a private stdin pipe to request graceful shutdown, and do not bring the server online if a pre-migration backup fails. Publish separate pilot packages, leaving stable installers and Sparkle unchanged until native signed update rehearsals pass. Do not expose patient data or app-admin privileges in the launcher.
+Keep the clinic UI in the browser and use the native window only for local process supervision, connection checks, backups and explicit signed updates. Preserve the existing macOS state path and exclusive lock. Bind the Go sidecar to loopback, use a private stdin pipe to request graceful shutdown, and do not bring the server online if a pre-migration backup fails. Gate stable macOS downloads on migration and signed update rehearsals. Do not expose patient data or app-admin privileges in the launcher.
 
 ## ADR 037 — Package both apps through a versioned clinic payload
 
-Keep distribution and version tooling outside the clinic feature and desktop runtime trees. Build a target-specific Go server and its matching web assets together in an isolated staging directory, and label that payload with its clinic version and target. The stable archives, Swift installer, and Tauri resource bundle consume this layout without duplicating the asset list or depending on a development build. Each wrapper still owns its own packaging and signing.
+Keep distribution and version tooling outside the clinic feature and desktop runtime trees. Build a target-specific Go server and its matching web assets together in an isolated staging directory, and label that payload with its clinic version and target. The stable CLI archives and Tauri resource bundle consume this layout without duplicating the asset list or depending on a development build. Each wrapper still owns its own packaging and signing.
 
 ## ADR 038 — Separate shared web UI from server wiring
 

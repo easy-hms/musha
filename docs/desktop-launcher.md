@@ -1,6 +1,6 @@
-# Tauri clinic host pilot
+# Tauri clinic host
 
-Lara LAN Console starts the bundled Go server and opens the clinic in the system browser. Staff still use the browser address configured for the clinic; the launcher does not grant access to any browser administration screens. The pilot does not replace the stable installers or publish a live update manifest.
+Lara LAN Console starts the bundled Go server and opens the clinic in the system browser. Staff still use the browser address configured for the clinic; the launcher does not grant access to any browser administration screens. Tauri is the only macOS launcher. Windows and Linux desktop builds remain pilots, and the release workflow does not publish an update manifest.
 
 ## Operate the launcher
 
@@ -12,7 +12,7 @@ Lara LAN Console starts the bundled Go server and opens the clinic in the system
 
 ## Data locations
 
-On macOS, the pilot uses the existing `~/Library/Application Support/Lara LAN Desktop` directory and the same `launch.lock`. Quit the Swift launcher first and use the same macOS account; the pilot will reuse the existing SQLite database, `.env`, and accounts. The Go listener uses the configured port instead of the old launcher’s temporary port. Do not move or replace the database just to start the pilot.
+On macOS, the console uses `~/Library/Application Support/Lara LAN Desktop`. If moving from the old **Lara LAN** app, quit it and back up the data directory before installing **Lara LAN Console**. Open the console from the same macOS account so it can reuse SQLite, `.env`, and existing accounts. Both apps use the same `launch.lock`; do not run them together. Verify sign-in and any reverse proxy on `SERVER_PORT` (default `8000`) before removing the old app from Applications. Do not remove the data directory. Terminal installations are not imported automatically.
 
 On Windows and Linux, the pilot uses `Lara LAN Desktop` under the current user’s app-data directory (`%APPDATA%` or `$XDG_DATA_HOME`, respectively). It does not automatically adopt terminal installations. The pilot requires `DATABASE_URL=sqlite:storage/database.sqlite`; it refuses alternate databases rather than migrating one without a known backup target. Do not point the pilot at live records for the first trial.
 
@@ -32,7 +32,7 @@ cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 The launcher test starts two simulated release versions against an isolated SQLite directory. It exercises first setup and login, exclusive ownership, graceful stop, upgrade backup failure, successful migration, and downgrade rejection. This is not a signed updater installation test. To run the window locally, use `cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml` with the same target directory. This opens the current account’s actual launcher data path; use a disposable OS account or host for the pilot. The **Desktop launcher pilot** GitHub workflow packages unsigned test builds separately from stable releases.
 
-## Roll out signed updates after the pilot
+## Rehearse signed updates
 
 For a signing rehearsal, pass a Tauri config overlay to `tauri build --config` with `bundle.createUpdaterArtifacts: true` and `plugins.updater` configured with the pinned public key and HTTPS manifest endpoint. Inject `TAURI_SIGNING_PRIVATE_KEY` and its password through CI secrets, not the config. See the [Tauri updater guide](https://v2.tauri.app/plugin/updater/). Use the native publisher signing and notarization requirements for installers in addition to Tauri’s archive signature. Keep the source repository private; serve the manifest and archives from a distribution endpoint the clinic hosts can reach without embedded GitHub credentials.
 
