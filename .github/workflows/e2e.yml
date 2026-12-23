@@ -9,17 +9,27 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes its running checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   release-plan:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       package: ${{ steps.plan.outputs.package }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
+      # macOS minutes bill at 10x, so pull requests package only what they can
+      # break: Windows and Linux when release files change, plus Apple silicon when
+      # the console or its packager changes. Releases and manual runs package all
+      # four targets. A merge to main is not repackaged; its pull request was.
       - id: plan
         shell: bash
         env:
@@ -28,24 +38,43 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE" == '0000000000000000000000000000000000000000' ]] \
-            || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo 'package=true' >> "$GITHUB_OUTPUT"
+          windows='{"platform":"windows","arch":"amd64","runner":"windows-latest","extension":"zip"}'
+          linux='{"platform":"linux","arch":"amd64","runner":"ubuntu-latest","extension":"tar.gz"}'
+          mac_arm='{"platform":"macos","arch":"arm64","runner":"macos-15","extension":"pkg"}'
+          mac_intel='{"platform":"macos","arch":"amd64","runner":"macos-15-intel","extension":"pkg"}'
+          plan() { printf 'package=true\nmatrix={"include":[%s]}\n' "$(IFS=,; echo "$*")" >> "$GITHUB_OUTPUT"; }
+          known_base=true
+          if [[ "$BASE" == '0000000000000000000000000000000000000000' ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            known_base=false
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            plan "$windows" "$linux" "$mac_arm" "$mac_intel"
             exit 0
           fi
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$known_base" == true ]] || exit 0
             previous=$(git show "$BASE:apps/web/package.json" | jq -r '.version // empty')
             current=$(jq -r '.version' apps/web/package.json)
             if [[ -n "$previous" && "$previous" != "$current" ]]; then
               [[ "$current" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
               grep -Fxq "## $current" apps/web/CHANGELOG.md
-              printf 'tag=v%s\npackage=true\n' "$current" >> "$GITHUB_OUTPUT"
-              exit 0
+              echo "tag=v$current" >> "$GITHUB_OUTPUT"
+              plan "$windows" "$linux" "$mac_arm" "$mac_intel"
             fi
+            exit 0
+          fi
+          if [[ "$known_base" == false ]]; then
+            plan "$windows" "$linux" "$mac_arm"
+            exit 0
           fi
           changed=$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")
-          if grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/desktop/|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
-            echo 'package=true' >> "$GITHUB_OUTPUT"
+          if ! grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/desktop/|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
+            exit 0
+          fi
+          if grep -Eq '^(apps/desktop/|tooling/release/(package-mac-tauri|caddy)\.|\.github/workflows/e2e\.yml$)' <<< "$changed"; then
+            plan "$windows" "$linux" "$mac_arm"
+          else
+            plan "$windows" "$linux"
           fi
 
   verify:
@@ -97,12 +126,7 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { platform: windows, arch: amd64, runner: windows-latest, extension: zip }
-          - { platform: linux, arch: amd64, runner: ubuntu-latest, extension: tar.gz }
-          - { platform: macos, arch: arm64, runner: macos-15, extension: pkg }
-          - { platform: macos, arch: amd64, runner: macos-15-intel, extension: pkg }
+      matrix: ${{ fromJSON(needs.release-plan.outputs.matrix) }}
     env:
       ASSET: lara-lan-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
       SIGN_MACOS: ${{ matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
@@ -162,6 +186,11 @@ jobs:
         run: |
           rustup update stable
           rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        # Release builds compile from clean rather than from a cache.
+        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag == ''
+        with:
+          workspaces: apps/desktop/src-tauri -> ../../../.agents/artifacts/tauri-mac-${{ matrix.arch }}
       - name: Import Developer ID certificates for a release
         if: env.SIGN_MACOS == 'true'
         shell: bash
