@@ -23,10 +23,13 @@ jobs:
       - id: plan
         shell: bash
         env:
-          BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          # A pull request is compared with its base, not the previous push: after a
+          # force-push the previous head is no longer in the fetched history.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE" == '0000000000000000000000000000000000000000' ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE" == '0000000000000000000000000000000000000000' ]] \
+            || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo 'package=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
