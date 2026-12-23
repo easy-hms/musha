@@ -1,5 +1,6 @@
 import { mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { bundleCaddy } from '../../tooling/release/caddy.mjs';
 import { artifacts, buildClinicPayload } from '../../tooling/release/clinic-payload.mjs';
 
 const platform = { darwin: 'darwin', linux: 'linux', win32: 'windows' }[process.platform];
@@ -13,6 +14,7 @@ const staging = mkdtempSync(join(artifacts, 'lara-lan-desktop-'));
 try {
     const payload = join(staging, 'payload');
     buildClinicPayload(payload, { platform, architecture });
+    await bundleCaddy(payload, { platform, architecture });
     mkdirSync(generated, { recursive: true });
     rmSync(destination, { recursive: true, force: true });
     renameSync(payload, destination);

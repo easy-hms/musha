@@ -1,6 +1,14 @@
 {
     "version": "2.11.9",
     "targets": {
+        "darwin-amd64": {
+            "file": "caddy_2.11.9_mac_amd64.tar.gz",
+            "sha512": "c36155058098d916a2f3049be3ade6ccb0a1cb0cf3cb50ee8806ea67d5249e567cf053024a5a4d2d50df5ec338c84c52aae1dfb147dfc62cabe1574a36d39282"
+        },
+        "darwin-arm64": {
+            "file": "caddy_2.11.9_mac_arm64.tar.gz",
+            "sha512": "166a8fdd183dc597ebe3a12d71e2e8eb313ab673ae8d3e286cb92bb0078d04233c23347543f7d7e8285b44136416e6718b0d106afe973de8ede4d81b6809c6bb"
+        },
         "linux-amd64": {
             "file": "caddy_2.11.9_linux_amd64.tar.gz",
             "sha512": "0e85544340290a16ce4bfb76fe7d65e9de1bf3a6e67f5ccfff30b30d27ea4c73e078077b7bf3e58ae60b6b12e44327705287059c775bca5782e8ee85ea7edd75"

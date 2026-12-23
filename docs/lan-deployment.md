@@ -4,7 +4,7 @@ Rehearse on a non-production host with synthetic patients and an attached synthe
 
 ## HTTPS on the LAN
 
-The Windows and Linux downloads include [Caddy](https://caddyserver.com) as the HTTPS proxy, and the installer can set it up for you. On macOS, or to use a proxy of your own, follow [Use your own proxy](#use-your-own-proxy).
+The Windows and Linux downloads include [Caddy](https://caddyserver.com) as the HTTPS proxy, and the installer can set it up for you. On macOS, **Lara LAN Console** bundles the same Caddy: enter the staff address under **Staff HTTPS address** and the console sets it up and runs it on port 443 ([details](desktop-launcher.md)). To use a proxy of your own, follow [Use your own proxy](#use-your-own-proxy).
 
 These rules apply either way:
 
@@ -27,7 +27,7 @@ The installer writes a `Caddyfile` next to `.env` and sets `APP_URL`, `SESSION_S
 
 ### Trust the clinic certificate
 
-Caddy creates the clinic's root certificate the first time it starts: `storage/caddy/pki/authorities/local/root.crt` in the installation directory. The start script prints the full path. The root certificate is valid for 10 years, and Caddy renews the server certificates itself.
+Caddy creates the clinic's root certificate the first time it starts: `storage/caddy/pki/authorities/local/root.crt` in the installation directory. The start script prints the full path. In Lara LAN Console, **Show certificate file** opens it, and the console shows its SHA-256 fingerprint so you can compare it on each device. The root certificate is valid for 10 years, and Caddy renews the server certificates itself.
 
 Install **only `root.crt`** on each staff device, and on the host if staff sign in there. Use the clinic's device-management process where there is one. Before trusting it, compare the certificate's SHA-256 fingerprint on the device with the one on the host, for example `openssl x509 -noout -fingerprint -sha256 -in root.crt`.
 
@@ -39,7 +39,7 @@ Install **only `root.crt`** on each staff device, and on the host if staff sign 
 
 ### Use your own proxy
 
-Use this on macOS, or when the clinic already runs a reviewed proxy. Set `APP_URL` to the exact HTTPS origin and set `SESSION_SECURE_COOKIE=true`. Only enable `LARA_LAN_TRUST_LOOPBACK_PROXY=true` when the proxy runs on the same host and connects from `127.0.0.1`. It trusts forwarded headers from loopback only. The proxy must preserve the configured host and set the forwarded headers itself. A proxy on a different host needs a separately reviewed trusted-proxy configuration.
+Use this when the clinic already runs a reviewed proxy. Set `APP_URL` to the exact HTTPS origin and set `SESSION_SECURE_COOKIE=true`. Only enable `LARA_LAN_TRUST_LOOPBACK_PROXY=true` when the proxy runs on the same host and connects from `127.0.0.1`. It trusts forwarded headers from loopback only. The proxy must preserve the configured host and set the forwarded headers itself. A proxy on a different host needs a separately reviewed trusted-proxy configuration.
 
 Replace `clinic.home.arpa` with the clinic's DNS name:
 
