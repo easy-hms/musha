@@ -36,3 +36,4 @@ Easy HMS Musha is optometry practice software for a single clinic. One host comp
 
 - [Product delivery](project/product-delivery.md): every clinic rule and the test that proves it.
 - [Production hardening](project/production-hardening.md): the remaining operations, distribution, and code-structure work.
+- [Dunhu readiness](project/dunhu-readiness.md): what Musha must get right now so the Dunhu edition can sync later.
