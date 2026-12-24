@@ -4,7 +4,10 @@
 
 Easy HMS Local manages patients and appointments, eye exams and prescriptions, billing, dispensing, and lab orders. One computer in the clinic hosts it. Staff use it in a browser over the clinic network, and patient records never leave that computer.
 
-Easy HMS Local is code-named **Musha**, Shona for "home": it is the edition of Easy HMS that lives entirely inside the clinic.
+Easy HMS comes in two editions, named in Shona:
+
+- **Musha** (the homestead), this repository: the local-only edition. Like a homestead, the clinic is a self-contained unit where daily life and care happen independently under one roof.
+- **Dunhu** (the district), planned: the remote-sync edition. It widens the scope to a connected region, where several clinics share resources and stay linked.
 
 ![The Easy HMS Local clinic overview, showing today's appointments and the visits that need action](docs/images/overview.png)
 
