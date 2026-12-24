@@ -1,0 +1,23 @@
+name: Pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional-title:
+    name: Pull request title
+    runs-on: ubuntu-latest
+    steps:
+      # The title is untrusted input, so it is read from the environment, never interpolated into the script.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: [^ ].*$'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::Use a Conventional Commits title, such as 'fix(billing): keep the paid total after a refund'. See CONTRIBUTING.md."
+            exit 1
+          fi

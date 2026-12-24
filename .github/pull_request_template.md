@@ -4,6 +4,7 @@
 
 ## Checklist
 
+- [ ] The title follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `fix(billing): …`
 - [ ] `npm run verify` passes
 - [ ] `npm run test:e2e` passes, if a user can see the change
 - [ ] The [product delivery](https://github.com/easy-hms/musha/blob/main/docs/project/product-delivery.md) matrix is updated, if clinic behavior changed
