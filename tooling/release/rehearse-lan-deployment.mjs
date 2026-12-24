@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const workspace = fileURLToPath(new URL('../..', import.meta.url));
 const app = join(workspace, 'apps', 'web');
-const root = mkdtempSync(join(realpathSync(tmpdir()), 'lara-lan-e2e-'));
+const root = mkdtempSync(join(realpathSync(tmpdir()), 'easy-hms-local-e2e-'));
 const source = join(root, 'case-source');
 const restore = join(root, 'case-restore');
 const backup = join(root, 'backup.sqlite');
@@ -37,7 +37,7 @@ function environment(directory) {
         DATABASE_URL: `sqlite:${join(directory, 'clinic.sqlite')}`,
         SESSION_DRIVER: 'database',
         SESSION_SECURE_COOKIE: 'true',
-        LARA_LAN_TRUST_LOOPBACK_PROXY: 'true',
+        EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY: 'true',
         CACHE_STORE: 'memory',
         QUEUE_CONNECTION: 'sync',
         OTEL_SDK_DISABLED: 'true',

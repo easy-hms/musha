@@ -25,7 +25,7 @@ func webRoutes(router *routing.Router, _ *config.Config) {
 	router.Get("/", func(*web.Request) *web.Response { return web.RedirectRoute("login") })
 	welcome.Register(router)
 	users.Register(router)
-	users.RegisterSetup(router, os.Getenv("LARA_LAN_SETUP_TOKEN"))
+	users.RegisterSetup(router, os.Getenv("EASY_HMS_LOCAL_SETUP_TOKEN"))
 	dashboard.Register(router)
 	patients.Register(router, visits.CheckInPatient)
 	visits.Register(router)

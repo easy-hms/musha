@@ -54,7 +54,7 @@ func TestConfigureLANHTTPSWritesProxyAndSecureOrigin(t *testing.T) {
 	t.Setenv("SERVER_HOST", "127.0.0.1")
 	t.Setenv("SERVER_PORT", "8123")
 	root := t.TempDir()
-	env := "APP_KEY=keep-this\nAPP_URL=http://127.0.0.1:8000\nexport LARA_LAN_TRUST_LOOPBACK_PROXY=false"
+	env := "APP_KEY=keep-this\nAPP_URL=http://127.0.0.1:8000\nexport EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=false"
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte(env), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -71,12 +71,12 @@ func TestConfigureLANHTTPSWritesProxyAndSecureOrigin(t *testing.T) {
 	}
 
 	written := readProtected(t, filepath.Join(root, ".env"))
-	for _, line := range []string{"APP_KEY=keep-this", "APP_URL=https://front-desk.local:8443", "SESSION_SECURE_COOKIE=true", "LARA_LAN_TRUST_LOOPBACK_PROXY=true"} {
+	for _, line := range []string{"APP_KEY=keep-this", "APP_URL=https://front-desk.local:8443", "SESSION_SECURE_COOKIE=true", "EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=true"} {
 		if strings.Count(written, line) != 1 {
 			t.Errorf(".env should contain %q once:\n%s", line, written)
 		}
 	}
-	if strings.Count(written, "APP_URL=") != 1 || strings.Count(written, "LARA_LAN_TRUST_LOOPBACK_PROXY=") != 1 {
+	if strings.Count(written, "APP_URL=") != 1 || strings.Count(written, "EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=") != 1 {
 		t.Errorf(".env has duplicate keys:\n%s", written)
 	}
 

@@ -1,5 +1,5 @@
 ---
-"@lara-lan/web": minor
+"@easy-hms-local/web": minor
 ---
 
 Add Windows and Linux installers alongside the macOS packages, with stable download links that track the latest GitHub release.

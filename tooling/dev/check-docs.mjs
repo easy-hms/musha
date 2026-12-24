@@ -6,7 +6,7 @@ import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repository = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const blob = 'https://github.com/2wce/lara-lan/blob/main/';
+const blob = 'https://github.com/2wce/easy-hms-local/blob/main/';
 
 // Files that are linked before they exist. Each one is created by a documented step.
 const pending = new Set(['tooling/release/minisign.pub']);

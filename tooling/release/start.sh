@@ -20,7 +20,7 @@ stop() {
 trap 'stop; exit 0' HUP INT TERM
 
 origin=$(sed -n 's/^APP_URL=//p' .env)
-printf 'Lara LAN is starting at %s\n' "$origin"
+printf 'Easy HMS Local is starting at %s\n' "$origin"
 printf 'Staff devices must trust %s/storage/caddy/pki/authorities/local/root.crt\n' "$PWD"
 while kill -0 "$clinic" 2>/dev/null && kill -0 "$caddy" 2>/dev/null; do
     sleep 1
