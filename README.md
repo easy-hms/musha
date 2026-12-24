@@ -17,11 +17,11 @@ See [what Easy HMS Musha does](docs/getting-started/features.md) for the full li
 
 | Clinic host | Download |
 | --- | --- |
-| Windows, 64-bit | [Windows setup ZIP](https://github.com/2wce/easy-hms-musha/releases/latest/download/easy-hms-musha-windows-amd64.zip) |
-| Linux, 64-bit Intel or AMD | [Linux setup archive](https://github.com/2wce/easy-hms-musha/releases/latest/download/easy-hms-musha-linux-amd64.tar.gz) |
-| macOS 13 or later | [Apple silicon](https://github.com/2wce/easy-hms-musha/releases/latest/download/easy-hms-musha-macos-arm64.pkg) · [Intel](https://github.com/2wce/easy-hms-musha/releases/latest/download/easy-hms-musha-macos-amd64.pkg) |
+| Windows, 64-bit | [Windows setup ZIP](https://github.com/easy-hms/musha/releases/latest/download/easy-hms-musha-windows-amd64.zip) |
+| Linux, 64-bit Intel or AMD | [Linux setup archive](https://github.com/easy-hms/musha/releases/latest/download/easy-hms-musha-linux-amd64.tar.gz) |
+| macOS 13 or later | [Apple silicon](https://github.com/easy-hms/musha/releases/latest/download/easy-hms-musha-macos-arm64.pkg) · [Intel](https://github.com/easy-hms/musha/releases/latest/download/easy-hms-musha-macos-amd64.pkg) |
 
-macOS downloads appear once a release includes notarized packages. Each [release](https://github.com/2wce/easy-hms-musha/releases/latest) lists its notes, files, and checksums.
+macOS downloads appear once a release includes notarized packages. Each [release](https://github.com/easy-hms/musha/releases/latest) lists its notes, files, and checksums.
 
 ## Documentation
 

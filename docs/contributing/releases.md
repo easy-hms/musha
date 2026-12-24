@@ -50,15 +50,15 @@ In **Settings → Actions → General**, enable **Allow GitHub Actions to create
 Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the two fast checks on `main`, and turn on secret scanning with push protection:
 
 ```sh
-gh api -X PUT repos/2wce/easy-hms-musha/branches/main/protection --input - <<'EOF'
+gh api -X PUT repos/easy-hms/musha/branches/main/protection --input - <<'EOF'
 {"required_status_checks":{"strict":false,"checks":[{"context":"Fast clinic checks"},{"context":"Browser journeys"}]},
  "enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null,
  "allow_force_pushes":false,"allow_deletions":false}
 EOF
-gh api -X PATCH repos/2wce/easy-hms-musha --input - <<'EOF'
+gh api -X PATCH repos/easy-hms/musha --input - <<'EOF'
 {"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
 EOF
-gh api -X PUT repos/2wce/easy-hms-musha/private-vulnerability-reporting
+gh api -X PUT repos/easy-hms/musha/private-vulnerability-reporting
 ```
 
 The [CodeQL workflow](../../.github/workflows/codeql.yml) skips itself while the repository is private, and starts running once it is public.

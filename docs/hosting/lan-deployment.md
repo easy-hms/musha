@@ -16,7 +16,7 @@
 
 ## Introduction
 
-This guide covers what a host operator does before staff rely on Easy HMS Musha: serve it over HTTPS on the clinic network, trust its certificate on each staff device, and prove that a backup restores. Windows and Linux installations include this guide as `LAN-DEPLOYMENT.md`. The latest version is in the [Easy HMS Musha documentation](https://github.com/2wce/easy-hms-musha/blob/main/docs/hosting/lan-deployment.md).
+This guide covers what a host operator does before staff rely on Easy HMS Musha: serve it over HTTPS on the clinic network, trust its certificate on each staff device, and prove that a backup restores. Windows and Linux installations include this guide as `LAN-DEPLOYMENT.md`. The latest version is in the [Easy HMS Musha documentation](https://github.com/easy-hms/musha/blob/main/docs/hosting/lan-deployment.md).
 
 > [!WARNING]
 > Rehearse every step on a separate host with synthetic patients first. Never run an install, upgrade, or restore rehearsal on a host that holds real clinic records.
@@ -77,7 +77,7 @@ Caddy keeps its certificate authority under `storage/caddy/pki/authorities/local
 
 ## HTTPS in the desktop console
 
-On macOS, **Easy HMS Musha Console** bundles the same Caddy. Enter the staff address under **Staff HTTPS address**, and the console configures and runs it on port 443. See the [desktop console](https://github.com/2wce/easy-hms-musha/blob/main/docs/hosting/desktop-console.md) guide.
+On macOS, **Easy HMS Musha Console** bundles the same Caddy. Enter the staff address under **Staff HTTPS address**, and the console configures and runs it on port 443. See the [desktop console](https://github.com/easy-hms/musha/blob/main/docs/hosting/desktop-console.md) guide.
 
 ## Trust the clinic certificate
 
