@@ -12,7 +12,7 @@
 
 ## Introduction
 
-Easy HMS Local is a [Laravel for Go](https://laravel.com/go/docs) server with an Inertia, React, and TypeScript frontend. Clinic data lives in SQLite. The macOS host console is a [Tauri](https://v2.tauri.app) app. This guide sets up a development machine. The [testing guide](testing.md) covers the checks to run before a pull request.
+Easy HMS Musha is a [Laravel for Go](https://laravel.com/go/docs) server with an Inertia, React, and TypeScript frontend. Clinic data lives in SQLite. The macOS host console is a [Tauri](https://v2.tauri.app) app. This guide sets up a development machine. The [testing guide](testing.md) covers the checks to run before a pull request.
 
 > [!WARNING]
 > Never use real patient records in development, demos, or tests. Every command here works with synthetic data.
@@ -77,9 +77,9 @@ If a port is taken, set these before `npm run dev`:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `EASY_HMS_LOCAL_DEV_HTTPS_PORT` | `8443` | The HTTPS address you open |
-| `EASY_HMS_LOCAL_DEV_APP_PORT` | `8000` | The Go server |
-| `EASY_HMS_LOCAL_DEV_VITE_PORT` | `5173` | The Vite dev server |
+| `EASY_HMS_MUSHA_DEV_HTTPS_PORT` | `8443` | The HTTPS address you open |
+| `EASY_HMS_MUSHA_DEV_APP_PORT` | `8000` | The Go server |
+| `EASY_HMS_MUSHA_DEV_VITE_PORT` | `5173` | The Vite dev server |
 
 The HTTPS URL that `npm run dev` prints is always the one to open.
 

@@ -7,7 +7,7 @@ test('[AUTH-05] first launch creates the clinic and signs in the first administr
     const token = clinic.setupToken;
     if (!token) throw new Error('The first-launch fixture did not supply a setup token');
     await page.goto('/setup');
-    await expect(page.getByText(/Open Easy HMS Local on this computer/)).toBeVisible();
+    await expect(page.getByText(/Open Easy HMS Musha on this computer/)).toBeVisible();
     await expect(button(page, 'Create clinic and continue')).toHaveCount(0);
     await page.goto('/login');
     await page.goto(`/setup#${token}`);
@@ -22,7 +22,7 @@ test('[AUTH-05] first launch creates the clinic and signs in the first administr
     const abortSetup = (route: import('@playwright/test').Route) => route.abort('connectionrefused');
     await page.route('**/setup', abortSetup);
     await button(page, 'Create clinic and continue').click();
-    await expect(page.getByRole('alert')).toContainText('Could not reach Easy HMS Local');
+    await expect(page.getByRole('alert')).toContainText('Could not reach Easy HMS Musha');
     await page.unroute('**/setup', abortSetup);
     await button(page, 'Create clinic and continue').click();
     await expect(page).toHaveURL(/\/administration\/staff$/);

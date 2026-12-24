@@ -46,7 +46,7 @@ try {
         const detail = state === 'EADDRINUSE' ? 'occupied (possibly by an already running dev server)' : state === 'free' ? 'free' : 'could not check';
         console.log(`${state === 'free' ? 'OK' : 'WARN'} ${name}: loopback ${port} is ${detail}`);
     }
-    const storage = resolve(import.meta.dirname, '../../apps/web', process.env.EASY_HMS_LOCAL_DEV_CADDY_STORAGE || 'storage/framework/caddy');
+    const storage = resolve(import.meta.dirname, '../../apps/web', process.env.EASY_HMS_MUSHA_DEV_CADDY_STORAGE || 'storage/framework/caddy');
     const cert = resolve(storage, 'pki/authorities/local/root.crt');
     if (!existsSync(cert)) {
         console.log('INFO Dev HTTPS CA not created yet. Start npm run dev and follow the trust steps in docs/contributing/development.md.');

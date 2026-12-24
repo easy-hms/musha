@@ -106,7 +106,7 @@ export default function ClinicSetup({
                                 setSubmissionError(
                                     teamAccess
                                         ? 'Could not reach the clinic server. Connect to the clinic network and try again.'
-                                        : 'Could not reach Easy HMS Local. Open the desktop launcher and choose Open clinic to get a fresh setup page.',
+                                        : 'Could not reach Easy HMS Musha. Open the desktop launcher and choose Open clinic to get a fresh setup page.',
                                 );
                                 return false;
                             }}
@@ -189,7 +189,7 @@ export default function ClinicSetup({
                                 `Open the full ${staffRecovery ? 'reset' : 'setup'} link shared by your clinic administrator.`
                             ) : (
                                 <>
-                                    Open Easy HMS Local on this computer and choose <strong>Open clinic</strong> to
+                                    Open Easy HMS Musha on this computer and choose <strong>Open clinic</strong> to
                                     continue setup.
                                 </>
                             )}

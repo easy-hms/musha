@@ -5,7 +5,7 @@ import laravel from 'laravel-vite-plugin';
 import { readFileSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-const httpsPort = process.env.EASY_HMS_LOCAL_DEV_HTTPS_PORT;
+const httpsPort = process.env.EASY_HMS_MUSHA_DEV_HTTPS_PORT;
 
 export default defineConfig(({ command, isSsrBuild }) => ({
     lint: {
@@ -45,7 +45,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
         host: '127.0.0.1',
         ...(httpsPort && {
             origin: `https://localhost:${httpsPort}`,
-            port: Number(process.env.EASY_HMS_LOCAL_DEV_VITE_PORT ?? 5173),
+            port: Number(process.env.EASY_HMS_MUSHA_DEV_VITE_PORT ?? 5173),
             strictPort: true,
             ws: { protocol: 'wss', clientPort: Number(httpsPort) },
         }),

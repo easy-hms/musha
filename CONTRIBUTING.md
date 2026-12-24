@@ -1,6 +1,6 @@
-# Contributing to Easy HMS Local
+# Contributing to Easy HMS Musha
 
-Thank you for helping. Easy HMS Local runs real clinics, so every change needs tests and must never touch real patient data.
+Thank you for helping. Easy HMS Musha runs real clinics, so every change needs tests and must never touch real patient data.
 
 ## Before you start
 
@@ -18,7 +18,7 @@ Thank you for helping. Easy HMS Local runs real clinics, so every change needs t
 
 ## Ground rules
 
-Everyone taking part in Easy HMS Local follows the [code of conduct](CODE_OF_CONDUCT.md).
+Everyone taking part in Easy HMS Musha follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 - Use synthetic data everywhere: tests, screenshots, demos, and issue reports.
 - Keep each pull request focused. Do not mix refactoring with behavior changes.
@@ -26,4 +26,4 @@ Everyone taking part in Easy HMS Local follows the [code of conduct](CODE_OF_CON
 
 ## License
 
-Easy HMS Local is licensed under the [GNU AGPL v3.0](LICENSE). By contributing, you agree that your contribution is licensed under it too.
+Easy HMS Musha is licensed under the [GNU AGPL v3.0](LICENSE). By contributing, you agree that your contribution is licensed under it too.

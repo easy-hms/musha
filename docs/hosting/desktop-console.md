@@ -11,7 +11,7 @@
 
 ## Introduction
 
-Easy HMS Local Console is a small native window for the host operator. It starts the clinic server, opens the clinic in the system browser, and handles staff HTTPS, backups, and updates. It never shows patient records, and it grants no access inside the clinic app. Staff still sign in through the browser.
+Easy HMS Musha Console is a small native window for the host operator. It starts the clinic server, opens the clinic in the system browser, and handles staff HTTPS, backups, and updates. It never shows patient records, and it grants no access inside the clinic app. Staff still sign in through the browser.
 
 The console is the macOS installer. On Windows and Linux it is a pilot: those clinics use the [terminal installers](../getting-started/installation.md) for now. The console does not yet download updates on its own.
 
@@ -61,9 +61,9 @@ In a build with a signed update channel, check the version and release notes, th
 
 | Platform | Data directory |
 | --- | --- |
-| macOS | `~/Library/Application Support/Easy HMS Local Console` |
-| Windows pilot | `%APPDATA%\Easy HMS Local Console` |
-| Linux pilot | `$XDG_DATA_HOME/Easy HMS Local Console` |
+| macOS | `~/Library/Application Support/Easy HMS Musha Console` |
+| Windows pilot | `%APPDATA%\Easy HMS Musha Console` |
+| Linux pilot | `$XDG_DATA_HOME/Easy HMS Musha Console` |
 
 The directory holds `.env`, the SQLite database, and `storage/`. The console does not import a terminal installation.
 
@@ -71,12 +71,12 @@ The Windows and Linux pilots require `DATABASE_URL=sqlite:storage/database.sqlit
 
 ### Move from Lara LAN
 
-Easy HMS Local was called Lara LAN before its first release. If you ran a pre-release **Lara LAN** or **Lara LAN Console** build on a Mac:
+Easy HMS Musha was called Lara LAN before its first release. If you ran a pre-release **Lara LAN** or **Lara LAN Console** build on a Mac:
 
 1. Quit it, and back up `~/Library/Application Support/Lara LAN Desktop`.
-2. Rename that folder to `Easy HMS Local Console`.
-3. In its `.env`, rename `LARA_LAN_TRUST_LOOPBACK_PROXY` to `EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY`, if it is there.
-4. Install **Easy HMS Local Console**, and open it from the same macOS account. It reuses the database, `.env`, and accounts.
+2. Rename that folder to `Easy HMS Musha Console`.
+3. In its `.env`, rename `LARA_LAN_TRUST_LOOPBACK_PROXY` to `EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY`, if it is there.
+4. Install **Easy HMS Musha Console**, and open it from the same macOS account. It reuses the database, `.env`, and accounts.
 5. Check that staff can sign in, then remove the old app from Applications.
 
 Never run the old and new apps at the same time.

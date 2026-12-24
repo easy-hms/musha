@@ -1,5 +1,5 @@
 ---
-"@easy-hms-local/web": minor
+"@easy-hms-musha/web": minor
 ---
 
 Add Windows and Linux installers alongside the macOS packages, with stable download links that track the latest GitHub release.

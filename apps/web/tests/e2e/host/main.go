@@ -25,7 +25,7 @@ func main() {
 	directory, err := os.Getwd()
 	if err != nil || os.Getenv("APP_ENV") != "testing" ||
 		!strings.HasPrefix(filepath.Base(directory), "case-") ||
-		!strings.HasPrefix(filepath.Base(filepath.Dir(directory)), "easy-hms-local-e2e-") ||
+		!strings.HasPrefix(filepath.Base(filepath.Dir(directory)), "easy-hms-musha-e2e-") ||
 		os.Getenv("DATABASE_URL") != "sqlite:"+filepath.Join(directory, "clinic.sqlite") || os.Getenv("E2E_PASSWORD") == "" {
 		fmt.Fprintln(os.Stderr, "The Playwright host requires an isolated synthetic test directory and database.")
 		os.Exit(1)

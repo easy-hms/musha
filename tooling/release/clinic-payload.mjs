@@ -16,7 +16,7 @@ export function buildClinicPayload(directory, { platform, architecture }) {
     const buildDirectory = join(publicDirectory, 'build');
     execFileSync(
         process.execPath,
-        [npmCli, 'run', 'build', '--workspace', '@easy-hms-local/web', '--', '--outDir', buildDirectory, '--emptyOutDir'],
+        [npmCli, 'run', 'build', '--workspace', '@easy-hms-musha/web', '--', '--outDir', buildDirectory, '--emptyOutDir'],
         { cwd: repository, stdio: 'inherit' },
     );
     const executable = join(directory, platform === 'windows' ? 'clinic.exe' : 'clinic');

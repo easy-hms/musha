@@ -1,8 +1,8 @@
 export function developmentPorts(env = process.env) {
     const definitions = [
-        ['https', 'EASY_HMS_LOCAL_DEV_HTTPS_PORT', 8443],
-        ['app', 'EASY_HMS_LOCAL_DEV_APP_PORT', 8000],
-        ['vite', 'EASY_HMS_LOCAL_DEV_VITE_PORT', 5173],
+        ['https', 'EASY_HMS_MUSHA_DEV_HTTPS_PORT', 8443],
+        ['app', 'EASY_HMS_MUSHA_DEV_APP_PORT', 8000],
+        ['vite', 'EASY_HMS_MUSHA_DEV_VITE_PORT', 5173],
     ];
     const ports = Object.fromEntries(definitions.map(([label, name, fallback]) => {
         const value = Number(env[name] ?? fallback);

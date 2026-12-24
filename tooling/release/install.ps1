@@ -1,4 +1,4 @@
-param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'Easy HMS Local'))
+param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'Easy HMS Musha'))
 $ErrorActionPreference = 'Stop'
 
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
@@ -12,7 +12,7 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'caddy\caddy.exe')) {
     $answer = Read-Host 'Let staff devices on the clinic network connect over HTTPS? [Y/n]'
     $lanHttps = $answer -notmatch '^[nN]'
 }
-$staging = Join-Path $parent ('.easy-hms-local-install-' + [guid]::NewGuid())
+$staging = Join-Path $parent ('.easy-hms-musha-install-' + [guid]::NewGuid())
 $null = [IO.Directory]::CreateDirectory($staging)
 
 try {
@@ -56,7 +56,7 @@ try {
         Write-Host "Then sign in at $origin/login."
         Write-Host 'Before staff devices connect, install the clinic certificate on them; see "Trust the clinic certificate" in LAN-DEPLOYMENT.md.'
         Write-Host 'Allow inbound HTTPS from the clinic network only. From an administrator PowerShell:'
-        Write-Host ('  New-NetFirewallRule -DisplayName "Easy HMS Local HTTPS" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 443 -Profile Private -Program "' + (Join-Path $Destination 'caddy\caddy.exe') + '"')
+        Write-Host ('  New-NetFirewallRule -DisplayName "Easy HMS Musha HTTPS" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 443 -Profile Private -Program "' + (Join-Path $Destination 'caddy\caddy.exe') + '"')
     } else {
         Write-Host 'Then sign in at http://127.0.0.1:8000/login.'
     }

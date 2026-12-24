@@ -10,10 +10,10 @@ import { artifacts, clinicVersion } from './clinic-payload.mjs';
 
 const archive = resolve(process.argv[2]);
 mkdirSync(artifacts, { recursive: true });
-const root = mkdtempSync(join(artifacts, 'easy-hms-local-package-smoke-'));
+const root = mkdtempSync(join(artifacts, 'easy-hms-musha-package-smoke-'));
 const platform = process.platform === 'win32' ? 'windows' : process.platform;
 const architecture = process.arch === 'x64' ? 'amd64' : process.arch;
-const bundle = `easy-hms-local-${platform}-${architecture}`;
+const bundle = `easy-hms-musha-${platform}-${architecture}`;
 const directory = join(root, bundle);
 const executable = join(directory, platform === 'windows' ? 'clinic.exe' : 'clinic');
 const children = [];
@@ -133,7 +133,7 @@ try {
         const configured = readFileSync(join(directory, '.env'), 'utf8');
         assert.match(configured, new RegExp(`^APP_URL=https://${address.replaceAll('.', '\\.')}:${httpsPort}$`, 'm'));
         assert.match(configured, /^SESSION_SECURE_COOKIE=true$/m);
-        assert.match(configured, /^EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=true$/m);
+        assert.match(configured, /^EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY=true$/m);
         await stop(server);
         server = await startClinic(env, port);
 
