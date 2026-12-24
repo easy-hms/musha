@@ -54,7 +54,7 @@ gh api -X PATCH repos/easy-hms/musha -F allow_squash_merge=true -F allow_merge_c
   -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 ```
 
-Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the three checks on `main`, and turn on secret scanning with push protection:
+Branch protection, CodeQL, and secret scanning need a public repository on the free plan. The repository is public, and these settings are applied. To reapply them, for example after a transfer:
 
 ```sh
 gh api -X PUT repos/easy-hms/musha/branches/main/protection --input - <<'EOF'
@@ -68,7 +68,7 @@ EOF
 gh api -X PUT repos/easy-hms/musha/private-vulnerability-reporting
 ```
 
-The [CodeQL workflow](../../.github/workflows/codeql.yml) skips itself while the repository is private, and starts running once it is public.
+The [CodeQL workflow](../../.github/workflows/codeql.yml) runs on every pull request and push to `main`. It skips itself if the repository is ever made private again.
 
 ## Build packages locally
 
