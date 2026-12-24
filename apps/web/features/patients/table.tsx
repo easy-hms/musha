@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { createColumnHelper } from '@tanstack/react-table';
 import { RowActions } from '../../ui/row-actions';
 import { DropdownMenuFormItem } from '../../ui/dropdown-menu';
+import { clinicColumnHelper } from '../../ui/table-features';
 
 export interface PatientRow {
     id: string;
@@ -16,13 +16,13 @@ export interface PatientRow {
 }
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
-const column = createColumnHelper<PatientRow>();
+const column = clinicColumnHelper<PatientRow>();
 
-export const patientColumns = [
+export const patientColumns = column.columns([
     column.accessor((patient) => `${patient.firstName} ${patient.lastName}`, {
         id: 'name',
         header: 'Patient',
-        sortingFn: 'text',
+        sortFn: 'text',
         cell: ({ row, getValue }) => (
             <span className="patient-identity">
                 <span className="patient-initials" aria-hidden="true">
@@ -63,7 +63,7 @@ export const patientColumns = [
         meta: { align: 'end' },
         cell: ({ row }) => <PatientActions patient={row.original} />,
     }),
-];
+]);
 
 function DateValue({ value }: { value: string | null }) {
     return value ? (

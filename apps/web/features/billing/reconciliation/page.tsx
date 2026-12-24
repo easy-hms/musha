@@ -1,8 +1,9 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { ClinicShell, focusFormError } from '../../../ui/clinic-shell';
 import { DataTable } from '../../../ui/data-table';
+import { clinicTableFeatures, type ClinicColumn } from '../../../ui/table-features';
 
 const endpoint = '/administration/cash-reconciliation';
 const cashPattern = '[0-9]{1,7}(\\.[0-9]{1,2})?';
@@ -313,7 +314,7 @@ function CountForm({
 }
 
 function CashLedger({ entries, currency }: { entries: Entry[]; currency: string }) {
-    const columns = useMemo<ColumnDef<Entry>[]>(() => {
+    const columns = useMemo<ClinicColumn<Entry>[]>(() => {
         const money = moneyFor(currency);
         return [
             { accessorKey: 'localTime', header: 'Time' },
@@ -344,10 +345,10 @@ function CashLedger({ entries, currency }: { entries: Entry[]; currency: string 
             },
         ];
     }, [currency]);
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: entries,
         columns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (entry) => `${entry.kind}:${entry.id}`,
         enableSorting: false,
     });

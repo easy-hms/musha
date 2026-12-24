@@ -1,5 +1,5 @@
 import { Head, Link, useRemember } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type PaginationState, type SortingState } from '@tanstack/react-table';
+import { useTable, type PaginationState, type SortingState } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { ClinicShell } from '../../../ui/clinic-shell';
 import { DataTable } from '../../../ui/data-table';
@@ -8,6 +8,7 @@ import { usePrivateTablePage } from '../../../ui/use-private-table-page';
 import { emptyVisitFilters, visitFilterLabels, VisitSearch, type VisitFilters } from './filters';
 import { visitColumns, type VisitRow } from './table';
 import './queue.css';
+import { clinicTableFeatures } from '../../../ui/table-features';
 
 interface Props {
     queue: { rows: VisitRow[]; rowCount: number };
@@ -59,15 +60,14 @@ export default function Queue({ queue, summary, canConsult }: Props) {
         resetPage();
     }
 
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: result?.rows ?? noRows,
         columns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (visit) => String(visit.id),
         rowCount: result?.rowCount ?? 0,
         manualPagination: true,
         manualSorting: true,
-        manualFiltering: true,
         enableMultiSort: false,
         enableSortingRemoval: false,
         state: { pagination, sorting },

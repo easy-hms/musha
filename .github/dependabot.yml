@@ -15,6 +15,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Dependabot bumps vite-plus but not the `vite` alias and override that must match it.
+    # Upgrade Vite+ by hand with `vp migrate` instead. Security updates still arrive.
+    ignore:
+      - dependency-name: vite-plus
+      - dependency-name: vite
+      - dependency-name: '@voidzero-dev/vite-plus-core'
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]

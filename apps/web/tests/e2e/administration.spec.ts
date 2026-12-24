@@ -17,6 +17,15 @@ test('[AUTH-03] admin provisions and revokes a clinic staff account', async ({ p
     await admin.getByLabel('Initial password').fill(clinic.password);
     await button(admin, 'Create account').click();
     await expect(admin.getByText('Staff account created.', { exact: true })).toBeVisible();
+    const nameHeader = admin.getByRole('columnheader', { name: 'Name' });
+    const names = () => admin.locator('tbody tr td:first-child').allTextContents();
+    const ordered = (values: string[]) => [...values].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    await nameHeader.getByRole('button').click();
+    await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(await names()).toEqual(ordered(await names()));
+    await nameHeader.getByRole('button').click();
+    await expect(nameHeader).toHaveAttribute('aria-sort', 'descending');
+    expect(await names()).toEqual(ordered(await names()).reverse());
 
     await page.goto('/login');
     await page.getByLabel('Email address').fill(email);

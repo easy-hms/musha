@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { RowActions } from '../../../ui/row-actions';
 import { DropdownMenuLink } from '../../../ui/dropdown-menu';
 import { progressLabel } from '../progress';
 import { stages } from './filters';
+import { type ClinicColumn } from '../../../ui/table-features';
 
 export interface VisitRow {
     progress: string;
@@ -42,7 +42,7 @@ function VisitActions({ visit, canConsult }: { visit: VisitRow; canConsult: bool
     );
 }
 
-export function visitColumns(canConsult: boolean): ColumnDef<VisitRow>[] {
+export function visitColumns(canConsult: boolean): ClinicColumn<VisitRow>[] {
     return [
         {
             id: 'name',

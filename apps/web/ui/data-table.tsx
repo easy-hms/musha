@@ -1,16 +1,10 @@
-import { flexRender, type RowData, type SortDirection, type Table } from '@tanstack/react-table';
+import { flexRender, type RowData, type SortDirection } from '@tanstack/react-table';
 import { useId } from 'react';
 import { Empty } from './empty';
-
-declare module '@tanstack/react-table' {
-    interface ColumnMeta<TData extends RowData, TValue> {
-        className?: string;
-        align?: 'start' | 'end';
-    }
-}
+import type { ClinicTable } from './table-features';
 
 interface DataTableProps<TData extends RowData> {
-    table: Table<TData>;
+    table: ClinicTable<TData>;
     labelledBy: string;
     className?: string;
     loading?: boolean;
@@ -37,7 +31,7 @@ export function DataTable<TData extends RowData>({
     paginate = true,
 }: DataTableProps<TData>) {
     const pageSizeId = useId();
-    const { pageIndex, pageSize } = table.getState().pagination;
+    const { pageIndex, pageSize } = table.state.pagination;
     const rows = table.getRowModel().rows;
     const count = table.getRowCount();
     const first = paginate ? pageIndex * pageSize + 1 : 1;
@@ -96,7 +90,7 @@ export function DataTable<TData extends RowData>({
                                 key={row.id}
                                 className="border-t border-clinic-line focus-within:bg-clinic-canvas hover:bg-clinic-canvas"
                             >
-                                {row.getVisibleCells().map((cell) => (
+                                {row.getAllCells().map((cell) => (
                                     <td
                                         key={cell.id}
                                         className={`${cellStyle} ${cell.column.columnDef.meta?.className ?? ''}`}

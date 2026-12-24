@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { ClinicShell } from '../../../../ui/clinic-shell';
 import { DataTable } from '../../../../ui/data-table';
@@ -13,6 +13,7 @@ import {
     type ActivityEntry,
     type PatientIdentity,
 } from '../dashboard';
+import { clinicTableFeatures, type ClinicColumn } from '../../../../ui/table-features';
 
 interface Filters {
     page: number;
@@ -50,7 +51,7 @@ export default function PatientActivity({
     const profile = `/patients/${patient.id}`;
     const path = `${profile}/${isAppointments ? 'appointments' : 'visits'}`;
     const [loading, setLoading] = useState(false);
-    const columns = useMemo<ColumnDef<ActivityEntry>[]>(
+    const columns = useMemo<ClinicColumn<ActivityEntry>[]>(
         () => [
             ...(isAppointments
                 ? []
@@ -68,7 +69,7 @@ export default function PatientActivity({
                                   `Visit #${entry.number}`
                               );
                           },
-                      } satisfies ColumnDef<ActivityEntry>,
+                      } satisfies ClinicColumn<ActivityEntry>,
                   ]),
             {
                 accessorKey: 'startsAt',
@@ -131,7 +132,7 @@ export default function PatientActivity({
                                   </RowActions>
                               );
                           },
-                      } satisfies ColumnDef<ActivityEntry>,
+                      } satisfies ClinicColumn<ActivityEntry>,
                   ]
                 : []),
         ],
@@ -139,10 +140,10 @@ export default function PatientActivity({
     );
 
     const pagination = { pageIndex: filters.page - 1, pageSize: filters.size };
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: rows ?? emptyRows,
         columns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (entry) => String(entry.id),
         manualPagination: true,
         rowCount,
