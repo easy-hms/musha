@@ -12,7 +12,7 @@ import (
 
 func TestClinicSetupIsLocalAuthenticatedByLauncherAndClosesAfterUse(t *testing.T) {
 	token := strings.Repeat("a", 64)
-	t.Setenv("LARA_LAN_SETUP_TOKEN", token)
+	t.Setenv("EASY_HMS_MUSHA_SETUP_TOKEN", token)
 	client := tests.New(t)
 	const origin = "http://127.0.0.1:8000"
 	const setup = origin + "/setup"
@@ -41,7 +41,7 @@ func TestClinicSetupIsLocalAuthenticatedByLauncherAndClosesAfterUse(t *testing.T
 }
 
 func TestClinicSetupIsNotRegisteredWithoutLauncher(t *testing.T) {
-	t.Setenv("LARA_LAN_SETUP_TOKEN", "")
+	t.Setenv("EASY_HMS_MUSHA_SETUP_TOKEN", "")
 	client := tests.New(t)
 	client.WithIP("127.0.0.1").Get("http://127.0.0.1:8000/setup").AssertNotFound()
 }

@@ -1,27 +1,28 @@
 {
-    "name": "lara-lan",
+    "name": "easy-hms-musha",
     "private": true,
     "license": "AGPL-3.0-only",
     "workspaces": [
         "apps/*"
     ],
     "scripts": {
-        "dev": "npm run dev --workspace @lara-lan/web",
+        "dev": "npm run dev --workspace @easy-hms-musha/web",
         "doctor": "node tooling/dev/doctor.mjs",
         "demo": "npm run build && node apps/web/tests/e2e/demo.ts",
-        "build": "npm run build --workspace @lara-lan/web",
+        "build": "npm run build --workspace @easy-hms-musha/web",
         "package:installer": "node tooling/release/package-installer.mjs",
         "package:mac": "node tooling/release/package-mac-tauri.mjs",
         "desktop:prepare": "node apps/desktop/prepare.mjs",
-        "check": "npm run check --workspace @lara-lan/web",
-        "types:check": "npm run types:check --workspace @lara-lan/web",
-        "test": "npm test --workspace @lara-lan/web",
-        "test:e2e": "npm run test:e2e --workspace @lara-lan/web --",
-        "test:e2e:smoke": "npm run test:e2e:smoke --workspace @lara-lan/web --",
-        "verify": "npm run release:check && npm run check && npm run types:check && node --test tooling/dev/*.test.mjs && node apps/web/tests/e2e/check-delivery.mjs && npm run build && npm test && go -C apps/web vet ./...",
+        "check": "npm run check --workspace @easy-hms-musha/web",
+        "types:check": "npm run types:check --workspace @easy-hms-musha/web",
+        "test": "npm test --workspace @easy-hms-musha/web",
+        "test:e2e": "npm run test:e2e --workspace @easy-hms-musha/web --",
+        "test:e2e:smoke": "npm run test:e2e:smoke --workspace @easy-hms-musha/web --",
+        "verify": "npm run release:check && npm run docs:check && npm run check && npm run types:check && node --test tooling/dev/*.test.mjs && node apps/web/tests/e2e/check-delivery.mjs && npm run build && npm test && go -C apps/web vet ./...",
         "changeset": "changeset",
         "version:release": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit && npm run release:check",
-        "release:check": "node tooling/release/check-version.mjs"
+        "release:check": "node tooling/release/check-version.mjs",
+        "docs:check": "node tooling/dev/check-docs.mjs"
     },
     "overrides": {
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"

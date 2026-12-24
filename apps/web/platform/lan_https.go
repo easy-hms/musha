@@ -143,7 +143,7 @@ func configureLANHTTPS(root, address string, port int) (string, error) {
 	return origin, upsertEnv(filepath.Join(root, ".env"), [][2]string{
 		{"APP_URL", origin},
 		{"SESSION_SECURE_COOKIE", "true"},
-		{"LARA_LAN_TRUST_LOOPBACK_PROXY", "true"},
+		{"EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY", "true"},
 	})
 }
 

@@ -1,10 +1,11 @@
-# Lara LAN documentation
+# Easy HMS Musha documentation
 
-Lara LAN is optometry practice software for a single clinic. One host computer runs it, and staff open it in a browser over the clinic network. These guides are grouped by who reads them.
+Easy HMS Musha is optometry practice software for a single clinic. One host computer runs it, and staff open it in a browser over the clinic network. These guides are grouped by who reads them.
 
 ## Getting started
 
-- [Installation](getting-started/installation.md): install Lara LAN on the clinic host and check the download.
+- [Features](getting-started/features.md): what Easy HMS Musha does today, and what it does not do yet.
+- [Installation](getting-started/installation.md): install Easy HMS Musha on the clinic host and check the download.
 - [Pilot checklist](getting-started/pilot-checklist.md): set up one host and two staff devices, step by step.
 
 ## Running the clinic
@@ -14,7 +15,9 @@ Lara LAN is optometry practice software for a single clinic. One host computer r
 ## Hosting
 
 - [Clinic network deployment](hosting/lan-deployment.md): HTTPS for staff devices, certificate trust, and backup and restore. Windows and Linux installations include a copy as `LAN-DEPLOYMENT.md`.
-- [Desktop console](hosting/desktop-console.md): run the clinic from Lara LAN Console on macOS, and the Windows and Linux pilots.
+- [Desktop console](hosting/desktop-console.md): run the clinic from Easy HMS Musha Console on macOS, and the Windows and Linux pilots.
+- [Upgrading](hosting/upgrading.md): move to a new release, and go back if it fails.
+- [Troubleshooting](hosting/troubleshooting.md): certificate warnings, unreachable addresses, and ports in use.
 
 ## Contributing
 

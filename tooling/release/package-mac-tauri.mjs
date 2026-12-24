@@ -8,8 +8,8 @@ if (process.platform !== 'darwin' || !nativeArchitecture || architecture !== nat
     throw new Error('Run npm run package:mac -- [arm64|amd64] on a matching macOS host.');
 }
 
-const appIdentity = process.env.LARA_MAC_APP_SIGN_IDENTITY;
-const installerIdentity = process.env.LARA_MAC_INSTALLER_SIGN_IDENTITY;
+const appIdentity = process.env.EASY_HMS_MUSHA_MAC_APP_SIGN_IDENTITY;
+const installerIdentity = process.env.EASY_HMS_MUSHA_MAC_INSTALLER_SIGN_IDENTITY;
 if (
     (appIdentity || installerIdentity) &&
     !(appIdentity?.startsWith('Developer ID Application: ') && installerIdentity?.startsWith('Developer ID Installer: '))
@@ -21,7 +21,7 @@ const desktop = join(repository, 'apps', 'desktop');
 const generated = join(desktop, 'src-tauri', 'generated');
 const target = `${architecture === 'amd64' ? 'x86_64' : 'aarch64'}-apple-darwin`;
 const targetDirectory = join(artifacts, `tauri-mac-${architecture}`);
-const bundle = join(targetDirectory, target, 'release', 'bundle', 'macos', 'Lara LAN Console.app');
+const bundle = join(targetDirectory, target, 'release', 'bundle', 'macos', 'Easy HMS Musha Console.app');
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: 'inherit', ...options });
 const tauri = (args, env = process.env) =>
     run('npx', ['--yes', '@tauri-apps/cli@2.10.1', ...args], { cwd: desktop, env });
@@ -45,8 +45,8 @@ run('codesign', ['--verify', '--deep', '--strict', bundle]);
 run('pkgbuild', [
     '--component', bundle,
     '--install-location', '/Applications',
-    '--identifier', 'com.laralan.console.pkg',
+    '--identifier', 'com.easyhms.musha.console.pkg',
     '--version', clinicVersion,
     ...(installerIdentity ? ['--sign', installerIdentity] : []),
-    join(artifacts, `lara-lan-macos-${architecture}.pkg`),
+    join(artifacts, `easy-hms-musha-macos-${architecture}.pkg`),
 ]);

@@ -1975,7 +1975,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lara-lan-console"
+name = "easy-hms-musha-console"
 version = "0.1.0"
 dependencies = [
  "fs2",

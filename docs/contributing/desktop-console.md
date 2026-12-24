@@ -7,7 +7,7 @@
 
 ## Introduction
 
-Lara LAN Console lives in `apps/desktop/`. It is a Tauri app that supervises the clinic server and Caddy. Its screen is plain HTML, CSS, and JavaScript in `apps/desktop/ui/`, and its native code is Rust in `apps/desktop/src-tauri/`. Host operators should read the [desktop console](../hosting/desktop-console.md) guide instead.
+Easy HMS Musha Console lives in `apps/desktop/`. It is a Tauri app that supervises the clinic server and Caddy. Its screen is plain HTML, CSS, and JavaScript in `apps/desktop/ui/`, and its native code is Rust in `apps/desktop/src-tauri/`. Host operators should read the [desktop console](../hosting/desktop-console.md) guide instead.
 
 The console does not build the clinic itself. `npm run desktop:prepare` stages the shared [clinic payload](releases.md#clinic-payload) into Tauri's generated resources: the Go server, its web assets, and Caddy.
 

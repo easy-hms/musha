@@ -28,7 +28,7 @@ func Options() laravel.Options {
 			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			if os.Getenv("LARA_LAN_TRUST_LOOPBACK_PROXY") == "true" {
+			if os.Getenv("EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY") == "true" {
 				m.Proxies = []string{"127.0.0.1"}
 			}
 			m.Web.Append(web.MiddlewareFunc(privateResponses))

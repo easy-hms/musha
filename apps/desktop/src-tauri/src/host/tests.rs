@@ -104,7 +104,7 @@ fn launcher_upgrade_keeps_the_clinic_and_requires_a_backup() {
     assert!(replacement
         .start()
         .unwrap_err()
-        .contains("Another Lara LAN launcher"));
+        .contains("Another Easy HMS Musha launcher"));
     original.stop().unwrap();
     assert!(!health(client.clone(), &setup_url.replace("/setup", "")));
     drop(original);
