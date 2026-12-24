@@ -7,9 +7,9 @@ interface Props {
     patient: PatientIdentity;
     clinicNow: string;
     clinicTimezone: string;
-    appointmentId?: number;
+    appointmentId?: string;
     originalStartsAt?: string;
-    recall?: { examId: number; date: string };
+    recall?: { examId: string; date: string };
 }
 
 export default function ScheduleAppointment({
@@ -38,7 +38,7 @@ export default function ScheduleAppointment({
             <header className="clinic-heading">
                 <h1>{title}</h1>
                 <p>
-                    {patient.firstName} {patient.lastName} · Patient #{patient.id}
+                    {patient.firstName} {patient.lastName} · Patient #{patient.number}
                 </p>
             </header>
             <section className="clinic-card patient-profile-form" aria-labelledby="schedule-title">

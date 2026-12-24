@@ -2,8 +2,8 @@ package users
 
 import (
 	"context"
-	"strconv"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 )
@@ -15,7 +15,7 @@ const (
 )
 
 type User struct {
-	ID                    int64      `json:"id"`
+	ID                    uuid.UUID  `json:"id"`
 	Name                  string     `json:"name"`
 	Email                 string     `json:"email"`
 	EmailVerifiedAt       *time.Time `json:"email_verified_at"`
@@ -32,7 +32,7 @@ type User struct {
 var _ auth.Authenticatable = User{}
 
 func (u User) AuthIdentifier() string {
-	return strconv.FormatInt(u.ID, 10)
+	return u.ID.String()
 }
 
 func (u User) AuthPassword() string {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -19,9 +20,9 @@ import (
 )
 
 type cancellationInput struct {
-	Version int64  `json:"version"`
-	Reason  string `json:"reason"`
-	OrderID int64  `json:"orderId"`
+	Version int64     `json:"version"`
+	Reason  string    `json:"reason"`
+	OrderID uuid.UUID `json:"orderId"`
 }
 
 func (input *cancellationInput) Rules() validation.Rules {

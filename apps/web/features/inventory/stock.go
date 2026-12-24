@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 )
@@ -15,26 +16,26 @@ const LowStock = "on_hand - reserved <= low_stock_threshold"
 type movement struct {
 	kind, reason     string
 	onHand, reserved int64
-	actorID, orderID *int64
+	actorID, orderID *uuid.UUID
 }
 
-func Reserve(ctx context.Context, frameID, actorID, orderID int64) error {
+func Reserve(ctx context.Context, frameID, actorID, orderID uuid.UUID) error {
 	return change(ctx, frameID, 0, movement{kind: "reserve", reason: "Order confirmed", reserved: 1, actorID: &actorID, orderID: &orderID})
 }
 
-func Release(ctx context.Context, frameID, actorID, orderID int64, reason string) error {
+func Release(ctx context.Context, frameID, actorID, orderID uuid.UUID, reason string) error {
 	return change(ctx, frameID, 0, movement{kind: "release", reason: reason, reserved: -1, actorID: &actorID, orderID: &orderID})
 }
 
-func Consume(ctx context.Context, frameID, actorID, orderID int64) error {
+func Consume(ctx context.Context, frameID, actorID, orderID uuid.UUID) error {
 	return change(ctx, frameID, 0, movement{kind: "handover", reason: "Order handed over", onHand: -1, reserved: -1, actorID: &actorID, orderID: &orderID})
 }
 
-func RecordOpening(ctx context.Context, frameID, units int64, actorID *int64) error {
+func RecordOpening(ctx context.Context, frameID uuid.UUID, units int64, actorID *uuid.UUID) error {
 	return record(ctx, frameID, units, 0, movement{kind: "opening", reason: "Initial catalog stock", onHand: units, actorID: actorID})
 }
 
-func change(ctx context.Context, frameID, version int64, entry movement) error {
+func change(ctx context.Context, frameID uuid.UUID, version int64, entry movement) error {
 	query := db.Table("dispensing_frames").WhereEq("id", frameID).
 		WhereRaw("on_hand + ? BETWEEN reserved + ? AND 1000000", entry.onHand, entry.reserved).
 		WhereRaw("reserved + ? >= 0", entry.reserved)
@@ -58,9 +59,9 @@ func change(ctx context.Context, frameID, version int64, entry movement) error {
 	return record(ctx, frameID, balance.OnHand, balance.Reserved, entry)
 }
 
-func record(ctx context.Context, frameID, onHand, reserved int64, entry movement) error {
+func record(ctx context.Context, frameID uuid.UUID, onHand, reserved int64, entry movement) error {
 	return db.Table("frame_stock_movements").Insert(ctx, db.Values{
-		"frame_id": frameID, "actor_id": entry.actorID, "order_id": entry.orderID,
+		"id": uuid.NewV7(), "frame_id": frameID, "actor_id": entry.actorID, "order_id": entry.orderID,
 		"kind": entry.kind, "reason": entry.reason, "on_hand_delta": entry.onHand, "reserved_delta": entry.reserved,
 		"on_hand_after": onHand, "reserved_after": reserved, "recorded_at": time.Now().UTC(),
 	})

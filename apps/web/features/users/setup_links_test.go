@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -20,7 +21,7 @@ func TestStaffSetupLinkCannotBeUsedAfterExpiryOrActivation(t *testing.T) {
 	const root = "http://127.0.0.1:8000"
 	endpoint := root + "/staff/setup"
 	client.ActingAs(&member).PostJSON(root+"/administration/staff/setup-links", nil).AssertForbidden()
-	client.ActingAs(&admin).WithIP("127.0.0.1").PostJSON(root+"/administration/staff/setup-links", map[string]any{"ids": []int64{admin.ID}}).
+	client.ActingAs(&admin).WithIP("127.0.0.1").PostJSON(root+"/administration/staff/setup-links", map[string]any{"ids": []uuid.UUID{admin.ID}}).
 		AssertUnprocessable().AssertInvalid("ids")
 	token := strings.Repeat("b", 64)
 	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(token)))

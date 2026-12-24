@@ -54,7 +54,9 @@ test('[EXAM-02, RX-02, DOC-01] signed addenda, outgoing referral and prescriptio
 });
 
 test('[REC-01] archive, restore and merge retain the patient record history', async ({ clinicianPage: page }) => {
-    const retained = await register(page, 'Retained');
+    await register(page, 'Retained');
+    await expect(page).toHaveTitle(/Patient #\d+/);
+    const retainedNumber = (await page.title()).match(/Patient #(\d+)/)?.[1] ?? '';
     const duplicate = await register(page, 'Duplicate');
     await page.goto(`${duplicate}/maintenance`);
     await page.getByLabel('Reason (required)', { exact: true }).fill('Synthetic archive');
@@ -64,7 +66,7 @@ test('[REC-01] archive, restore and merge retain the patient record history', as
     await page.getByLabel('Reason (required)', { exact: true }).fill('Synthetic restoration');
     await button(page, 'Restore record').click();
     await expect(button(page, 'Archive record')).toBeVisible();
-    await page.getByLabel('Retained patient ID').fill(retained.split('/').at(-1) ?? '');
+    await page.getByLabel('Retained patient number').fill(retainedNumber);
     await button(page, 'Review merge').click();
     await page
         .getByLabel('Why these records are duplicates')
@@ -84,7 +86,7 @@ test('[SCHED-03] a future booking can be rescheduled without rewriting the origi
     const patient = await register(page, 'Reschedule');
     const booked = await book(page, patient, 2);
     await page.goto(`${patient}/appointments`);
-    const actions = page.getByRole('button', { name: /^Actions for appointment #/ });
+    const actions = page.getByRole('button', { name: /^Actions for appointment at / });
     const reschedule = page.getByRole('menuitem', { name: 'Reschedule' });
     await actions.press('ArrowDown');
     await expect(reschedule).toBeFocused();

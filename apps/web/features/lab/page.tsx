@@ -7,13 +7,16 @@ import { FulfillmentPanel, labStatus, type FulfillmentAction, type FulfillmentEv
 import { useClinicTime } from '../../ui/clinic-time';
 
 interface Products {
-    id: number;
+    id: string;
     frame: string;
     lens: string;
-    prescriptionId: number;
+    prescriptionId: string;
+    prescriptionNumber: number;
 }
 interface Order extends Products {
-    dispensingId: number;
+    number: number;
+    dispensingId: string;
+    dispensingNumber: number;
     submittedAt: string;
     submittedBy: string;
     handedOverAt: string | null;
@@ -34,7 +37,8 @@ interface Optics {
     addHundredths: number | null;
 }
 interface Props {
-    visitId: number;
+    visitId: string;
+    visitNumber: number;
     order: Order | null;
     candidate: Candidate | null;
     eyes: Optics[];
@@ -50,6 +54,7 @@ interface Props {
 
 export default function LabOrder({
     visitId,
+    visitNumber,
     order,
     candidate,
     eyes,
@@ -69,18 +74,18 @@ export default function LabOrder({
     const unpaid = (candidate?.balanceMinor ?? 0) > 0;
     return (
         <ClinicShell active="lab">
-            <Head title={order ? `Lab order #${order.id}` : 'Lab submission'} />
+            <Head title={order ? `Lab order #${order.number}` : 'Lab submission'} />
             <nav className="clinic-breadcrumb" aria-label="Breadcrumb">
                 <Link href="/lab">Lab queue</Link>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">{order ? `Order #${order.id}` : `Visit #${visitId}`}</span>
+                <span aria-current="page">{order ? `Order #${order.number}` : `Visit #${visitNumber}`}</span>
             </nav>
             <header className="clinic-heading clinic-heading-action">
                 <div>
-                    <h1>{order ? `Lab order #${order.id}` : 'Lab submission'}</h1>
+                    <h1>{order ? `Lab order #${order.number}` : 'Lab submission'}</h1>
                     <p>
-                        Visit #{visitId}
-                        {order ? ` · Dispensing order #${order.dispensingId}` : ''}
+                        Visit #{visitNumber}
+                        {order ? ` · Dispensing order #${order.dispensingNumber}` : ''}
                     </p>
                 </div>
                 <span className="clinic-badge">
@@ -107,7 +112,7 @@ export default function LabOrder({
                             </div>
                             <div>
                                 <dt>Issued prescription</dt>
-                                <dd>#{products.prescriptionId}</dd>
+                                <dd>#{products.prescriptionNumber}</dd>
                             </div>
                         </dl>
                     ) : (

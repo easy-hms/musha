@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { FilterDateRange, FilterPanel } from '../../../ui/filter-panel';
 
-export const emptyLabFilters = { orderId: '', visitId: '', frame: '', lens: '', from: '', to: '' };
+export const emptyLabFilters = { number: '', visitNumber: '', frame: '', lens: '', from: '', to: '' };
 export type LabFilters = typeof emptyLabFilters;
 
 const fields = [
-    { name: 'orderId', label: 'Lab order ID', numeric: true },
-    { name: 'visitId', label: 'Visit ID', numeric: true },
+    { name: 'number', label: 'Lab order number', numeric: true },
+    { name: 'visitNumber', label: 'Visit number', numeric: true },
     { name: 'frame', label: 'Frame', numeric: false },
     { name: 'lens', label: 'Lens package', numeric: false },
 ] as const;
 
-export function labFilterLabels({ orderId, visitId, frame, lens, from, to }: LabFilters) {
+export function labFilterLabels({ number, visitNumber, frame, lens, from, to }: LabFilters) {
     return [
-        orderId && `Lab order #${orderId}`,
-        visitId && `Visit #${visitId}`,
+        number && `Lab order #${number}`,
+        visitNumber && `Visit #${visitNumber}`,
         frame && `Frame: ${frame}`,
         lens && `Lens: ${lens}`,
         from && `Submitted from: ${from}`,
@@ -48,7 +48,7 @@ export function LabSearch({ applied, onApply }: { applied: LabFilters; onApply: 
                             <label htmlFor={`lab-filter-${name}`}>{label}</label>
                             <input
                                 id={`lab-filter-${name}`}
-                                data-filter-initial={name === 'orderId' ? '' : undefined}
+                                data-filter-initial={name === 'number' ? '' : undefined}
                                 type={numeric ? 'text' : 'search'}
                                 inputMode={numeric ? 'numeric' : undefined}
                                 autoComplete="off"

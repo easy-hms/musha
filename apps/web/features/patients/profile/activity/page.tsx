@@ -31,7 +31,7 @@ interface Props {
     isAppointments: boolean;
     clinicNow: string;
     canViewVisit: boolean;
-    recalls: { examId: number; date: string }[] | null;
+    recalls: { examId: string; date: string }[] | null;
 }
 
 const emptyRows: ActivityEntry[] = [];
@@ -52,20 +52,24 @@ export default function PatientActivity({
     const [loading, setLoading] = useState(false);
     const columns = useMemo<ColumnDef<ActivityEntry>[]>(
         () => [
-            {
-                accessorKey: 'id',
-                header: isAppointments ? 'Appointment' : 'Visit',
-                cell: ({ row }) => {
-                    const entry = row.original;
-                    return !isAppointments && canViewVisit ? (
-                        <Link className="patient-text-link" href={`/visits/${entry.id}`}>
-                            Visit #{entry.id}
-                        </Link>
-                    ) : (
-                        `#${entry.id}`
-                    );
-                },
-            },
+            ...(isAppointments
+                ? []
+                : [
+                      {
+                          accessorKey: 'number',
+                          header: 'Visit',
+                          cell: ({ row }) => {
+                              const entry = row.original;
+                              return canViewVisit ? (
+                                  <Link className="patient-text-link" href={`/visits/${entry.id}`}>
+                                      Visit #{entry.number}
+                                  </Link>
+                              ) : (
+                                  `Visit #${entry.number}`
+                              );
+                          },
+                      } satisfies ColumnDef<ActivityEntry>,
+                  ]),
             {
                 accessorKey: 'startsAt',
                 header: isAppointments ? 'Scheduled for' : 'Checked in',
@@ -84,20 +88,20 @@ export default function PatientActivity({
                           id: 'actions',
                           header: 'Actions',
                           cell: ({ row }) => {
-                              const { id, status, startsAt, visitId } = row.original;
+                              const { id, status, startsAt, visitId, visitNumber } = row.original;
                               if (visitId)
                                   return canViewVisit ? (
                                       <Link className="patient-text-link" href={`/visits/${visitId}`}>
-                                          Visit #{visitId}
+                                          Visit #{visitNumber}
                                       </Link>
                                   ) : (
-                                      `Visit #${visitId}`
+                                      `Visit #${visitNumber}`
                                   );
                               if (status !== 'scheduled' || !startsAt) return '—';
                               const sameDay = startsAt.slice(0, 10) === clinicNow.slice(0, 10);
                               const passed = startsAt < clinicNow;
                               return (
-                                  <RowActions label={`Actions for appointment #${id}`}>
+                                  <RowActions label={`Actions for appointment at ${startsAt.replace('T', ' ')}`}>
                                       {sameDay && (
                                           <DropdownMenuFormItem
                                               action={`${path}/${id}/check-in`}
@@ -167,7 +171,7 @@ export default function PatientActivity({
                 <div>
                     <h1 id="activity-title">{title}</h1>
                     <p>
-                        {patient.firstName} {patient.lastName} · Patient #{patient.id} · Clinic local time
+                        {patient.firstName} {patient.lastName} · Patient #{patient.number} · Clinic local time
                     </p>
                 </div>
                 {isAppointments && !patient.archivedAt && (

@@ -24,7 +24,7 @@ func addCashReconciliationAndRecovery(ctx context.Context) error {
 		return err
 	}
 	return schema.Create(ctx, "cash_reconciliations", func(table *schema.Blueprint) {
-		table.ID()
+		table.UUID("id").Primary()
 		table.String("day")
 		table.String("currency")
 		table.String("ledger_snapshot")
@@ -33,7 +33,7 @@ func addCashReconciliationAndRecovery(ctx context.Context) error {
 		table.BigInteger("refunded_minor")
 		table.BigInteger("counted_minor")
 		table.String("note")
-		table.ForeignID("recorded_by").References("users")
+		table.ForeignUUID("recorded_by").References("users")
 		table.Timestamp("created_at")
 		table.Index("day", "currency", "id")
 	})

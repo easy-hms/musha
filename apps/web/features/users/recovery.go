@@ -14,6 +14,8 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
+
+	"app/features/clinic"
 )
 
 const recoveryLifetime = 30 * time.Minute
@@ -26,7 +28,7 @@ func issueStaffRecovery(request *web.Request) *web.Response {
 	if !request.IsSecure() && !localSetupRequest(request) {
 		return web.Abort(404)
 	}
-	identifier, err := request.PathInt("staff")
+	identifier, err := clinic.PathID(request, "staff")
 	if err != nil {
 		return web.Abort(404)
 	}
@@ -56,7 +58,7 @@ func issueStaffRecovery(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"links": []staffSetupLink{{ID: int64(identifier), Name: name, Token: token}}}).WithHeader("Cache-Control", "no-store")
+	return web.JSON(map[string]any{"links": []staffSetupLink{{ID: identifier, Name: name, Token: token}}}).WithHeader("Cache-Control", "no-store")
 }
 
 func showStaffRecovery(request *web.Request) *web.Response {

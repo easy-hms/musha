@@ -30,12 +30,12 @@ The [CI and releases](../../.github/workflows/e2e.yml) workflow runs on every pu
 
 Packaging builds only the targets a change can affect. Changes to release tooling build Windows and Linux. Changes to the desktop console, the macOS packager, Caddy, or the workflow also build the Apple silicon package. A release, or a run started by hand, builds all four. Each package boots on its native runner with fresh synthetic data. Windows and Linux packages are also checked over HTTPS through the bundled Caddy.
 
-Require **Fast clinic checks** and **Browser journeys** in branch protection. See [Repository settings](#repository-settings). A release additionally needs every package to pass.
+Require **Fast clinic checks**, **Browser journeys**, and **Pull request title** in branch protection. The [Pull request title](../../.github/workflows/pr-title.yml) check enforces the [title rule](../../CONTRIBUTING.md#commit-and-pull-request-titles). See [Repository settings](#repository-settings). A release additionally needs every package to pass.
 
 ## Publish a release
 
 1. For any change clinics will notice, run `npm run changeset`. Select `@easy-hms-musha/web`, choose a semver bump, and describe the change for clinic users. Commit the generated file with the change. Docs-only changes do not need one.
-2. Once changesets reach `main`, CI opens or updates a **Release Easy HMS Musha** pull request. It bumps the version, writes the changelog, and updates the lockfile. Tauri reads its version from the web workspace.
+2. Once changesets reach `main`, CI opens or updates a `chore(release): release Easy HMS Musha` pull request. It bumps the version, writes the changelog, and updates the lockfile. Tauri reads its version from the web workspace.
 3. Review the notes and merge the release pull request after its checks pass.
 4. CI packages every target. When all checks pass, it creates the `vX.Y.Z` tag and the GitHub Release at that commit, with the Changesets notes, `SHA256SUMS`, and `SHA256SUMS.minisig` once [checksum signing](#checksums) is on.
 
@@ -47,18 +47,25 @@ The README links to `releases/latest/download/` with fixed file names, so its do
 
 In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests** so Changesets can open the release pull request. If GitHub holds the checks for approval, choose **Approve workflows to run** on that pull request.
 
-Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the two fast checks on `main`, and turn on secret scanning with push protection:
+Allow squash merging only, and use the pull request title as the commit title. Every commit on `main` then follows Conventional Commits:
 
 ```sh
-gh api -X PUT repos/2wce/easy-hms-musha/branches/main/protection --input - <<'EOF'
-{"required_status_checks":{"strict":false,"checks":[{"context":"Fast clinic checks"},{"context":"Browser journeys"}]},
+gh api -X PATCH repos/easy-hms/musha -F allow_squash_merge=true -F allow_merge_commit=false \
+  -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+```
+
+Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the three checks on `main`, and turn on secret scanning with push protection:
+
+```sh
+gh api -X PUT repos/easy-hms/musha/branches/main/protection --input - <<'EOF'
+{"required_status_checks":{"strict":false,"checks":[{"context":"Fast clinic checks"},{"context":"Browser journeys"},{"context":"Pull request title"}]},
  "enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null,
  "allow_force_pushes":false,"allow_deletions":false}
 EOF
-gh api -X PATCH repos/2wce/easy-hms-musha --input - <<'EOF'
+gh api -X PATCH repos/easy-hms/musha --input - <<'EOF'
 {"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
 EOF
-gh api -X PUT repos/2wce/easy-hms-musha/private-vulnerability-reporting
+gh api -X PUT repos/easy-hms/musha/private-vulnerability-reporting
 ```
 
 The [CodeQL workflow](../../.github/workflows/codeql.yml) skips itself while the repository is private, and starts running once it is public.

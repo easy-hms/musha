@@ -3,6 +3,7 @@ package visits_test
 import (
 	"fmt"
 	"testing"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -21,8 +22,8 @@ func TestInvoiceCorrectionsAndVoidPreserveTheOriginalAndBlockNewPayments(t *test
 	signedInAdmin := client.ActingAs(&admin)
 	patient := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Demo", "last_name": "Patient", "birth_date": "1970-01-01"})
 	visit := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.ConsultationCompleted, "patient_id": patient})
-	path := fmt.Sprintf("/visits/%d/invoice", visit)
-	workspace := fmt.Sprintf("/visits/%d/dispensing-billing?section=invoice", visit)
+	path := fmt.Sprintf("/visits/%s/invoice", visit)
+	workspace := fmt.Sprintf("/visits/%s/dispensing-billing?section=invoice", visit)
 	staff.PostJSON(path, map[string]string{"amount": "80", "currency": "EUR"}).AssertRedirect(path)
 	credit := map[string]string{"kind": "credit", "amount": "5", "reason": "Fee correction", "submissionKey": "CCCCCCCCCCCCCCCCCCCCCCCCCC"}
 	staff.Get(workspace).AssertOK().AssertProp("canCorrectInvoice", false)
@@ -46,7 +47,7 @@ func TestInvoiceCorrectionsAndVoidPreserveTheOriginalAndBlockNewPayments(t *test
 	client.AssertDatabaseCount("visit_invoice_lines", 1)
 	client.AssertDatabaseEmpty("visit_payments")
 
-	oldID, err := db.Table("visit_invoices").WhereEq("visit_id", visit).Value[int64](ctx, "id")
+	oldID, err := db.Table("visit_invoices").WhereEq("visit_id", visit).Value[uuid.UUID](ctx, "id")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +59,7 @@ func TestInvoiceCorrectionsAndVoidPreserveTheOriginalAndBlockNewPayments(t *test
 	client.AssertDatabaseCount("visit_invoice_lines", 2)
 	staff.Get(workspace).AssertOK().AssertProp("invoice.replacesId", oldID).AssertProp("invoice.totalMinor", 9000).
 		AssertProp("invoice.paidMinor", 0).AssertPropCount("events", 0)
-	staff.Get(fmt.Sprintf("%s&invoice=%d", workspace, oldID)).AssertOK().AssertProp("invoice.id", oldID).
+	staff.Get(fmt.Sprintf("%s&invoice=%s", workspace, oldID)).AssertOK().AssertProp("invoice.id", oldID).
 		AssertProp("viewingInvoiceHistory", true).AssertPropCount("events", 3)
 	staff.Get(workspace + "&invoice=9999").AssertNotFound()
 	staff.PostJSON(path+"/payments", map[string]any{"amount": "20", "invoiceId": oldID, "submissionKey": "FFFFFFFFFFFFFFFFFFFFFFFFFF"}).

@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -18,7 +19,7 @@ func TestDemographicEditsAreVersionedAndAudited(t *testing.T) {
 	user := client.Create(users.Factory)
 	staff := client.ActingAs(&user)
 	patientID := dashboardPatient(t, client.Context(), "Reed")
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	edit := profile + "/edit"
 	client.Get(edit).AssertRedirect("/login")
 	staff.Get(edit).AssertOK().AssertInertia("features/patients/profile/edit/page").AssertProp("version", 1)
@@ -56,7 +57,7 @@ func TestPatientAppointmentPreviewsFiltersPaginationAndCancellation(t *testing.T
 	staff := client.ActingAs(&user)
 	patientID := dashboardPatient(t, client.Context(), "Reed")
 	otherID := dashboardPatient(t, client.Context(), "Other")
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	appointments := profile + "/appointments"
 	staff.Get(appointments + "/new").AssertOK().AssertInertia("features/patients/profile/schedule/page")
 	const clockFormat = "2006-01-02T15:04"
@@ -66,7 +67,7 @@ func TestPatientAppointmentPreviewsFiltersPaginationAndCancellation(t *testing.T
 	staff.From(appointments+"/new").Post(appointments, url.Values{"startsAt": {yesterday}}).
 		AssertRedirectBackWithErrors("startsAt")
 	staff.Post(appointments, url.Values{"startsAt": {tomorrow}}).AssertRedirect(profile)
-	appointmentID, err := db.Table("patient_appointments").Value[int64](client.Context(), "id")
+	appointmentID, err := db.Table("patient_appointments").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,8 +90,8 @@ func TestPatientAppointmentPreviewsFiltersPaginationAndCancellation(t *testing.T
 	staff.Get(appointments+"?from="+tomorrow[:10]+"&to="+tomorrow[:10]).AssertOK().
 		AssertProp("rowCount", 1).AssertProp("rows.0.id", appointmentID)
 	staff.Get(appointments+"?page=invalid&size=0").AssertOK().AssertProp("filters.page", 1).AssertProp("filters.size", 10)
-	staff.Post(fmt.Sprintf("/patients/%d/appointments/%d/cancel", otherID, appointmentID), nil).AssertNotFound()
-	staff.From(appointments).Post(fmt.Sprintf("%s/%d/cancel", appointments, appointmentID), nil).AssertRedirectBack()
+	staff.Post(fmt.Sprintf("/patients/%s/appointments/%s/cancel", otherID, appointmentID), nil).AssertNotFound()
+	staff.From(appointments).Post(fmt.Sprintf("%s/%s/cancel", appointments, appointmentID), nil).AssertRedirectBack()
 	staff.Get(appointments+"?status=cancelled").AssertOK().AssertProp("rowCount", 1).
 		AssertProp("rows.0.id", appointmentID)
 	staff.Get(profile).AssertOK().AssertProp("activity.upcoming.0.startsAt", now.AddDate(0, 0, 2).Format(clockFormat))
@@ -103,7 +104,7 @@ func TestPatientVisitHistoryIsScopedAndDoesNotExposeExamContent(t *testing.T) {
 	clinician := client.Create(users.Factory, func(user *users.User) { user.Role = users.Clinician })
 	patientID := dashboardPatient(t, client.Context(), "Reed")
 	otherID := dashboardPatient(t, client.Context(), "Other")
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	yesterday := time.Now().AddDate(0, 0, -1)
 	visitID := insertDashboardRow(t, client.Context(), "visits", db.Values{
 		"patient_id": patientID, "stage": "consultation_completed", "checked_in_at": yesterday.UTC(),
@@ -120,7 +121,7 @@ func TestPatientVisitHistoryIsScopedAndDoesNotExposeExamContent(t *testing.T) {
 		AssertProp("rowCount", 1).AssertProp("rows.0.id", visitID).
 		AssertProp("rows.0.startsAt", yesterday.Format("2006-01-02T15:04")).AssertPropMissing("rows.0.findings")
 	staff.Get(path+"?status=consulting").AssertOK().AssertProp("rowCount", 0)
-	staff.Get(fmt.Sprintf("/visits/%d", visitID)).AssertForbidden()
+	staff.Get(fmt.Sprintf("/visits/%s", visitID)).AssertForbidden()
 	client.ActingAs(&clinician).Get(path).AssertOK().AssertProp("canViewVisit", true)
 }
 
@@ -131,7 +132,7 @@ func TestAppointmentRescheduleNoShowAndExplicitRecallBooking(t *testing.T) {
 	ctx := client.Context()
 	patient := dashboardPatient(t, ctx, "Example")
 	other := dashboardPatient(t, ctx, "Different")
-	profile := fmt.Sprintf("/patients/%d", patient)
+	profile := fmt.Sprintf("/patients/%s", patient)
 	path := profile + "/appointments"
 	now := time.Now()
 	tomorrow := now.AddDate(0, 0, 1).Format("2006-01-02T15:04")
@@ -139,7 +140,7 @@ func TestAppointmentRescheduleNoShowAndExplicitRecallBooking(t *testing.T) {
 	booking := insertDashboardRow(t, ctx, "patient_appointments", db.Values{
 		"patient_id": patient, "starts_at": yesterday, "scheduled_by": user.ID, "created_at": now.UTC(),
 	})
-	reschedule := fmt.Sprintf("%s/%d/reschedule", path, booking)
+	reschedule := fmt.Sprintf("%s/%s/reschedule", path, booking)
 	staff.Get(reschedule).AssertOK().AssertProp("originalStartsAt", yesterday)
 	staff.Post(reschedule, url.Values{"startsAt": {tomorrow}}).AssertRedirect(path)
 	staff.Post(reschedule, url.Values{"startsAt": {tomorrow}}).AssertNotFound()
@@ -148,15 +149,15 @@ func TestAppointmentRescheduleNoShowAndExplicitRecallBooking(t *testing.T) {
 	missed := insertDashboardRow(t, ctx, "patient_appointments", db.Values{
 		"patient_id": patient, "starts_at": yesterday, "scheduled_by": user.ID, "created_at": now.UTC(),
 	})
-	staff.Post(fmt.Sprintf("%s/%d/no-show", path, missed), nil).AssertRedirect(path)
+	staff.Post(fmt.Sprintf("%s/%s/no-show", path, missed), nil).AssertRedirect(path)
 	staff.Get(path+"?status=no_show").AssertOK().AssertProp("rows.0.id", missed)
 	visit := insertDashboardRow(t, ctx, "visits", db.Values{"patient_id": patient, "stage": "consultation_completed"})
 	exam := insertDashboardRow(t, ctx, "optometry_exams", db.Values{
 		"visit_id": visit, "finalized_at": now.UTC(), "recall_date": tomorrow[:10], "assessment": "Private clinical content",
 	})
-	recall := fmt.Sprintf("%s/recalls/%d/booking", profile, exam)
+	recall := fmt.Sprintf("%s/recalls/%s/booking", profile, exam)
 	staff.Get(path).AssertOK().AssertProp("recalls.0.examId", exam).AssertPropMissing("recalls.0.assessment")
-	staff.Post(fmt.Sprintf("/patients/%d/recalls/%d/booking", other, exam), url.Values{"startsAt": {tomorrow}}).AssertNotFound()
+	staff.Post(fmt.Sprintf("/patients/%s/recalls/%s/booking", other, exam), url.Values{"startsAt": {tomorrow}}).AssertNotFound()
 	staff.Get(recall).AssertOK().AssertProp("recall.date", tomorrow[:10])
 	for range 2 {
 		staff.Post(recall, url.Values{"startsAt": {tomorrow}}).AssertRedirect(path)
@@ -166,18 +167,14 @@ func TestAppointmentRescheduleNoShowAndExplicitRecallBooking(t *testing.T) {
 	client.AssertDatabaseCount("visits", 1)
 }
 
-func dashboardPatient(t *testing.T, ctx context.Context, lastName string) int64 {
+func dashboardPatient(t *testing.T, ctx context.Context, lastName string) uuid.UUID {
 	t.Helper()
 	return insertDashboardRow(t, ctx, "patients", db.Values{
 		"first_name": "Alex", "last_name": lastName, "birth_date": "1994-01-20", "phone": "+1 202 555 0136",
 	})
 }
 
-func insertDashboardRow(t *testing.T, ctx context.Context, table string, values db.Values) int64 {
+func insertDashboardRow(t *testing.T, ctx context.Context, table string, values db.Values) uuid.UUID {
 	t.Helper()
-	id, err := db.Table(table).InsertGetID(ctx, values)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return id
+	return tests.Insert(t, ctx, table, values)
 }

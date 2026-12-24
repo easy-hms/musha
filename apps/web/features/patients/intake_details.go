@@ -3,6 +3,7 @@ package patients
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -57,16 +58,16 @@ func (input CoverageInput) validate(required bool) validation.Errors {
 	return invalid
 }
 
-func (input CoverageInput) insert(ctx context.Context, patientID, actorID int64) error {
+func (input CoverageInput) insert(ctx context.Context, patientID, actorID uuid.UUID) error {
 	return db.Table("patient_coverages").Insert(ctx, input.values(patientID, actorID))
 }
 
-func (input CoverageInput) values(patientID, actorID int64) db.Values {
+func (input CoverageInput) values(patientID, actorID uuid.UUID) db.Values {
 	if *input.Relationship == "self" {
 		input.Policyholder = nil
 	}
 	return db.Values{
-		"patient_id": patientID, "provider": input.Provider, "plan": input.Plan, "member_id": input.MemberID,
+		"id": uuid.NewV7(), "patient_id": patientID, "provider": input.Provider, "plan": input.Plan, "member_id": input.MemberID,
 		"relationship": input.Relationship, "policyholder": input.Policyholder,
 		"recorded_by": actorID, "created_at": time.Now().UTC(),
 	}
@@ -113,40 +114,41 @@ func (input ReferralInput) validate(ctx context.Context, required bool) validati
 	return invalid
 }
 
-func (input ReferralInput) insert(ctx context.Context, patientID, actorID int64, visitID *int64) error {
+func (input ReferralInput) insert(ctx context.Context, patientID, actorID uuid.UUID, visitID *uuid.UUID) error {
 	return db.Table("patient_referrals").Insert(ctx, input.values(patientID, actorID, visitID))
 }
 
-func (input ReferralInput) values(patientID, actorID int64, visitID *int64) db.Values {
+func (input ReferralInput) values(patientID, actorID uuid.UUID, visitID *uuid.UUID) db.Values {
 	return db.Values{
-		"patient_id": patientID, "visit_id": visitID, "source": input.Source, "referrer": input.Referrer,
+		"id": uuid.NewV7(), "patient_id": patientID, "visit_id": visitID, "source": input.Source, "referrer": input.Referrer,
 		"referral_date": input.Date, "reason": input.Reason, "recorded_by": actorID, "created_at": time.Now().UTC(),
 	}
 }
 
 type coverageRecord struct {
-	ID               int64   `json:"id"`
-	Provider         string  `json:"provider"`
-	Plan             *string `json:"plan"`
-	MemberID         string  `json:"memberId" db:"member_id"`
-	Relationship     string  `json:"relationship"`
-	Policyholder     *string `json:"policyholder"`
-	Status           string  `json:"status"`
-	Superseded       bool    `json:"superseded"`
-	SupersedesID     *int64  `json:"supersedesId" db:"supersedes_id"`
-	CorrectionReason *string `json:"correctionReason" db:"correction_reason"`
+	ID               uuid.UUID  `json:"id"`
+	Provider         string     `json:"provider"`
+	Plan             *string    `json:"plan"`
+	MemberID         string     `json:"memberId" db:"member_id"`
+	Relationship     string     `json:"relationship"`
+	Policyholder     *string    `json:"policyholder"`
+	Status           string     `json:"status"`
+	Superseded       bool       `json:"superseded"`
+	SupersedesID     *uuid.UUID `json:"supersedesId" db:"supersedes_id"`
+	CorrectionReason *string    `json:"correctionReason" db:"correction_reason"`
 }
 
 type referralRecord struct {
-	ID               int64   `json:"id"`
-	Source           string  `json:"source"`
-	Referrer         *string `json:"referrer"`
-	Date             *string `json:"date" db:"referral_date"`
-	Reason           *string `json:"reason,omitempty"`
-	VisitID          *int64  `json:"visitId" db:"visit_id"`
-	Superseded       bool    `json:"superseded"`
-	SupersedesID     *int64  `json:"supersedesId" db:"supersedes_id"`
-	CorrectionReason *string `json:"correctionReason,omitempty" db:"correction_reason"`
+	ID               uuid.UUID  `json:"id"`
+	Source           string     `json:"source"`
+	Referrer         *string    `json:"referrer"`
+	Date             *string    `json:"date" db:"referral_date"`
+	Reason           *string    `json:"reason,omitempty"`
+	VisitID          *uuid.UUID `json:"visitId" db:"visit_id"`
+	VisitNumber      *int64     `json:"visitNumber" db:"visit_number"`
+	Superseded       bool       `json:"superseded"`
+	SupersedesID     *uuid.UUID `json:"supersedesId" db:"supersedes_id"`
+	CorrectionReason *string    `json:"correctionReason,omitempty" db:"correction_reason"`
 }
 
 func addCoverage(request *web.Request) *web.Response {

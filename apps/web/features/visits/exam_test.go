@@ -15,17 +15,11 @@ func TestStructuredExamSavesOneAtomicRevisionAndPreservesLegacyNotes(t *testing.
 	client := tests.New(t)
 	clinician := client.Create(users.Factory, func(user *users.User) { user.Role = users.Clinician })
 	staff := client.ActingAs(&clinician)
-	visitID, err := db.Table("visits").InsertGetID(client.Context(), db.Values{"stage": visits.Consulting})
-	if err != nil {
-		t.Fatal(err)
-	}
-	examID, err := db.Table("optometry_exams").InsertGetID(client.Context(), db.Values{
+	visitID := tests.Insert(t, client.Context(), "visits", db.Values{"stage": visits.Consulting})
+	examID := tests.Insert(t, client.Context(), "optometry_exams", db.Values{
 		"visit_id": visitID, "history": "Original history", "findings": "Original findings",
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := fmt.Sprintf("/visits/%d", visitID)
+	page := fmt.Sprintf("/visits/%s", visitID)
 	action := page + "/exam"
 	readings := []map[string]any{
 		{"kind": "subjective", "eye": "right", "sphere": "+0.00", "cylinder": "-.75", "axis": "180", "distanceAcuity": "6/6"},
@@ -82,7 +76,7 @@ func TestFinalizingExamRequiresAClinicalEntry(t *testing.T) {
 	staff := client.ActingAs(&clinician)
 	visitID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.Consulting})
 	examID := insertExamFixture(t, ctx, "optometry_exams", db.Values{"visit_id": visitID, "history": "  "})
-	page := fmt.Sprintf("/visits/%d", visitID)
+	page := fmt.Sprintf("/visits/%s", visitID)
 	input := map[string]any{
 		"examVersion": 1, "intent": "draft", "assessment": "  ",
 		"readings": []map[string]any{{"kind": "subjective", "eye": "left", "notMeasured": true}},
@@ -101,14 +95,9 @@ func TestStructuredExamRejectsConflictingOrInvalidData(t *testing.T) {
 	client := tests.New(t)
 	clinician := client.Create(users.Factory, func(user *users.User) { user.Role = users.Clinician })
 	staff := client.ActingAs(&clinician)
-	visitID, err := db.Table("visits").InsertGetID(client.Context(), db.Values{"stage": visits.Consulting})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Table("optometry_exams").Insert(client.Context(), db.Values{"visit_id": visitID}); err != nil {
-		t.Fatal(err)
-	}
-	action := fmt.Sprintf("/visits/%d/exam", visitID)
+	visitID := tests.Insert(t, client.Context(), "visits", db.Values{"stage": visits.Consulting})
+	tests.Insert(t, client.Context(), "optometry_exams", db.Values{"visit_id": visitID})
+	action := fmt.Sprintf("/visits/%s/exam", visitID)
 	draft := map[string]any{"intent": "draft", "examVersion": 1}
 	draft["readings"] = []map[string]any{{"kind": "subjective", "eye": "right", "sphere": "NaN", "axis": "181"}}
 	staff.PostJSON(action, draft).AssertUnprocessable().AssertInvalid("readings.0.sphere", "readings.0.axis")

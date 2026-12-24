@@ -10,25 +10,27 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
 const maxReferralDocumentSize = 8 << 20
 
 type referralDocument struct {
-	ID         int64  `json:"id"`
-	ReferralID int64  `json:"referralId" db:"referral_id"`
-	Name       string `json:"name"`
-	Extension  string `json:"-"`
-	Content    []byte `json:"-"`
+	ID         uuid.UUID `json:"id"`
+	ReferralID uuid.UUID `json:"referralId" db:"referral_id"`
+	Name       string    `json:"name"`
+	Extension  string    `json:"-"`
+	Content    []byte    `json:"-"`
 }
 
-func referralDocuments(patientID int64) *db.Query {
+func referralDocuments(patientID uuid.UUID) *db.Query {
 	return db.Table("referral_documents").Join("patient_referrals", "patient_referrals.id", "=", "referral_documents.referral_id").
 		WhereEq("patient_referrals.patient_id", patientID)
 }
@@ -69,11 +71,11 @@ func storeReferralDocument(request *web.Request) *web.Response {
 	}
 	actor := users.CurrentUser(request).ID
 	err = activePatientWrite(request, patient.ID, func(ctx context.Context) error {
-		if _, err := intakeRecords("patient_referrals", patient.ID).WhereEq("id", entry).Value[int64](ctx, "id"); err != nil {
+		if _, err := intakeRecords("patient_referrals", patient.ID).WhereEq("id", entry).Value[uuid.UUID](ctx, "id"); err != nil {
 			return err
 		}
 		return db.Table("referral_documents").Insert(ctx, db.Values{
-			"referral_id": entry, "name": name, "extension": extension, "content": content, "recorded_by": actor, "created_at": time.Now().UTC(),
+			"id": uuid.NewV7(), "referral_id": entry, "name": name, "extension": extension, "content": content, "recorded_by": actor, "created_at": time.Now().UTC(),
 		})
 	})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -91,7 +93,7 @@ func downloadReferralDocument(request *web.Request) *web.Response {
 	if failure != nil {
 		return failure
 	}
-	documentID, err := request.PathInt("document")
+	documentID, err := clinic.PathID(request, "document")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -100,7 +102,7 @@ func downloadReferralDocument(request *web.Request) *web.Response {
 	if err != nil {
 		return bookingFailure(err)
 	}
-	return web.Attachment(fmt.Sprintf("referral-document-%d.%s", document.ID, document.Extension), bytes.NewReader(document.Content)).
+	return web.Attachment(fmt.Sprintf("referral-document-%s.%s", document.ID, document.Extension), bytes.NewReader(document.Content)).
 		WithHeader("Content-Type", "application/octet-stream").WithHeader("Cache-Control", "private, no-store").
 		WithHeader("X-Content-Type-Options", "nosniff")
 }

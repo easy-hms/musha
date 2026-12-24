@@ -41,7 +41,7 @@ test('[CARE-03] coverage and incoming referral intake with private attachment ac
     await insurance.press('End');
     await expect(page.getByLabel('Referring clinician or practice')).toHaveValue('Synthetic practice');
     await button(page, 'Register patient').click();
-    await expect(page).toHaveURL(/\/patients\/\d+$/);
+    await expect(page).toHaveURL(/\/patients\/[0-9a-f-]{36}$/);
     const patient = new URL(page.url()).pathname;
     await expect(page.getByText('Synthetic insurer', { exact: true })).toBeVisible();
     await expect(page.getByText('Synthetic confidential reason', { exact: true })).toBeVisible();
@@ -63,7 +63,7 @@ test('[CARE-03] coverage and incoming referral intake with private attachment ac
     const downloading = page.waitForEvent('download');
     await document.click();
     const download = await downloading;
-    expect(download.suggestedFilename()).toMatch(/^referral-document-\d+\.png$/);
+    expect(download.suggestedFilename()).toMatch(/^referral-document-[0-9a-f-]{36}\.png$/);
     expect(await readFile(await download.path())).toEqual(file);
 
     await link(page, 'Correct insurance').click();

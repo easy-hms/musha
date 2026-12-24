@@ -7,7 +7,7 @@ body:
       value: |
         **Never include real patient data** — names, dates of birth, clinical notes, or screenshots of real records. Reproduce the problem with synthetic data, for example in `npm run demo`.
 
-        Check [Troubleshooting](https://github.com/2wce/easy-hms-musha/blob/main/docs/hosting/troubleshooting.md) first. Report security issues [privately](https://github.com/2wce/easy-hms-musha/security/advisories/new).
+        Check [Troubleshooting](https://github.com/easy-hms/musha/blob/main/docs/hosting/troubleshooting.md) first. Report security issues [privately](https://github.com/easy-hms/musha/security/advisories/new).
   - type: input
     id: version
     attributes:

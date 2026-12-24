@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -18,6 +19,8 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/features/clinic"
 )
 
 const maxStaffCSVBytes = 128 << 10
@@ -59,7 +62,7 @@ func storeStaffImport(request *web.Request) *web.Response {
 		return web.Invalid("csv", err.Error())
 	}
 	now := time.Now().UTC()
-	identifiers := make([]int64, 0, len(people))
+	identifiers := make([]uuid.UUID, 0, len(people))
 	err = db.Transaction(request, func(ctx context.Context) error {
 		for _, person := range people {
 			exists, err := db.Table("users").WhereRaw("lower(email) = ?", person.Email).Exists(ctx)
@@ -69,8 +72,9 @@ func storeStaffImport(request *web.Request) *web.Response {
 			if exists {
 				return staffImportError(fmt.Sprintf("Line %d: an account already uses this email. No accounts were imported.", person.Line))
 			}
-			identifier, err := db.Table("users").InsertGetID(ctx, db.Values{
-				"name": person.Name, "email": person.Email, "role": person.Role, "password": "!",
+			identifier := uuid.NewV7()
+			err = db.Table("users").Insert(ctx, db.Values{
+				"id": identifier, "name": person.Name, "email": person.Email, "role": person.Role, "password": "!",
 				"disabled_at": now, "password_setup_required": true, "created_at": now, "updated_at": now,
 			})
 			if err != nil {
@@ -153,7 +157,7 @@ func (input *activationInput) Rules() validation.Rules {
 }
 
 func activateImportedStaff(request *web.Request) *web.Response {
-	identifier, err := request.PathInt("staff")
+	identifier, err := clinic.PathID(request, "staff")
 	if err != nil {
 		return web.Fail(err)
 	}

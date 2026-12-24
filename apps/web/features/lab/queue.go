@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -27,8 +28,10 @@ func (input *paging) Rules() validation.Rules {
 }
 
 type queueEntry struct {
-	ID                int64      `json:"id"`
-	VisitID           int64      `json:"visitId" db:"visit_id"`
+	ID                uuid.UUID  `json:"id"`
+	Number            int64      `json:"number"`
+	VisitID           uuid.UUID  `json:"visitId" db:"visit_id"`
+	VisitNumber       int64      `json:"visitNumber" db:"visit_number"`
 	Frame             string     `json:"frame" db:"frame_label"`
 	Lens              string     `json:"lens" db:"lens_label"`
 	SubmittedAt       time.Time  `json:"submittedAt" db:"submitted_at"`
@@ -49,24 +52,24 @@ type queueSummary struct {
 }
 
 type queueQuery struct {
-	Page    int     `json:"page"`
-	Size    int     `json:"size"`
-	Sort    string  `json:"sort"`
-	Desc    bool    `json:"desc"`
-	OrderID *string `json:"orderId"`
-	VisitID *string `json:"visitId"`
-	Frame   *string `json:"frame"`
-	Lens    *string `json:"lens"`
-	From    *string `json:"from"`
-	To      *string `json:"to"`
+	Page   int     `json:"page"`
+	Size   int     `json:"size"`
+	Sort   string  `json:"sort"`
+	Desc   bool    `json:"desc"`
+	Number *string `json:"number"`
+	Visit  *string `json:"visitNumber"`
+	Frame  *string `json:"frame"`
+	Lens   *string `json:"lens"`
+	From   *string `json:"from"`
+	To     *string `json:"to"`
 }
 
 func (input *queueQuery) Rules() validation.Rules {
 	return validation.For(input,
 		rule.Field(&input.Page, rule.Required, rule.Min(1), rule.Max(100000)),
 		rule.Field(&input.Size, rule.Required, rule.In(10, 25, 50)),
-		rule.Field(&input.Sort, rule.Required, rule.In("id", "visitId", "submittedAt")),
-		rule.Field(&input.OrderID, rule.Max(19)), rule.Field(&input.VisitID, rule.Max(19)),
+		rule.Field(&input.Sort, rule.Required, rule.In("number", "visitNumber", "submittedAt")),
+		rule.Field(&input.Number, rule.Max(19)), rule.Field(&input.Visit, rule.Max(19)),
 		rule.Field(&input.Frame, rule.Max(100)), rule.Field(&input.Lens, rule.Max(100)),
 		rule.Field(&input.From, rule.Max(10)), rule.Field(&input.To, rule.Max(10)),
 	)
@@ -102,11 +105,11 @@ func queryQueue(request *web.Request) *web.Response {
 	for _, field := range []struct {
 		name  string
 		value *string
-	}{{"orderId", filters.OrderID}, {"visitId", filters.VisitID}} {
+	}{{"number", filters.Number}, {"visitNumber", filters.Visit}} {
 		if field.value != nil {
-			identifier, err := strconv.ParseInt(*field.value, 10, 64)
-			if err != nil || identifier < 1 {
-				return web.Invalid(field.name, "Enter a positive ID.")
+			number, err := strconv.ParseInt(*field.value, 10, 64)
+			if err != nil || number < 1 {
+				return web.Invalid(field.name, "Enter a positive number.")
 			}
 		}
 	}
@@ -132,12 +135,13 @@ func queryQueue(request *web.Request) *web.Response {
 }
 
 func listQueue(ctx context.Context, filters queueQuery) (queuePage, int, error) {
-	query := db.Table("lab_orders").Join("dispensing_orders", "dispensing_orders.id", "=", "lab_orders.dispensing_order_id")
-	if filters.OrderID != nil {
-		query = query.WhereEq("lab_orders.id", *filters.OrderID)
+	query := db.Table("lab_orders").Join("dispensing_orders", "dispensing_orders.id", "=", "lab_orders.dispensing_order_id").
+		Join("visits", "visits.id", "=", "dispensing_orders.visit_id")
+	if filters.Number != nil {
+		query = query.WhereEq("lab_orders.number", *filters.Number)
 	}
-	if filters.VisitID != nil {
-		query = query.WhereEq("dispensing_orders.visit_id", *filters.VisitID)
+	if filters.Visit != nil {
+		query = query.WhereEq("visits.number", *filters.Visit)
 	}
 	if filters.Frame != nil {
 		query = query.WhereRaw("instr(lower(lab_orders.frame_label), lower(?)) > 0", strings.TrimSpace(*filters.Frame))
@@ -166,20 +170,20 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, int, error) 
 	actualPage := min(filters.Page, max(1, (count+filters.Size-1)/filters.Size))
 	column := "lab_orders.submitted_at"
 	switch filters.Sort {
-	case "id":
-		column = "lab_orders.id"
-	case "visitId":
-		column = "dispensing_orders.visit_id"
+	case "number":
+		column = "lab_orders.number"
+	case "visitNumber":
+		column = "visits.number"
 	}
 	if filters.Desc {
 		query = query.OrderByDesc(column)
 	} else {
 		query = query.OrderBy(column)
 	}
-	if column != "lab_orders.id" {
-		query = query.OrderByDesc("lab_orders.id")
+	if column != "lab_orders.number" {
+		query = query.OrderByDesc("lab_orders.number")
 	}
-	rows, err := query.Select("lab_orders.id", "dispensing_orders.visit_id", "lab_orders.frame_label", "lab_orders.lens_label", "lab_orders.submitted_at", "lab_orders.handed_over_at", "lab_orders.fulfillment_status").
+	rows, err := query.Select("lab_orders.id", "lab_orders.number", "dispensing_orders.visit_id").SelectRaw("visits.number AS visit_number").Select("lab_orders.frame_label", "lab_orders.lens_label", "lab_orders.submitted_at", "lab_orders.handed_over_at", "lab_orders.fulfillment_status").
 		ForPage(actualPage, filters.Size).Get[queueEntry](ctx)
 	for index := range rows {
 		rows[index].SubmittedLocal = *clinic.Minute(ctx, &rows[index].SubmittedAt)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -15,11 +16,12 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
 type Amendment struct {
-	ID         int64     `json:"id"`
+	ID         uuid.UUID `json:"id"`
 	Section    string    `json:"section"`
 	Correction string    `json:"correction"`
 	Reason     string    `json:"reason"`
@@ -28,7 +30,8 @@ type Amendment struct {
 }
 
 type OutgoingReferral struct {
-	ID        int64     `json:"id"`
+	ID        uuid.UUID `json:"id"`
+	Number    int64     `json:"number"`
 	Recipient string    `json:"recipient"`
 	Urgency   string    `json:"urgency"`
 	Reason    string    `json:"reason"`
@@ -41,7 +44,7 @@ type FollowUp struct {
 	Referrals  []OutgoingReferral `json:"referrals"`
 }
 
-func FollowUpForExam(ctx context.Context, examID int64) (FollowUp, error) {
+func FollowUpForExam(ctx context.Context, examID uuid.UUID) (FollowUp, error) {
 	amendments, err := db.Table("optometry_exam_amendments as amendment").Join("users", "users.id", "=", "amendment.signed_by").
 		WhereEq("amendment.exam_id", examID).Select("amendment.*").SelectRaw("users.name AS signer").
 		OrderByDesc("amendment.id").Get[Amendment](ctx)
@@ -115,7 +118,7 @@ func storeOutgoingReferral(request *web.Request) *web.Response {
 }
 
 func storeFollowUp(request *web.Request, table string, values db.Values, notice string) *web.Response {
-	visitID, err := request.PathInt("visit")
+	visitID, err := clinic.PathID(request, "visit")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -124,15 +127,16 @@ func storeFollowUp(request *web.Request, table string, values db.Values, notice 
 			Join("patients", "patients.id", "=", "visits.patient_id").WhereEq("visit_id", visitID).WhereNotNull("finalized_at").
 			Select("optometry_exams.id", "patients.birth_date").SelectRaw("patients.first_name || ' ' || patients.last_name AS patient_name").
 			First[struct {
-			ID          int64
+			ID          uuid.UUID
 			PatientName string `db:"patient_name"`
 			BirthDate   string `db:"birth_date"`
 		}](ctx)
 		if err != nil {
 			return err
 		}
-		values["exam_id"], values["created_at"] = source.ID, time.Now().UTC()
+		values["id"], values["exam_id"], values["created_at"] = uuid.NewV7(), source.ID, time.Now().UTC()
 		if table == "outgoing_referrals" {
+			values["number"] = clinic.NextNumber(table)
 			values["patient_name"], values["patient_birth_date"] = source.PatientName, source.BirthDate
 		}
 		return db.Table(table).Insert(ctx, values)
@@ -149,17 +153,17 @@ func storeFollowUp(request *web.Request, table string, values db.Values, notice 
 
 type referralLetter struct {
 	OutgoingReferral
-	VisitID     int64  `db:"visit_id"`
-	PatientName string `db:"patient_name"`
-	BirthDate   string `db:"patient_birth_date"`
+	VisitID     uuid.UUID `db:"visit_id"`
+	PatientName string    `db:"patient_name"`
+	BirthDate   string    `db:"patient_birth_date"`
 }
 
 func referralLetterForRequest(request *web.Request) (referralLetter, *web.Response) {
-	visitID, err := request.PathInt("visit")
+	visitID, err := clinic.PathID(request, "visit")
 	if err != nil {
 		return referralLetter{}, web.Fail(err)
 	}
-	referralID, err := request.PathInt("referral")
+	referralID, err := clinic.PathID(request, "referral")
 	if err != nil {
 		return referralLetter{}, web.Fail(err)
 	}
@@ -181,7 +185,7 @@ func printOutgoingReferral(request *web.Request) *web.Response {
 		return failure
 	}
 	return inertia.Render("ui/clinical-document", inertia.Props{
-		"kind": "referral", "recordId": record.ID, "visitId": record.VisitID, "issuedAt": record.CreatedAt,
+		"kind": "referral", "recordNumber": record.Number, "visitId": record.VisitID, "issuedAt": record.CreatedAt,
 		"issuer": record.Signer, "patientName": record.PatientName, "birthDate": record.BirthDate,
 		"recipient": record.Recipient, "urgency": record.Urgency, "reason": record.Reason,
 	})
@@ -193,8 +197,8 @@ func outgoingReferralLetter(request *web.Request) *web.Response {
 		return failure
 	}
 	letter := fmt.Sprintf("Clinical referral #%d\nIssued: %s\nTo: %s\nUrgency: %s\n\nPatient: %s\nDate of birth: %s\n\n%s\n\nIssued by: %s\n",
-		record.ID, record.CreatedAt.Local().Format(time.RFC3339), record.Recipient, record.Urgency,
+		record.Number, record.CreatedAt.Local().Format(time.RFC3339), record.Recipient, record.Urgency,
 		record.PatientName, record.BirthDate, record.Reason, record.Signer)
-	return web.Attachment(fmt.Sprintf("referral-%d.txt", record.ID), strings.NewReader(letter)).
+	return web.Attachment(fmt.Sprintf("referral-%d.txt", record.Number), strings.NewReader(letter)).
 		WithHeader("Cache-Control", "no-store").WithHeader("X-Content-Type-Options", "nosniff")
 }

@@ -9,8 +9,8 @@ import { VisitWorkspaceHeader } from './workspace-header';
 
 interface Props {
     progress: string;
-    visit: { id: number; stage: string; version: number };
-    patient: { id: number; firstName: string; lastName: string; birthDate: string } | null;
+    visit: { id: string; number: number; stage: string; version: number };
+    patient: { id: string; number: number; firstName: string; lastName: string; birthDate: string } | null;
     exam: Exam;
     previousExam: PreviousExam | null;
     canEditExam: boolean;
@@ -34,11 +34,13 @@ export default function Visit({
 
     return (
         <ClinicShell active="visits">
-            <Head title={`Visit #${visit.id}`} />
+            <Head title={`Visit #${visit.number}`} />
             <VisitWorkspaceHeader
                 progress={progress}
                 visitId={visit.id}
+                visitNumber={visit.number}
                 patientId={patient?.id ?? null}
+                patientNumber={patient?.number ?? null}
                 patientName={name}
                 patientBirthDate={patient?.birthDate}
                 title={name}

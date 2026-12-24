@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -102,7 +103,7 @@ func update(request *web.Request) *web.Response {
 			return errStaleDemographics
 		}
 		return db.Table("patient_demographics_changes").Insert(ctx, db.Values{
-			"patient_id": patient.ID, "actor_id": actorID, "version": input.Version + 1,
+			"id": uuid.NewV7(), "patient_id": patient.ID, "actor_id": actorID, "version": input.Version + 1,
 			"fields": strings.Join(fields, ", "), "created_at": now,
 		})
 	})
@@ -150,7 +151,7 @@ type demographicsChange struct {
 	CreatedAt time.Time `json:"createdAt" db:"created_at"`
 }
 
-func recentDemographicsChanges(ctx context.Context, patientID int64) ([]demographicsChange, error) {
+func recentDemographicsChanges(ctx context.Context, patientID uuid.UUID) ([]demographicsChange, error) {
 	return db.Table("patient_demographics_changes").Join("users", "users.id", "=", "patient_demographics_changes.actor_id").
 		Select("version", "fields", "patient_demographics_changes.created_at").SelectRaw("users.name AS actor").
 		WhereEq("patient_id", patientID).OrderByDesc("version").Limit(5).Get[demographicsChange](ctx)

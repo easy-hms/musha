@@ -71,7 +71,7 @@ export function VisitProgress({
     hasPatient = true,
 }: {
     progress: string;
-    visitId: number;
+    visitId: string;
     canConsult: boolean;
     hasPatient?: boolean;
 }) {

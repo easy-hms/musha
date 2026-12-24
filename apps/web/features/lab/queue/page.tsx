@@ -9,8 +9,10 @@ import { labStatus } from '../fulfillment-panel';
 import { emptyLabFilters, labFilterLabels, LabSearch, type LabFilters } from './filters';
 
 interface Row {
-    id: number;
-    visitId: number;
+    id: string;
+    number: number;
+    visitId: string;
+    visitNumber: number;
     frame: string;
     lens: string;
     submittedAt: string;
@@ -28,18 +30,18 @@ interface Props {
 const displayTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 const columns: ColumnDef<Row>[] = [
     {
-        accessorKey: 'id',
+        accessorKey: 'number',
         header: 'Order',
         cell: ({ row }) => (
             <Link
                 className="font-semibold underline underline-offset-2"
                 href={`/visits/${row.original.visitId}/lab?order=${row.original.id}`}
             >
-                Lab order #{row.original.id}
+                Lab order #{row.original.number}
             </Link>
         ),
     },
-    { accessorKey: 'visitId', header: 'Visit', cell: ({ row }) => `#${row.original.visitId}` },
+    { accessorKey: 'visitNumber', header: 'Visit', cell: ({ row }) => `#${row.original.visitNumber}` },
     {
         id: 'status',
         header: 'Status',
@@ -98,8 +100,8 @@ export default function LabQueue({ rows, rowCount, paging, summary }: Props) {
                   size: pagination.pageSize,
                   sort: sort.id,
                   desc: sort.desc,
-                  orderId: filters.orderId || undefined,
-                  visitId: filters.visitId || undefined,
+                  number: filters.number || undefined,
+                  visitNumber: filters.visitNumber || undefined,
                   frame: filters.frame || undefined,
                   lens: filters.lens || undefined,
                   from: filters.from || undefined,

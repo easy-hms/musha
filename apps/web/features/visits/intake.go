@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -11,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/optometry"
 	"app/features/patients"
 	"app/features/users"
@@ -36,7 +38,7 @@ func checkIn(request *web.Request) *web.Response {
 	return checkInResponse(request, visitID, canConsult)
 }
 
-func checkInResponse(request *web.Request, visitID int64, canConsult bool) *web.Response {
+func checkInResponse(request *web.Request, visitID uuid.UUID, canConsult bool) *web.Response {
 	if canConsult {
 		return web.RedirectRoute("visits.show", visitID)
 	}
@@ -44,15 +46,15 @@ func checkInResponse(request *web.Request, visitID int64, canConsult bool) *web.
 	return web.RedirectRoute("dashboard")
 }
 
-func CheckInPatient(ctx context.Context, patientID, actorID int64) (int64, error) {
-	return db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (int64, error) {
+func CheckInPatient(ctx context.Context, patientID, actorID uuid.UUID) (uuid.UUID, error) {
+	return db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (uuid.UUID, error) {
 		return openVisit(ctx, patientID, actorID)
 	})
 }
 
-func openVisit(ctx context.Context, patientID, actorID int64) (int64, error) {
+func openVisit(ctx context.Context, patientID, actorID uuid.UUID) (uuid.UUID, error) {
 	if err := patients.EnsureActive(ctx, patientID); err != nil {
-		return 0, err
+		return uuid.UUID{}, err
 	}
 	var active Visit
 	err := db.Table("visits").WhereEq("patient_id", patientID).WhereEq("stage", Consulting).FirstInto(ctx, &active)
@@ -60,13 +62,14 @@ func openVisit(ctx context.Context, patientID, actorID int64) (int64, error) {
 		return active.ID, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		return 0, err
+		return uuid.UUID{}, err
 	}
-	visitID, err := db.Table("visits").InsertGetID(ctx, db.Values{
-		"patient_id": patientID, "stage": Consulting, "checked_in_by": actorID, "checked_in_at": patients.ClinicNow(ctx).UTC(),
+	visitID := uuid.NewV7()
+	err = db.Table("visits").Insert(ctx, db.Values{
+		"id": visitID, "number": clinic.NextNumber("visits"), "patient_id": patientID, "stage": Consulting, "checked_in_by": actorID, "checked_in_at": patients.ClinicNow(ctx).UTC(),
 	})
 	if err != nil {
-		return 0, err
+		return uuid.UUID{}, err
 	}
 	return visitID, optometry.OpenDraft(ctx, visitID)
 }

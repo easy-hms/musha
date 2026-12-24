@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -15,6 +16,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
@@ -30,19 +32,19 @@ func registerIntakeMaintenance(staff *routing.Router) {
 	clinical.Get("/patients/{patient}/referrals/{entry}/documents/{document}", downloadReferralDocument).Name("patients.referral-documents.show")
 }
 
-func intakeEntry(request *web.Request) (Patient, int64, *web.Response) {
+func intakeEntry(request *web.Request) (Patient, uuid.UUID, *web.Response) {
 	patient, err := model.FromRoute[Patient](request)
 	if err != nil {
-		return patient, 0, web.Fail(err)
+		return patient, uuid.UUID{}, web.Fail(err)
 	}
-	entry, err := request.PathInt("entry")
+	entry, err := clinic.PathID(request, "entry")
 	if err != nil {
-		return patient, 0, web.Fail(err)
+		return patient, uuid.UUID{}, web.Fail(err)
 	}
 	return patient, entry, nil
 }
 
-func intakeRecords(table string, patientID int64) *db.Query {
+func intakeRecords(table string, patientID uuid.UUID) *db.Query {
 	return db.Table(table).WhereEq(table+".patient_id", patientID)
 }
 
@@ -77,7 +79,7 @@ func referralCorrectionForm(request *web.Request) *web.Response {
 	}
 	saved, err := intakeRecords("patient_referrals", patient.ID).WhereEq("id", entry).
 		WhereNotExists(successor("patient_referrals")).Select("patient_referrals.*").
-		SelectRaw("0 AS superseded").First[referralRecord](request)
+		SelectRaw("0 AS superseded").SelectRaw("(SELECT number FROM visits WHERE visits.id = patient_referrals.visit_id) AS visit_number").First[referralRecord](request)
 	if err != nil {
 		return bookingFailure(err)
 	}
@@ -142,12 +144,12 @@ func storeReferralCorrection(request *web.Request) *web.Response {
 
 var errEntrySuperseded = errors.New("This entry already has a correction. Open the latest entry to make another change.")
 
-func saveIntakeCorrection(request *web.Request, patientID, entry int64, table, reason string, values db.Values) *web.Response {
+func saveIntakeCorrection(request *web.Request, patientID, entry uuid.UUID, table, reason string, values db.Values) *web.Response {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
 		return web.Invalid("correctionReason", "Enter a reason for this correction.")
 	}
-	values["supersedes_id"], values["correction_reason"] = entry, reason
+	values["id"], values["supersedes_id"], values["correction_reason"] = uuid.NewV7(), entry, reason
 	err := activePatientWrite(request, patientID, func(ctx context.Context) error {
 		original := intakeRecords(table, patientID).WhereEq("id", entry)
 		if table == "patient_referrals" {
@@ -156,7 +158,7 @@ func saveIntakeCorrection(request *web.Request, patientID, entry int64, table, r
 				return err
 			}
 			values["visit_id"] = saved.VisitID
-		} else if _, err := original.Value[int64](ctx, "id"); err != nil {
+		} else if _, err := original.Value[uuid.UUID](ctx, "id"); err != nil {
 			return err
 		}
 		count, err := db.Table(table).InsertOrIgnore(ctx, values)

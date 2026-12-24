@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -18,7 +19,7 @@ import (
 )
 
 type invoiceEvent struct {
-	ID        int64     `json:"id"`
+	ID        uuid.UUID `json:"id"`
 	Kind      string    `json:"kind"`
 	Amount    int64     `json:"amountMinor" db:"amount_minor"`
 	Reason    string    `json:"reason"`
@@ -27,11 +28,11 @@ type invoiceEvent struct {
 }
 
 type eventInput struct {
-	Kind      string `json:"kind"`
-	Amount    string `json:"amount"`
-	Reason    string `json:"reason"`
-	Key       string `json:"submissionKey"`
-	InvoiceID int64  `json:"invoiceId"`
+	Kind      string    `json:"kind"`
+	Amount    string    `json:"amount"`
+	Reason    string    `json:"reason"`
+	Key       string    `json:"submissionKey"`
+	InvoiceID uuid.UUID `json:"invoiceId"`
 }
 
 func (input *eventInput) Rules() validation.Rules {
@@ -81,7 +82,7 @@ func storeInvoiceEvent(request *web.Request) *web.Response {
 	return web.RedirectRoute("visits.invoice.show", visit.ID)
 }
 
-func applyInvoiceEvent(ctx context.Context, visitID, actor, amount int64, input eventInput) error {
+func applyInvoiceEvent(ctx context.Context, visitID, actor uuid.UUID, amount int64, input eventInput) error {
 	identifier, err := invoiceForWrite(ctx, visitID, input.InvoiceID)
 	if err != nil {
 		return err
@@ -89,7 +90,7 @@ func applyInvoiceEvent(ctx context.Context, visitID, actor, amount int64, input 
 	now := patients.ClinicNow(ctx).UTC()
 	events := db.Table("visit_invoice_events")
 	count, err := events.InsertOrIgnore(ctx, db.Values{
-		"invoice_id": identifier, "recorded_by": actor, "amount_minor": amount, "kind": input.Kind,
+		"id": uuid.NewV7(), "invoice_id": identifier, "recorded_by": actor, "amount_minor": amount, "kind": input.Kind,
 		"reason": input.Reason, "submission_key": input.Key, "created_at": now,
 	})
 	if err != nil {
@@ -135,18 +136,18 @@ func applyInvoiceEvent(ctx context.Context, visitID, actor, amount int64, input 
 	return err
 }
 
-func invoiceLabOrders(invoiceID int64) *db.Query {
+func invoiceLabOrders(invoiceID uuid.UUID) *db.Query {
 	return db.Table("lab_orders").Join("dispensing_orders", "dispensing_orders.id", "=", "lab_orders.dispensing_order_id").
 		WhereEq("dispensing_orders.invoice_id", invoiceID).Where("lab_orders.fulfillment_status", "<>", "cancelled")
 }
 
-func activeConfirmedOrders(invoiceID int64) *db.Query {
+func activeConfirmedOrders(invoiceID uuid.UUID) *db.Query {
 	return db.Table("dispensing_orders").WhereEq("invoice_id", invoiceID).WhereNotNull("confirmed_at").WhereNull("cancelled_at")
 }
 
 var ErrDispensingCredit = errors.New("The invoice cannot absorb the dispensing credit. Refund enough cash or reverse prior credits before cancelling.")
 
-func ReverseDispensingCharge(ctx context.Context, invoiceID, orderID, actor int64, reason string) error {
+func ReverseDispensingCharge(ctx context.Context, invoiceID, orderID, actor uuid.UUID, reason string) error {
 	amount, err := db.Table("visit_invoice_lines").WhereEq("invoice_id", invoiceID).WhereEq("dispensing_order_id", orderID).
 		WhereEq("kind", "dispensing").Value[int64](ctx, "amount_minor")
 	if err != nil {
@@ -162,7 +163,7 @@ func ReverseDispensingCharge(ctx context.Context, invoiceID, orderID, actor int6
 		return ErrDispensingCredit
 	}
 	return db.Table("visit_invoice_events").Insert(ctx, db.Values{
-		"invoice_id": invoiceID, "dispensing_order_id": orderID, "kind": "dispensing_credit", "amount_minor": amount,
+		"id": uuid.NewV7(), "invoice_id": invoiceID, "dispensing_order_id": orderID, "kind": "dispensing_credit", "amount_minor": amount,
 		"recorded_by": actor, "reason": reason, "created_at": time.Now().UTC(),
 	})
 }

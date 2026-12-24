@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -18,6 +19,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/patients"
 	"app/features/users"
 	"app/features/visits"
@@ -38,31 +40,33 @@ func recordPayment(ctx context.Context, user *users.User) error { return users.S
 var currencies = []string{"BWP", "EUR", "GBP", "USD", "ZAR"}
 
 type invoice struct {
-	ID         int64      `json:"id"`
+	ID         uuid.UUID  `json:"id"`
+	Number     int64      `json:"number"`
 	Currency   string     `json:"currency"`
 	Total      int64      `json:"totalMinor" db:"total_minor"`
 	Paid       int64      `json:"paidMinor" db:"paid_minor"`
 	VoidedAt   *time.Time `json:"voidedAt" db:"voided_at"`
-	ReplacesID *int64     `json:"replacesId"`
+	ReplacesID *uuid.UUID `json:"replacesId"`
+	Replaces   *int64     `json:"replacesNumber" db:"replaces_number"`
 }
 
 type payment struct {
-	ID        int64     `json:"id"`
+	ID        uuid.UUID `json:"id"`
 	Amount    int64     `json:"amountMinor" db:"amount_minor"`
 	Actor     string    `json:"recordedBy" db:"actor"`
 	CreatedAt time.Time `json:"createdAt" db:"created_at"`
 }
 
 type invoiceLine struct {
-	ID          int64  `json:"id"`
-	Description string `json:"description"`
-	Amount      int64  `json:"amountMinor" db:"amount_minor"`
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description"`
+	Amount      int64     `json:"amountMinor" db:"amount_minor"`
 }
 
 type invoiceInput struct {
-	Currency   string `json:"currency"`
-	Amount     string `json:"amount"`
-	ReplacesID int64  `json:"replacesId"`
+	Currency   string    `json:"currency"`
+	Amount     string    `json:"amount"`
+	ReplacesID uuid.UUID `json:"replacesId"`
 }
 
 func (input *invoiceInput) Rules() validation.Rules {
@@ -71,9 +75,9 @@ func (input *invoiceInput) Rules() validation.Rules {
 }
 
 type paymentInput struct {
-	Amount    string `json:"amount"`
-	Key       string `json:"submissionKey"`
-	InvoiceID int64  `json:"invoiceId"`
+	Amount    string    `json:"amount"`
+	Key       string    `json:"submissionKey"`
+	InvoiceID uuid.UUID `json:"invoiceId"`
 }
 
 func (input *paymentInput) Rules() validation.Rules {
@@ -91,11 +95,16 @@ func minorUnits(value string) int64 {
 	return units
 }
 
-func invoicesForVisit(visitID int64) *db.Query {
+func invoicesForVisit(visitID uuid.UUID) *db.Query {
 	return db.Table("visit_invoices").WhereEq("visit_id", visitID).OrderByDesc("id")
 }
 
-func InvoiceProps(ctx context.Context, visitID, historyID int64) (inertia.Props, error) {
+func invoiceRecords(visitID uuid.UUID) *db.Query {
+	return invoicesForVisit(visitID).Select("visit_invoices.*").
+		SelectRaw("(SELECT replaced.number FROM visit_invoices AS replaced WHERE replaced.id = visit_invoices.replaces_id) AS replaces_number")
+}
+
+func InvoiceProps(ctx context.Context, visitID, historyID uuid.UUID) (inertia.Props, error) {
 	var record *invoice
 	var payments []payment
 	var lines []invoiceLine
@@ -103,11 +112,11 @@ func InvoiceProps(ctx context.Context, visitID, historyID int64) (inertia.Props,
 	var labSubmitted bool
 	var activeOrder bool
 	var history []invoice
-	var replacementID int64
+	var replacement *invoice
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		saved, err := invoicesForVisit(visitID).First[invoice](ctx)
+		saved, err := invoiceRecords(visitID).First[invoice](ctx)
 		if errors.Is(err, sql.ErrNoRows) {
-			if historyID != 0 {
+			if historyID != uuid.Nil() {
 				return err
 			}
 			return nil
@@ -115,17 +124,17 @@ func InvoiceProps(ctx context.Context, visitID, historyID int64) (inertia.Props,
 		if err != nil {
 			return err
 		}
-		history, err = invoicesForVisit(visitID).WhereNotNull("voided_at").Get[invoice](ctx)
+		history, err = invoiceRecords(visitID).WhereNotNull("voided_at").Get[invoice](ctx)
 		if err != nil {
 			return err
 		}
-		if historyID != 0 {
-			saved, err = invoicesForVisit(visitID).WhereEq("id", historyID).WhereNotNull("voided_at").First[invoice](ctx)
+		if historyID != uuid.Nil() {
+			saved, err = invoiceRecords(visitID).WhereEq("id", historyID).WhereNotNull("voided_at").First[invoice](ctx)
 			if err != nil {
 				return err
 			}
 		} else if saved.VoidedAt != nil {
-			replacementID = saved.ID
+			replacement = &saved
 		}
 		record = &saved
 		events, err = db.Table("visit_invoice_events").Join("users", "users.id", "=", "visit_invoice_events.recorded_by").
@@ -162,7 +171,7 @@ func InvoiceProps(ctx context.Context, visitID, historyID int64) (inertia.Props,
 		"invoice": record, "payments": payments, "lines": lines,
 		"currencies": currencies, "submissionKey": rand.Text(), "eventKey": rand.Text(),
 		"events": events, "labSubmitted": labSubmitted, "activeOrder": activeOrder, "canCorrectInvoice": canCorrectInvoice,
-		"invoiceHistory": history, "replacementInvoiceId": replacementID, "viewingInvoiceHistory": historyID != 0,
+		"invoiceHistory": history, "replacementInvoice": replacement, "viewingInvoiceHistory": historyID != uuid.Nil(),
 	}, nil
 }
 
@@ -182,9 +191,10 @@ func store(request *web.Request) *web.Response {
 	var created bool
 	err = db.Transaction(request, func(ctx context.Context) error {
 		table := db.Table("visit_invoices")
-		latest, err := invoicesForVisit(visit.ID).First[invoice](ctx)
+		latest, err := invoiceRecords(visit.ID).First[invoice](ctx)
+		identifier := uuid.NewV7()
 		values := db.Values{
-			"visit_id": visit.ID, "currency": input.Currency, "total_minor": amount,
+			"id": identifier, "number": clinic.NextNumber("visit_invoices"), "visit_id": visit.ID, "currency": input.Currency, "total_minor": amount,
 			"created_by": users.CurrentUser(request).ID, "created_at": time.Now().UTC(),
 		}
 		switch {
@@ -192,19 +202,18 @@ func store(request *web.Request) *web.Response {
 			return nil
 		case err == nil && latest.ID == input.ReplacesID:
 			values["replaces_id"] = latest.ID
-		case errors.Is(err, sql.ErrNoRows) && input.ReplacesID == 0:
+		case errors.Is(err, sql.ErrNoRows) && input.ReplacesID == uuid.Nil():
 		case err != nil && !errors.Is(err, sql.ErrNoRows):
 			return err
 		default:
 			return errInvoiceChanged
 		}
-		identifier, err := table.InsertGetID(ctx, values)
-		if err != nil {
+		if err := table.Insert(ctx, values); err != nil {
 			return err
 		}
 		created = true
 		return db.Table("visit_invoice_lines").Insert(ctx, db.Values{
-			"invoice_id": identifier, "kind": "consultation", "description": "Consultation fee", "amount_minor": amount,
+			"id": uuid.NewV7(), "invoice_id": identifier, "kind": "consultation", "description": "Consultation fee", "amount_minor": amount,
 		})
 	})
 	if errors.Is(err, errInvoiceChanged) {
@@ -227,15 +236,15 @@ var (
 	errInvoiceChanged = errors.New("The invoice changed. Reload the workspace before retrying.")
 )
 
-func invoiceForWrite(ctx context.Context, visitID, expectedID int64) (int64, error) {
-	latest, err := invoicesForVisit(visitID).First[invoice](ctx)
+func invoiceForWrite(ctx context.Context, visitID, expectedID uuid.UUID) (uuid.UUID, error) {
+	latest, err := invoiceRecords(visitID).First[invoice](ctx)
 	if err != nil {
-		return 0, err
+		return uuid.UUID{}, err
 	}
-	if expectedID == latest.ID || (expectedID == 0 && latest.ReplacesID == nil) {
+	if expectedID == latest.ID || (expectedID == uuid.Nil() && latest.ReplacesID == nil) {
 		return latest.ID, nil
 	}
-	return 0, errInvoiceChanged
+	return uuid.UUID{}, errInvoiceChanged
 }
 
 func storePayment(request *web.Request) *web.Response {
@@ -260,7 +269,7 @@ func storePayment(request *web.Request) *web.Response {
 		}
 		payments := db.Table("visit_payments")
 		count, err := payments.InsertOrIgnore(ctx, db.Values{
-			"invoice_id": identifier, "submission_key": input.Key, "amount_minor": amount,
+			"id": uuid.NewV7(), "invoice_id": identifier, "submission_key": input.Key, "amount_minor": amount,
 			"recorded_by": actorID, "created_at": patients.ClinicNow(ctx).UTC(),
 		})
 		if err != nil {

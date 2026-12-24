@@ -14,9 +14,9 @@ func addLabFulfillment(ctx context.Context) error {
 		return err
 	}
 	return schema.Create(ctx, "lab_order_events", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("lab_order_id").References("lab_orders")
-		table.ForeignID("recorded_by").References("users")
+		table.UUID("id").Primary()
+		table.ForeignUUID("lab_order_id").References("lab_orders")
+		table.ForeignUUID("recorded_by").References("users")
 		table.String("action")
 		table.Text("note")
 		table.Timestamp("recorded_at")

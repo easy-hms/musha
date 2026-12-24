@@ -77,8 +77,8 @@ A sleeping host cannot serve staff devices. Turn off sleep on the host while the
 
 ## Asking for help
 
-1. Search the [existing issues](https://github.com/2wce/easy-hms-musha/issues).
-2. If nothing matches, [open a bug report](https://github.com/2wce/easy-hms-musha/issues/new/choose). In **Easy HMS Musha Console**, **Export diagnostics** gives a summary that is safe to attach.
+1. Search the [existing issues](https://github.com/easy-hms/musha/issues).
+2. If nothing matches, [open a bug report](https://github.com/easy-hms/musha/issues/new/choose). In **Easy HMS Musha Console**, **Export diagnostics** gives a summary that is safe to attach.
 
 > [!WARNING]
 > Never include real patient data, `.env`, or `root.key` in an issue. Report security problems privately, as the [security policy](../../SECURITY.md) describes.

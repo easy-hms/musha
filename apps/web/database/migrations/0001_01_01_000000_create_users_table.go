@@ -8,7 +8,7 @@ import (
 
 func createUsersTable(ctx context.Context) error {
 	return schema.Create(ctx, "users", func(table *schema.Blueprint) {
-		table.ID()
+		table.UUID("id").Primary()
 		table.String("name")
 		table.String("email").Unique()
 		table.Timestamp("email_verified_at").Nullable()

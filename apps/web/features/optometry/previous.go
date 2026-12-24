@@ -5,13 +5,15 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 )
 
 type PreviousExam struct {
-	ExamID      int64              `json:"-" db:"exam_id"`
-	VisitID     int64              `json:"visitId" db:"visit_id"`
+	ExamID      uuid.UUID          `json:"-" db:"exam_id"`
+	VisitID     uuid.UUID          `json:"visitId" db:"visit_id"`
+	VisitNumber int64              `json:"visitNumber" db:"visit_number"`
 	FinalizedAt time.Time          `json:"finalizedAt" db:"finalized_at"`
 	Readings    []Reading          `json:"readings" db:"-"`
 	Pressures   []PreviousPressure `json:"pressures" db:"-"`
@@ -25,10 +27,10 @@ type PreviousPressure struct {
 	IOPTime       *string `json:"iopTime" db:"iop_time"`
 }
 
-func PreviousFinalized(ctx context.Context, patientID, visitID int64) (*PreviousExam, error) {
+func PreviousFinalized(ctx context.Context, patientID, visitID uuid.UUID) (*PreviousExam, error) {
 	previous, err := db.Table("optometry_exams").Join("visits", "visits.id", "=", "optometry_exams.visit_id").
 		WhereEq("visits.patient_id", patientID).Where("visits.id", "<", visitID).WhereNotNull("optometry_exams.finalized_at").
-		Select("optometry_exams.visit_id", "optometry_exams.finalized_at").SelectRaw("optometry_exams.id AS exam_id").
+		Select("optometry_exams.visit_id", "optometry_exams.finalized_at").SelectRaw("optometry_exams.id AS exam_id, visits.number AS visit_number").
 		OrderByDesc("visits.id").First[PreviousExam](ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

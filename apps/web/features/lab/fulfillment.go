@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -46,7 +47,7 @@ func availableActions(status string, admin bool) []fulfillmentAction {
 }
 
 type fulfillmentEvent struct {
-	ID         int64     `json:"id"`
+	ID         uuid.UUID `json:"id"`
 	Action     string    `json:"action"`
 	Note       string    `json:"note"`
 	Recorder   string    `json:"recorder"`
@@ -54,17 +55,17 @@ type fulfillmentEvent struct {
 }
 
 type fulfillmentOrder struct {
-	ID                  int64
-	DispensingID        int64 `db:"dispensing_order_id"`
+	ID                  uuid.UUID
+	DispensingID        uuid.UUID `db:"dispensing_order_id"`
 	HandedOverAt        *time.Time
 	HandoverMethod      *string
 	FulfillmentStatus   string
 	FulfillmentRevision int
 }
 
-func readFulfillmentOrder(ctx context.Context, visitID, labOrderID int64) (fulfillmentOrder, error) {
+func readFulfillmentOrder(ctx context.Context, visitID, labOrderID uuid.UUID) (fulfillmentOrder, error) {
 	query := workspaceOrder(visitID)
-	if labOrderID == 0 {
+	if labOrderID == uuid.Nil() {
 		query = query.WhereNull("dispensing_orders.replaces_id")
 	} else {
 		query = query.WhereEq("lab_orders.id", labOrderID)
@@ -74,10 +75,10 @@ func readFulfillmentOrder(ctx context.Context, visitID, labOrderID int64) (fulfi
 }
 
 type fulfillmentInput struct {
-	Action   string `json:"action"`
-	Revision *int   `json:"revision"`
-	Note     string `json:"note"`
-	OrderID  int64  `json:"orderId"`
+	Action   string    `json:"action"`
+	Revision *int      `json:"revision"`
+	Note     string    `json:"note"`
+	OrderID  uuid.UUID `json:"orderId"`
 }
 
 func (input *fulfillmentInput) Rules() validation.Rules {
@@ -135,7 +136,7 @@ func storeFulfillment(request *web.Request) *web.Response {
 				return errFulfillment
 			}
 			return db.Table("lab_order_events").Insert(ctx, db.Values{
-				"lab_order_id": saved.ID, "recorded_by": users.CurrentUser(request).ID,
+				"id": uuid.NewV7(), "lab_order_id": saved.ID, "recorded_by": users.CurrentUser(request).ID,
 				"action": action.Action, "note": note, "recorded_at": time.Now().UTC(),
 			})
 		}

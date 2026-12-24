@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -26,30 +27,31 @@ func Register(router *routing.Router) {
 }
 
 type frameBalance struct {
-	ID                int64  `json:"id"`
-	Name              string `json:"name"`
-	Code              string `json:"code"`
-	OnHand            int64  `json:"onHand"`
-	Reserved          int64  `json:"reserved"`
-	StockVersion      int64  `json:"version"`
-	LowStockThreshold int64  `json:"threshold"`
+	ID                uuid.UUID `json:"id"`
+	Name              string    `json:"name"`
+	Code              string    `json:"code"`
+	OnHand            int64     `json:"onHand"`
+	Reserved          int64     `json:"reserved"`
+	StockVersion      int64     `json:"version"`
+	LowStockThreshold int64     `json:"threshold"`
 }
 
 type historyRow struct {
-	ID            int64     `json:"id"`
-	Kind          string    `json:"kind"`
-	Reason        string    `json:"reason"`
-	Actor         *string   `json:"actor"`
-	OrderID       *int64    `json:"orderId"`
-	OnHandDelta   int64     `json:"onHandDelta"`
-	ReservedDelta int64     `json:"reservedDelta"`
-	OnHandAfter   int64     `json:"onHandAfter"`
-	ReservedAfter int64     `json:"reservedAfter"`
-	RecordedAt    time.Time `json:"recordedAt"`
+	ID            uuid.UUID  `json:"id"`
+	Kind          string     `json:"kind"`
+	Reason        string     `json:"reason"`
+	Actor         *string    `json:"actor"`
+	OrderID       *uuid.UUID `json:"orderId"`
+	OrderNumber   *int64     `json:"orderNumber" db:"order_number"`
+	OnHandDelta   int64      `json:"onHandDelta"`
+	ReservedDelta int64      `json:"reservedDelta"`
+	OnHandAfter   int64      `json:"onHandAfter"`
+	ReservedAfter int64      `json:"reservedAfter"`
+	RecordedAt    time.Time  `json:"recordedAt"`
 }
 
-func frameID(request *web.Request) int64 {
-	identifier, _ := strconv.ParseInt(request.PathValue("frame"), 10, 64)
+func frameID(request *web.Request) uuid.UUID {
+	identifier, _ := uuid.Parse(request.PathValue("frame"))
 	return identifier
 }
 
@@ -73,7 +75,8 @@ func show(request *web.Request) *web.Response {
 		pages = max(1, (count+19)/20)
 		page = min(max(page, 1), pages)
 		rows, err = history.LeftJoin("users", "users.id", "=", "frame_stock_movements.actor_id").
-			Select("frame_stock_movements.*", "users.name as actor").OrderByDesc("frame_stock_movements.id").ForPage(page, 20).Get[historyRow](ctx)
+			Select("frame_stock_movements.*", "users.name as actor").
+			SelectRaw("(SELECT number FROM dispensing_orders WHERE dispensing_orders.id = frame_stock_movements.order_id) AS order_number").OrderByDesc("frame_stock_movements.id").ForPage(page, 20).Get[historyRow](ctx)
 		return err
 	})
 	if errors.Is(err, sql.ErrNoRows) {

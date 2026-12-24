@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -22,11 +23,11 @@ func TestOnboardingCanReviewMatchesAndRegisterWithoutCheckingIn(t *testing.T) {
 		"firstName": {"Alex"}, "lastName": {"Reed"}, "birthDate": {"1994-01-20"}, "intent": {"register"},
 		"email": {"alex@example.test"}, "phone": {"+1 202 555 0136"},
 	})
-	patientID, err := db.Table("patients").Value[int64](client.Context(), "id")
+	patientID, err := db.Table("patients").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	registration.AssertRedirect(profile)
 	staff.Get(profile).AssertOK().AssertInertia("features/patients/profile/page").
 		AssertProp("email", "alex@example.test").AssertProp("phone", "+1 202 555 0136")
@@ -51,11 +52,11 @@ func TestOnboardingCheckInCommitsOrRollsBackTheWholeIntake(t *testing.T) {
 		t.Fatal(err)
 	}
 	response := staff.Post("/patients", intake)
-	visitID, err := db.Table("visits").Value[int64](client.Context(), "id")
+	visitID, err := db.Table("visits").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	response.AssertRedirect(fmt.Sprintf("/visits/%d", visitID))
+	response.AssertRedirect(fmt.Sprintf("/visits/%s", visitID))
 	client.AssertDatabaseCount("patients", 1)
 	client.AssertDatabaseHas("optometry_exams", db.Values{"visit_id": visitID, "finalized_at": nil})
 }
@@ -77,20 +78,20 @@ func TestOnboardingRecordsCoverageAndLinksReferralWithoutExposingClinicalNotes(t
 	form.Set("insurancePolicyholder", "Jordan Reed")
 	form.Set("referralReferrer", "Demo Eye Clinic")
 	response := staff.Post("/patients", form)
-	patientID, err := db.Table("patients").Value[int64](client.Context(), "id")
+	patientID, err := db.Table("patients").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	visitID, err := db.Table("visits").Value[int64](client.Context(), "id")
+	visitID, err := db.Table("visits").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	response.AssertRedirect(fmt.Sprintf("/visits/%d", visitID))
+	response.AssertRedirect(fmt.Sprintf("/visits/%s", visitID))
 	client.AssertDatabaseHas("patient_coverages", db.Values{
 		"patient_id": patientID, "member_id": "DEMO-103", "status": "recorded", "recorded_by": clinician.ID,
 	})
 	client.AssertDatabaseHas("patient_referrals", db.Values{"patient_id": patientID, "visit_id": visitID})
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	staff.Get(profile).AssertOK().AssertInertia("features/patients/profile/page").
 		AssertProp("referrals.0.reason", "Synthetic clinical reason")
 	client.ActingAs(&reception).Get(profile).AssertOK().AssertInertia("features/patients/profile/page").
@@ -102,11 +103,11 @@ func TestReceptionCanAddMoreCoverageAndAReferralFromProfile(t *testing.T) {
 	reception := client.Create(users.Factory)
 	staff := client.ActingAs(&reception)
 	staff.Post("/patients", url.Values{"firstName": {"Sam"}, "lastName": {"Reed"}, "birthDate": {"1994-01-20"}})
-	patientID, err := db.Table("patients").Value[int64](client.Context(), "id")
+	patientID, err := db.Table("patients").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := fmt.Sprintf("/patients/%d", patientID)
+	profile := fmt.Sprintf("/patients/%s", patientID)
 	for _, member := range []string{"DEMO-1", "DEMO-2"} {
 		staff.Post(profile+"/coverages", url.Values{
 			"insuranceProvider": {"Demo Health"}, "insuranceMemberId": {member}, "insuranceRelationship": {"self"},

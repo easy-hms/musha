@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"uuid"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -15,6 +16,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/patients"
 	"app/features/users"
 	"app/features/visits"
@@ -58,15 +60,16 @@ func main() {
 }
 
 func seedDemo(ctx context.Context, now time.Time) error {
-	operator, err := db.Table("users").WhereEq("email", "staff@clinic.example.test").Value[int64](ctx, "id")
+	operator, err := db.Table("users").WhereEq("email", "staff@clinic.example.test").Value[uuid.UUID](ctx, "id")
 	if err != nil {
 		return err
 	}
 	for _, patient := range []struct{ name, outcome string }{
 		{"Booked", "appointment"}, {"Checked In", "visit"}, {"Returning", "record"},
 	} {
-		identifier, err := db.Table("patients").InsertGetID(ctx, db.Values{
-			"first_name": "Synthetic", "last_name": patient.name, "birth_date": "1988-07-12",
+		identifier := uuid.NewV7()
+		err := db.Table("patients").Insert(ctx, db.Values{
+			"id": identifier, "number": clinic.NextNumber("patients"), "first_name": "Synthetic", "last_name": patient.name, "birth_date": "1988-07-12",
 		})
 		if err != nil {
 			return err
@@ -74,7 +77,7 @@ func seedDemo(ctx context.Context, now time.Time) error {
 		switch patient.outcome {
 		case "appointment":
 			err = db.Table("patient_appointments").Insert(ctx, db.Values{
-				"patient_id": identifier, "starts_at": now.Format(time.DateOnly) + "T15:00",
+				"id": uuid.NewV7(), "patient_id": identifier, "starts_at": now.Format(time.DateOnly) + "T15:00",
 				"scheduled_by": operator, "created_at": now.UTC(),
 			})
 		case "visit":
@@ -95,7 +98,7 @@ func seed(ctx context.Context) error {
 	if _, err := db.Table("clinic_installation").WhereEq("id", 1).Update(ctx, db.Values{"timezone": os.Getenv("TZ")}); err != nil {
 		return err
 	}
-	var operatorID int64
+	var operatorID uuid.UUID
 	for _, role := range []string{users.Staff, users.Clinician, users.Admin} {
 		user := users.User{Name: "Synthetic " + role, Email: role + "@clinic.example.test", Password: password, Role: role}
 		if err := model.Create(ctx, &user); err != nil {
@@ -106,17 +109,18 @@ func seed(ctx context.Context) error {
 		}
 	}
 	if err := db.Table("dispensing_frames").Insert(ctx, db.Values{
-		"code": "TEST-FRAME", "name": "Synthetic Frame", "currency": "EUR", "price_minor": 4000, "on_hand": 1,
+		"id": uuid.NewV7(), "code": "TEST-FRAME", "name": "Synthetic Frame", "currency": "EUR", "price_minor": 4000, "on_hand": 1,
 	}); err != nil {
 		return err
 	}
 	if err := db.Table("dispensing_lens_packages").Insert(ctx, db.Values{
-		"code": "TEST-LENS", "name": "Synthetic Lenses", "currency": "EUR", "price_minor": 6000,
+		"id": uuid.NewV7(), "code": "TEST-LENS", "name": "Synthetic Lenses", "currency": "EUR", "price_minor": 6000,
 	}); err != nil {
 		return err
 	}
-	patientID, err := db.Table("patients").InsertGetID(ctx, db.Values{
-		"first_name": "Synthetic", "last_name": "Booking", "birth_date": "1990-01-01",
+	patientID := uuid.NewV7()
+	err = db.Table("patients").Insert(ctx, db.Values{
+		"id": patientID, "number": clinic.NextNumber("patients"), "first_name": "Synthetic", "last_name": "Booking", "birth_date": "1990-01-01",
 	})
 	if err != nil {
 		return err
@@ -126,7 +130,7 @@ func seed(ctx context.Context) error {
 		return err
 	}
 	return db.Table("patient_appointments").Insert(ctx, db.Values{
-		"patient_id": patientID, "starts_at": day.Format(time.DateOnly) + "T12:00",
+		"id": uuid.NewV7(), "patient_id": patientID, "starts_at": day.Format(time.DateOnly) + "T12:00",
 		"scheduled_by": operatorID, "created_at": day.AddDate(0, 0, -1),
 	})
 }

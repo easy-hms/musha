@@ -13,7 +13,7 @@ import { DataTable } from '../../../ui/data-table';
 import { TablePage } from '../../../ui/table-page';
 
 interface CatalogItem {
-    id: number;
+    id: string;
     code: string;
     name: string;
     currency: string;

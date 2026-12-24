@@ -36,7 +36,7 @@ export async function prepareVisit(context: BrowserContext, lastName: string, op
             birthDate: '1989-03-12',
             intent: 'check_in',
         });
-        expect(visit).toMatch(/^\/visits\/\d+$/);
+        expect(visit).toMatch(/^\/visits\/[0-9a-f-]{36}$/);
         expect(
             await postRedirect(context, `${visit}/exam`, {
                 intent: 'finalize',

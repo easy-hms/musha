@@ -16,7 +16,7 @@ import { Sheet, SheetContent } from '../../../ui/sheet';
 import { TablePage } from '../../../ui/table-page';
 
 interface Account {
-    id: number;
+    id: string;
     name: string;
     email: string;
     role: 'staff' | 'clinician';
@@ -24,7 +24,7 @@ interface Account {
     passwordSetupRequired: boolean;
 }
 
-type Modal = 'create' | 'import' | { ids: number[] };
+type Modal = 'create' | 'import' | { ids: string[] };
 type StaffAction = 'activation' | 'setup' | 'recovery';
 type StaffPanel = { account: Account; action: StaffAction; trigger: HTMLButtonElement | null; open: boolean };
 const panelTitles = {
@@ -264,7 +264,7 @@ function CreateAccount({ onSuccess }: { onSuccess: () => void }) {
     );
 }
 
-function ImportAccounts({ onImported }: { onImported: (ids: number[]) => void }) {
+function ImportAccounts({ onImported }: { onImported: (ids: string[]) => void }) {
     return (
         <>
             <p>
@@ -281,7 +281,7 @@ function ImportAccounts({ onImported }: { onImported: (ids: number[]) => void })
                 errorBag="staffImport"
                 onSuccess={(page) => {
                     const ids = page.flash?.importedStaffIds;
-                    if (Array.isArray(ids) && ids.every((id) => typeof id === 'number')) onImported(ids);
+                    if (Array.isArray(ids) && ids.every((id) => typeof id === 'string')) onImported(ids);
                 }}
             >
                 {({ errors, processing }) => (
@@ -310,7 +310,7 @@ function ImportAccounts({ onImported }: { onImported: (ids: number[]) => void })
     );
 }
 
-function ActivateAccount({ accountId, onSuccess }: { accountId: number; onSuccess: () => void }) {
+function ActivateAccount({ accountId, onSuccess }: { accountId: string; onSuccess: () => void }) {
     return (
         <Form
             action={`${endpoint}/${accountId}/activation`}
@@ -355,16 +355,16 @@ function ActivateAccount({ accountId, onSuccess }: { accountId: number; onSucces
 }
 
 interface SetupLink {
-    id: number;
+    id: string;
     name: string;
     token: string;
 }
 
-function SetupLinks({ ids, recovery = false }: { ids: number[]; recovery?: boolean }) {
+function SetupLinks({ ids, recovery = false }: { ids: string[]; recovery?: boolean }) {
     const [links, setLinks] = useState<SetupLink[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [copied, setCopied] = useState<number>();
+    const [copied, setCopied] = useState<string>();
     async function issue() {
         setBusy(true);
         setError('');

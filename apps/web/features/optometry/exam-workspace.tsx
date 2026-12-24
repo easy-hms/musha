@@ -35,7 +35,7 @@ export function FinalizedExam({ exam, collapsible }: { exam: Exam; collapsible: 
     return <ExamSummary draft={toDraft(exam)} exam={exam} collapsible={collapsible} />;
 }
 
-export function ExamWorkspace({ visitId, exam }: { visitId: number; exam: Exam }) {
+export function ExamWorkspace({ visitId, exam }: { visitId: string; exam: Exam }) {
     const form = useForm<ExamDraft>(toDraft(exam));
     const formRef = useRef<HTMLFormElement>(null);
     const reviewHeading = useRef<HTMLHeadingElement>(null);

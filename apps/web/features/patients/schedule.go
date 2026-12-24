@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -19,12 +20,13 @@ type scheduleQuery struct {
 }
 
 type scheduleEntry struct {
-	ID        int64  `json:"id"`
-	PatientID int64  `json:"patientId"`
-	FirstName string `json:"firstName"`
-	LastName  string `json:"lastName"`
-	StartsAt  string `json:"startsAt"`
-	Status    string `json:"status"`
+	ID        uuid.UUID `json:"id"`
+	PatientID uuid.UUID `json:"patientId"`
+	Patient   int64     `json:"patientNumber" db:"patient_number"`
+	FirstName string    `json:"firstName"`
+	LastName  string    `json:"lastName"`
+	StartsAt  string    `json:"startsAt"`
+	Status    string    `json:"status"`
 }
 
 type bookingCount struct {
@@ -54,7 +56,7 @@ func schedule(request *web.Request) *web.Response {
 	}
 	filters.Page = min(max(filters.Page, 1), max(1, (count+filters.Size-1)/filters.Size))
 	rows, err := bookings.Select("patient_appointments.id", "patient_appointments.patient_id", "patient_appointments.starts_at",
-		"patient_appointments.status", "patients.first_name", "patients.last_name").
+		"patient_appointments.status", "patients.first_name", "patients.last_name").SelectRaw("patients.number AS patient_number").
 		OrderBy("patient_appointments.starts_at").OrderBy("patient_appointments.id").ForPage(filters.Page, filters.Size).Get[scheduleEntry](request)
 	if err != nil {
 		return web.Fail(err)

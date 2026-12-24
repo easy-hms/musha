@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -11,10 +12,12 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/features/clinic"
 )
 
 type directoryAccount struct {
-	ID                    int64      `json:"id"`
+	ID                    uuid.UUID  `json:"id"`
 	Name                  string     `json:"name"`
 	Email                 string     `json:"email"`
 	Role                  string     `json:"role"`
@@ -70,7 +73,7 @@ func storeStaff(request *web.Request) *web.Response {
 	}
 	now := time.Now().UTC()
 	count, err := db.Table("users").InsertOrIgnore(request, db.Values{
-		"name": name, "email": input.Email, "password": encoded, "role": input.Role, "created_at": now, "updated_at": now,
+		"id": uuid.NewV7(), "name": name, "email": input.Email, "password": encoded, "role": input.Role, "created_at": now, "updated_at": now,
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -83,7 +86,7 @@ func storeStaff(request *web.Request) *web.Response {
 }
 
 func updateStaffAccess(request *web.Request) *web.Response {
-	identifier, err := request.PathInt("staff")
+	identifier, err := clinic.PathID(request, "staff")
 	if err != nil {
 		return web.Fail(err)
 	}

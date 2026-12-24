@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -19,9 +20,11 @@ import (
 
 type queueEntry struct {
 	Progress    string     `json:"progress"`
-	ID          int64      `json:"id"`
+	ID          uuid.UUID  `json:"id"`
+	Number      int64      `json:"number"`
 	Stage       string     `json:"stage"`
-	PatientID   *int64     `json:"patientId" db:"patient_id"`
+	PatientID   *uuid.UUID `json:"patientId" db:"patient_id"`
+	PatientNum  *int64     `json:"patientNumber" db:"patient_number"`
 	FirstName   *string    `json:"firstName" db:"first_name"`
 	LastName    *string    `json:"lastName" db:"last_name"`
 	CheckedIn   *string    `json:"checkedIn" db:"-"`
@@ -46,7 +49,7 @@ type queueQuery struct {
 	Desc  bool    `json:"desc"`
 	Stage string  `json:"stage"`
 	Name  *string `json:"patientName"`
-	Visit *string `json:"visitId"`
+	Visit *string `json:"visitNumber"`
 	From  *string `json:"from"`
 	To    *string `json:"to"`
 }
@@ -55,7 +58,7 @@ func (filters *queueQuery) Rules() validation.Rules {
 	return validation.For(filters,
 		rule.Field(&filters.Page, rule.Required, rule.Min(1), rule.Max(100000)),
 		rule.Field(&filters.Size, rule.Required, rule.In(10, 25, 50)),
-		rule.Field(&filters.Sort, rule.Required, rule.In("id", "name", "stage", "checkedIn")),
+		rule.Field(&filters.Sort, rule.Required, rule.In("number", "name", "stage", "checkedIn")),
 		rule.Field(&filters.Stage, rule.Required, rule.In("all", Consulting, ConsultationCompleted,
 			"consultation_done", "dispensing", "payment_due", "lab", "lab_fulfillment", "lab_recovery", "handover", "complete", "cancelled")),
 		rule.Field(&filters.Name, rule.Max(100)), rule.Field(&filters.Visit, rule.Max(19)),
@@ -90,9 +93,9 @@ func queryQueue(request *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if filters.Visit != nil {
-		id, err := strconv.ParseInt(*filters.Visit, 10, 64)
-		if err != nil || id < 1 {
-			return web.Invalid("visitId", "Enter a positive visit ID.")
+		number, err := strconv.ParseInt(*filters.Visit, 10, 64)
+		if err != nil || number < 1 {
+			return web.Invalid("visitNumber", "Enter a positive visit number.")
 		}
 	}
 	for _, field := range []struct {
@@ -126,7 +129,7 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, error) {
 		query = query.WhereRaw("("+progressCase+") = ?", filters.Stage)
 	}
 	if filters.Visit != nil {
-		query = query.WhereEq("visits.id", *filters.Visit)
+		query = query.WhereEq("visits.number", *filters.Visit)
 	}
 	if filters.Name != nil {
 		for _, word := range strings.Fields(*filters.Name) {
@@ -164,9 +167,9 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, error) {
 	case "checkedIn":
 		query = query.OrderByRaw("visits.checked_in_at" + order + " NULLS LAST")
 	}
-	rows, err := query.Select("visits.id", "visits.stage", "visits.patient_id", "patients.first_name", "patients.last_name", "visits.checked_in_at").
+	rows, err := query.Select("visits.id", "visits.number", "visits.stage", "visits.patient_id").SelectRaw("patients.number AS patient_number").Select("patients.first_name", "patients.last_name", "visits.checked_in_at").
 		SelectRaw(progressSQL).
-		OrderByRaw("visits.id"+order).ForPage(filters.Page, filters.Size).Get[queueEntry](ctx)
+		OrderByRaw("visits.number"+order).ForPage(filters.Page, filters.Size).Get[queueEntry](ctx)
 	if rows == nil {
 		rows = []queueEntry{}
 	}

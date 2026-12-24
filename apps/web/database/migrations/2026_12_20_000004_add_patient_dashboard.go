@@ -13,9 +13,9 @@ func addPatientDashboard(ctx context.Context) error {
 		return err
 	}
 	if err := schema.Create(ctx, "patient_demographics_changes", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("patient_id").References("patients")
-		table.ForeignID("actor_id").References("users")
+		table.UUID("id").Primary()
+		table.ForeignUUID("patient_id").References("patients")
+		table.ForeignUUID("actor_id").References("users")
 		table.BigInteger("version")
 		table.String("fields")
 		table.Timestamp("created_at")
@@ -24,12 +24,12 @@ func addPatientDashboard(ctx context.Context) error {
 		return err
 	}
 	if err := schema.Create(ctx, "patient_appointments", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("patient_id").References("patients")
+		table.UUID("id").Primary()
+		table.ForeignUUID("patient_id").References("patients")
 		table.String("starts_at")
 		table.String("status").Default("scheduled")
-		table.ForeignID("scheduled_by").References("users")
-		table.ForeignID("cancelled_by").Nullable().References("users")
+		table.ForeignUUID("scheduled_by").References("users")
+		table.ForeignUUID("cancelled_by").Nullable().References("users")
 		table.Timestamp("cancelled_at").Nullable()
 		table.Timestamp("created_at")
 		table.Index("patient_id", "starts_at", "id")

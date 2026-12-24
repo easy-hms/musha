@@ -44,7 +44,7 @@ export default function Queue({ queue, summary, canConsult }: Props) {
                   desc: sort.desc,
                   stage: filters.stage,
                   patientName: filters.patientName || undefined,
-                  visitId: filters.visitId || undefined,
+                  visitNumber: filters.visitNumber || undefined,
                   from: filters.from || undefined,
                   to: filters.to || undefined,
               },

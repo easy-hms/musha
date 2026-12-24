@@ -38,7 +38,7 @@ export default function ConfirmPatientMerge({
                     <section className="clinic-card clinic-stack" key={record.id}>
                         <h2>{label}</h2>
                         <Link className="patient-text-link" href={`/patients/${record.id}`}>
-                            {record.firstName} {record.lastName} · Patient #{record.id}
+                            {record.firstName} {record.lastName} · Patient #{record.number}
                         </Link>
                         <dl className="clinic-details">
                             <div>
@@ -62,7 +62,7 @@ export default function ConfirmPatientMerge({
             <section className="clinic-card clinic-stack" aria-labelledby="confirm-merge-title">
                 <h2 id="confirm-merge-title">Confirm duplicate merge</h2>
                 <p>
-                    Appointments, visits, insurance and referrals move to patient #{target.id}. That patient’s name,
+                    Appointments, visits, insurance and referrals move to patient #{target.number}. That patient’s name,
                     birth date and contact details are kept. The duplicate’s original identity and change history remain
                     available in the archive. The merge cannot be undone here.
                 </p>
@@ -71,7 +71,7 @@ export default function ConfirmPatientMerge({
                     method="post"
                     className="clinic-stack"
                     aria-labelledby="confirm-merge-title"
-                    onBefore={() => window.confirm(`Merge patient #${patient.id} into patient #${target.id}?`)}
+                    onBefore={() => window.confirm(`Merge patient #${patient.number} into patient #${target.number}?`)}
                 >
                     {({ errors, processing }) => (
                         <>

@@ -3,6 +3,7 @@ package patients
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -11,10 +12,11 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
-type checkInPatient func(context.Context, int64, int64) (int64, error)
+type checkInPatient func(context.Context, uuid.UUID, uuid.UUID) (uuid.UUID, error)
 
 type registration struct {
 	Demographics
@@ -48,24 +50,24 @@ func store(checkIn checkInPatient) web.Handler {
 		if err != nil {
 			return web.Fail(err)
 		}
-		var patientID, visitID int64
+		var patientID, visitID uuid.UUID
 		shouldCheckIn := form.Intent != nil && *form.Intent == "check_in"
 		if err := db.Transaction(request, func(ctx context.Context) error {
 			now := time.Now().UTC()
-			createdID, err := db.Table("patients").InsertGetID(ctx, db.Values{
-				"first_name": form.FirstName, "last_name": form.LastName, "birth_date": form.BirthDate,
+			patientID = uuid.NewV7()
+			err := db.Table("patients").Insert(ctx, db.Values{
+				"id": patientID, "number": clinic.NextNumber("patients"), "first_name": form.FirstName, "last_name": form.LastName, "birth_date": form.BirthDate,
 				"phone": form.Phone, "email": form.Email, "created_at": now, "updated_at": now,
 			})
 			if err != nil {
 				return err
 			}
-			patientID = createdID
 			if form.CoverageInput.hasData() {
 				if err := form.CoverageInput.insert(ctx, patientID, user.ID); err != nil {
 					return err
 				}
 			}
-			var referralVisitID *int64
+			var referralVisitID *uuid.UUID
 			if shouldCheckIn {
 				visitID, err = checkIn(ctx, patientID, user.ID)
 				if err != nil {
@@ -111,7 +113,7 @@ func findMatches(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	possible := activePatients().Select("id", "first_name", "last_name", "birth_date").
+	possible := activePatients().Select("id", "number", "first_name", "last_name", "birth_date").
 		WhereRaw("first_name = ? COLLATE NOCASE AND last_name = ? COLLATE NOCASE", query.FirstName, query.LastName)
 	if query.BirthDate != nil {
 		possible = possible.OrderByRaw("CASE WHEN birth_date = ? THEN 0 ELSE 1 END", *query.BirthDate)

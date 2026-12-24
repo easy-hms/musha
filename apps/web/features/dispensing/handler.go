@@ -7,8 +7,8 @@ import (
 	"errors"
 	"maps"
 	"net/url"
-	"strconv"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/features/billing"
+	"app/features/clinic"
 	"app/features/inventory"
 	"app/features/optometry"
 	"app/features/patients"
@@ -49,11 +50,12 @@ func confirmDispensing(ctx context.Context, user *users.User) error {
 }
 
 type order struct {
-	ID             int64      `json:"id"`
-	InvoiceID      int64      `json:"-" db:"invoice_id"`
-	PrescriptionID int64      `json:"prescriptionId" db:"prescription_id"`
-	FrameID        int64      `json:"frameId" db:"frame_id"`
-	LensID         int64      `json:"lensId" db:"lens_id"`
+	ID             uuid.UUID  `json:"id"`
+	Number         int64      `json:"number"`
+	InvoiceID      uuid.UUID  `json:"-" db:"invoice_id"`
+	PrescriptionID uuid.UUID  `json:"prescriptionId" db:"prescription_id"`
+	FrameID        uuid.UUID  `json:"frameId" db:"frame_id"`
+	LensID         uuid.UUID  `json:"lensId" db:"lens_id"`
 	Currency       string     `json:"currency"`
 	FrameLabel     string     `json:"frameLabel" db:"frame_label"`
 	LensLabel      string     `json:"lensLabel" db:"lens_label"`
@@ -63,28 +65,28 @@ type order struct {
 	Version        int64      `json:"version"`
 	ConfirmedAt    *time.Time `json:"confirmedAt" db:"confirmed_at"`
 	CancelledAt    *time.Time `json:"cancelledAt" db:"cancelled_at"`
-	ReplacesID     *int64     `json:"replacesId"`
+	ReplacesID     *uuid.UUID `json:"replacesId"`
 	Fitting        string     `json:"-"`
 }
 
 type draftInput struct {
 	Version    int64          `json:"version"`
-	FrameID    int64          `json:"frameId"`
-	LensID     int64          `json:"lensId"`
+	FrameID    uuid.UUID      `json:"frameId"`
+	LensID     uuid.UUID      `json:"lensId"`
 	Fitting    fittingDetails `json:"fitting"`
-	OrderID    int64          `json:"orderId"`
-	InvoiceID  int64          `json:"invoiceId"`
-	ReplacesID int64          `json:"replacesId"`
+	OrderID    uuid.UUID      `json:"orderId"`
+	InvoiceID  uuid.UUID      `json:"invoiceId"`
+	ReplacesID uuid.UUID      `json:"replacesId"`
 }
 
 func (input *draftInput) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Version, rule.Required, rule.Min(0)),
-		rule.Field(&input.FrameID, rule.Required, rule.Min(1)), rule.Field(&input.LensID, rule.Required, rule.Min(1)))
+		rule.Field(&input.FrameID, rule.Required), rule.Field(&input.LensID, rule.Required))
 }
 
 type confirmation struct {
-	Version int64 `json:"version"`
-	OrderID int64 `json:"orderId"`
+	Version int64     `json:"version"`
+	OrderID uuid.UUID `json:"orderId"`
 }
 
 func (input *confirmation) Rules() validation.Rules {
@@ -119,16 +121,16 @@ func showWorkspace(request *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	props := inertia.Props{
-		"visitId": visit.ID, "patientId": patient.ID, "patientName": patient.FirstName + " " + patient.LastName,
+		"visitId": visit.ID, "visitNumber": visit.Number, "patientId": patient.ID, "patientNumber": patient.Number, "patientName": patient.FirstName + " " + patient.LastName,
 		"canConsult":            canConsult,
 		"prescriptionAvailable": false,
 		"openInvoice":           request.URL.Query().Get("section") == "invoice",
 		"account":               nil, "prescription": nil, "order": nil, "frames": []frame{}, "lenses": []lensPackage{}, "fitting": nil,
 	}
-	var historyID int64
+	var historyID uuid.UUID
 	if value := request.URL.Query().Get("invoice"); value != "" {
-		historyID, err = strconv.ParseInt(value, 10, 64)
-		if err != nil || historyID < 1 {
+		historyID, err = uuid.Parse(value)
+		if err != nil || historyID == uuid.Nil() {
 			return web.Abort(404)
 		}
 	}
@@ -194,7 +196,7 @@ func showWorkspace(request *web.Request) *web.Response {
 		props["frames"], props["lenses"] = frames, lenses
 		return err
 	})
-	if errors.Is(err, sql.ErrNoRows) && historyID != 0 {
+	if errors.Is(err, sql.ErrNoRows) && historyID != uuid.Nil() {
 		return web.Abort(404)
 	}
 	if err != nil {
@@ -203,13 +205,13 @@ func showWorkspace(request *web.Request) *web.Response {
 	return inertia.Render("features/dispensing/page", props)
 }
 
-func ordersForVisit(visitID int64) *db.Query {
+func ordersForVisit(visitID uuid.UUID) *db.Query {
 	return db.Table("dispensing_orders").WhereEq("visit_id", visitID).OrderByDesc("id")
 }
 
-func orderForWrite(visitID, expectedID int64) *db.Query {
+func orderForWrite(visitID, expectedID uuid.UUID) *db.Query {
 	query := db.Table("dispensing_orders").WhereEq("visit_id", visitID).WhereNull("cancelled_at")
-	if expectedID == 0 {
+	if expectedID == uuid.Nil() {
 		return query.WhereNull("replaces_id")
 	}
 	return query.WhereEq("id", expectedID)
@@ -258,7 +260,7 @@ func store(request *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		if current.ID != account.ID || current.VoidedAt != nil || (input.InvoiceID != 0 && current.ID != input.InvoiceID) {
+		if current.ID != account.ID || current.VoidedAt != nil || (input.InvoiceID != uuid.Nil() && current.ID != input.InvoiceID) {
 			return errChanged
 		}
 		currentOptics, err := prescriptions.IssuedOpticsForVisit(ctx, visit.ID)
@@ -298,15 +300,16 @@ func store(request *web.Request) *web.Response {
 		switch {
 		case err == nil && latest.CancelledAt != nil && latest.ID == input.ReplacesID && input.InvoiceID == current.ID:
 			values["replaces_id"] = latest.ID
-		case errors.Is(err, sql.ErrNoRows) && input.ReplacesID == 0:
+		case errors.Is(err, sql.ErrNoRows) && input.ReplacesID == uuid.Nil():
 		case err != nil && !errors.Is(err, sql.ErrNoRows):
 			return err
 		default:
 			return errChanged
 		}
-		if input.InvoiceID == 0 && current.ReplacesID != nil {
+		if input.InvoiceID == uuid.Nil() && current.ReplacesID != nil {
 			return errChanged
 		}
+		values["id"], values["number"] = uuid.NewV7(), clinic.NextNumber("dispensing_orders")
 		values["visit_id"], values["invoice_id"], values["currency"] = visit.ID, current.ID, current.Currency
 		count, err = db.Table("dispensing_orders").InsertOrIgnore(ctx, values)
 		return err
@@ -397,7 +400,7 @@ func visitFromRoute(request *web.Request) (visits.Visit, *web.Response) {
 	return visit, nil
 }
 
-func prerequisites(ctx context.Context, visitID int64) (*prescriptions.IssuedOptics, *billing.VisitAccount, error) {
+func prerequisites(ctx context.Context, visitID uuid.UUID) (*prescriptions.IssuedOptics, *billing.VisitAccount, error) {
 	var issued *prescriptions.IssuedOptics
 	record, err := prescriptions.IssuedOpticsForVisit(ctx, visitID)
 	if err == nil {

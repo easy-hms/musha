@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -19,8 +20,8 @@ import (
 )
 
 type handoverInput struct {
-	Method  string `json:"method"`
-	OrderID int64  `json:"orderId"`
+	Method  string    `json:"method"`
+	OrderID uuid.UUID `json:"orderId"`
 }
 
 func (input *handoverInput) Rules() validation.Rules {
@@ -56,7 +57,7 @@ func storeHandover(request *web.Request) *web.Response {
 			(saved.FulfillmentStatus == "in_transit") != (input.Method == "delivered") {
 			return errHandover
 		}
-		item, err := eligible(visit.ID).WhereEq("dispensing_orders.id", saved.DispensingID).Select("dispensing_orders.frame_id").First[struct{ FrameID int64 }](ctx)
+		item, err := eligible(visit.ID).WhereEq("dispensing_orders.id", saved.DispensingID).Select("dispensing_orders.frame_id").First[struct{ FrameID uuid.UUID }](ctx)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errHandover
 		}

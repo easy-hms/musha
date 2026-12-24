@@ -5,12 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
@@ -19,7 +21,7 @@ func appointmentRescheduleForm(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	appointmentID, err := request.PathInt("appointment")
+	appointmentID, err := clinic.PathID(request, "appointment")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -35,7 +37,7 @@ func appointmentReschedule(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	appointmentID, err := request.PathInt("appointment")
+	appointmentID, err := clinic.PathID(request, "appointment")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -58,7 +60,7 @@ func appointmentReschedule(request *web.Request) *web.Response {
 			return sql.ErrNoRows
 		}
 		return db.Table("patient_appointments").Insert(ctx, db.Values{
-			"patient_id": patient.ID, "starts_at": form.StartsAt, "scheduled_by": actor,
+			"id": uuid.NewV7(), "patient_id": patient.ID, "starts_at": form.StartsAt, "scheduled_by": actor,
 			"created_at": now, "replaces_id": appointmentID,
 		})
 	})
@@ -74,7 +76,7 @@ func appointmentNoShow(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	appointmentID, err := request.PathInt("appointment")
+	appointmentID, err := clinic.PathID(request, "appointment")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -91,11 +93,11 @@ func appointmentNoShow(request *web.Request) *web.Response {
 	return web.RedirectRoute("patients.appointments.index", patient.ID)
 }
 
-func scheduledAppointment(patientID, appointmentID int64) *db.Query {
+func scheduledAppointment(patientID, appointmentID uuid.UUID) *db.Query {
 	return db.Table("patient_appointments").WhereEq("patient_id", patientID).WhereEq("id", appointmentID).WhereEq("status", "scheduled")
 }
 
-func appointmentOutcome(status string, actor int64, now time.Time) db.Values {
+func appointmentOutcome(status string, actor uuid.UUID, now time.Time) db.Values {
 	return db.Values{"status": status, "resolved_by": actor, "resolved_at": now}
 }
 

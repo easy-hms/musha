@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 )
@@ -18,9 +19,12 @@ type optics struct {
 }
 
 type order struct {
-	ID                  int64      `json:"id"`
-	DispensingID        int64      `json:"dispensingId" db:"dispensing_order_id"`
-	PrescriptionID      int64      `json:"prescriptionId" db:"prescription_id"`
+	ID                  uuid.UUID  `json:"id"`
+	Number              int64      `json:"number"`
+	DispensingID        uuid.UUID  `json:"dispensingId" db:"dispensing_order_id"`
+	DispensingNumber    int64      `json:"dispensingNumber" db:"dispensing_number"`
+	PrescriptionID      uuid.UUID  `json:"prescriptionId" db:"prescription_id"`
+	PrescriptionNumber  int64      `json:"prescriptionNumber" db:"prescription_number"`
 	Frame               string     `json:"frame" db:"frame_label"`
 	Lens                string     `json:"lens" db:"lens_label"`
 	Currency            string     `json:"currency"`
@@ -36,28 +40,29 @@ type order struct {
 }
 
 type candidate struct {
-	ID             int64      `json:"id"`
+	ID             uuid.UUID  `json:"id"`
 	Frame          string     `json:"frame" db:"frame_label"`
 	Lens           string     `json:"lens" db:"lens_label"`
 	ConfirmedAt    *time.Time `json:"confirmedAt" db:"confirmed_at"`
 	Balance        int64      `json:"balanceMinor"`
 	Currency       string     `json:"currency"`
-	PrescriptionID int64      `json:"prescriptionId" db:"prescription_id"`
+	PrescriptionID uuid.UUID  `json:"prescriptionId" db:"prescription_id"`
+	Prescription   int64      `json:"prescriptionNumber" db:"prescription_number"`
 	Fitting        string     `json:"-"`
 }
 
 var errNotReady = errors.New("Confirm the dispensing order and pay the full visit invoice before submitting to the lab queue.")
 var errCancelled = errors.New("A cancelled lab order cannot be resubmitted.")
 
-func submit(ctx context.Context, visitID, actorID, expectedID int64) (bool, error) {
+func submit(ctx context.Context, visitID, actorID, expectedID uuid.UUID) (bool, error) {
 	var created bool
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		source := bindDispensing(eligible(visitID), expectedID).
 			WhereNotExists(db.Table("lab_orders").WhereColumn("lab_orders.dispensing_order_id", "=", "dispensing_orders.id")).
 			Select("dispensing_orders.id", "dispensing_orders.prescription_id", "dispensing_orders.frame_label", "dispensing_orders.lens_label", "dispensing_orders.currency", "dispensing_orders.frame_minor", "dispensing_orders.lens_minor", "dispensing_orders.fitting").
-			SelectRaw("?, ?", actorID, time.Now().UTC())
+			SelectRaw("?, (SELECT COALESCE(MAX(number), 0) + 1 FROM lab_orders), ?, ?", uuid.NewV7(), actorID, time.Now().UTC())
 		count, err := db.Table("lab_orders").InsertUsing(ctx, []string{
-			"dispensing_order_id", "prescription_id", "frame_label", "lens_label", "currency", "frame_minor", "lens_minor", "fitting", "submitted_by", "submitted_at",
+			"dispensing_order_id", "prescription_id", "frame_label", "lens_label", "currency", "frame_minor", "lens_minor", "fitting", "id", "number", "submitted_by", "submitted_at",
 		}, source)
 		if err != nil {
 			return err
@@ -73,15 +78,21 @@ func submit(ctx context.Context, visitID, actorID, expectedID int64) (bool, erro
 		if err != nil || count == 0 {
 			return err
 		}
-		eyes := db.Table("prescription_eyes").WhereEq("prescription_id", saved.PrescriptionID).
-			SelectRaw("? AS lab_order_id", saved.ID).SelectRaw("eye, sphere_hundredths, cylinder_hundredths, axis, add_hundredths")
-		copied, err := db.Table("lab_order_eyes").InsertUsing(ctx,
-			[]string{"lab_order_id", "eye", "sphere_hundredths", "cylinder_hundredths", "axis", "add_hundredths"}, eyes)
+		eyes := db.Table("prescription_eyes").WhereEq("prescription_id", saved.PrescriptionID)
+		names, err := eyes.Pluck[string](ctx, "eye")
 		if err != nil {
 			return err
 		}
-		if copied == 0 {
+		if len(names) == 0 {
 			return errNotReady
+		}
+		for _, eye := range names {
+			source := eyes.WhereEq("eye", eye).SelectRaw("?, ?", uuid.NewV7(), saved.ID).
+				Select("eye", "sphere_hundredths", "cylinder_hundredths", "axis", "add_hundredths")
+			if _, err := db.Table("lab_order_eyes").InsertUsing(ctx,
+				[]string{"id", "lab_order_id", "eye", "sphere_hundredths", "cylinder_hundredths", "axis", "add_hundredths"}, source); err != nil {
+				return err
+			}
 		}
 		created = true
 		return nil
@@ -89,14 +100,14 @@ func submit(ctx context.Context, visitID, actorID, expectedID int64) (bool, erro
 	return created, err
 }
 
-func candidateForVisit(visitID int64) *db.Query {
+func candidateForVisit(visitID uuid.UUID) *db.Query {
 	return db.Table("dispensing_orders").Join("visit_invoices", "visit_invoices.id", "=", "dispensing_orders.invoice_id").
 		WhereEq("dispensing_orders.visit_id", visitID).WhereColumn("visit_invoices.visit_id", "=", "dispensing_orders.visit_id").
 		WhereNull("dispensing_orders.cancelled_at").WhereNull("visit_invoices.voided_at").
 		WhereColumn("visit_invoices.currency", "=", "dispensing_orders.currency")
 }
 
-func eligible(visitID int64) *db.Query {
+func eligible(visitID uuid.UUID) *db.Query {
 	return candidateForVisit(visitID).
 		Join("prescriptions", "prescriptions.id", "=", "dispensing_orders.prescription_id").
 		Join("optometry_exams", "optometry_exams.id", "=", "prescriptions.exam_id").
@@ -108,17 +119,17 @@ func eligible(visitID int64) *db.Query {
 			WhereColumn("dispensing_order_id", "=", "dispensing_orders.id").WhereEq("kind", "dispensing"))
 }
 
-func ordersForVisit(visitID int64) *db.Query {
+func ordersForVisit(visitID uuid.UUID) *db.Query {
 	return db.Table("lab_orders").Join("dispensing_orders", "dispensing_orders.id", "=", "lab_orders.dispensing_order_id").
 		WhereEq("dispensing_orders.visit_id", visitID)
 }
 
-func workspaceOrder(visitID int64) *db.Query {
+func workspaceOrder(visitID uuid.UUID) *db.Query {
 	return ordersForVisit(visitID).WhereRaw("dispensing_orders.id = (SELECT id FROM dispensing_orders WHERE visit_id = ? ORDER BY id DESC LIMIT 1)", visitID)
 }
 
-func bindDispensing(query *db.Query, expectedID int64) *db.Query {
-	if expectedID == 0 {
+func bindDispensing(query *db.Query, expectedID uuid.UUID) *db.Query {
+	if expectedID == uuid.Nil() {
 		return query.WhereNull("dispensing_orders.replaces_id")
 	}
 	return query.WhereEq("dispensing_orders.id", expectedID)

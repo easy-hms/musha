@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Easy HMS Musha describes clinic behavior as rules in the [product delivery](https://github.com/2wce/easy-hms-musha/blob/main/docs/project/product-delivery.md) matrix. Check it, and [What Easy HMS Musha does](https://github.com/2wce/easy-hms-musha/blob/main/docs/getting-started/features.md), before you ask.
+        Easy HMS Musha describes clinic behavior as rules in the [product delivery](https://github.com/easy-hms/musha/blob/main/docs/project/product-delivery.md) matrix. Check it, and [What Easy HMS Musha does](https://github.com/easy-hms/musha/blob/main/docs/getting-started/features.md), before you ask.
   - type: textarea
     id: problem
     attributes:

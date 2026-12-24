@@ -6,7 +6,7 @@ Easy HMS Musha stores patient records, so we treat security reports as a priorit
 
 Please do not open a public issue, pull request, or discussion about a vulnerability.
 
-Report it privately through [GitHub's private vulnerability reporting](https://github.com/2wce/easy-hms-musha/security/advisories/new). Include:
+Report it privately through [GitHub's private vulnerability reporting](https://github.com/easy-hms/musha/security/advisories/new). Include:
 
 - the affected version, platform, and component, such as the web app, the desktop console, or the installers
 - the steps to reproduce it, using synthetic data only

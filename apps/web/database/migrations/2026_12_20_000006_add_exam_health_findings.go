@@ -15,8 +15,8 @@ func addExamHealthFindings(ctx context.Context) error {
 		return err
 	}
 	return schema.Create(ctx, "optometry_ocular_findings", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("exam_id").References("optometry_exams")
+		table.UUID("id").Primary()
+		table.ForeignUUID("exam_id").References("optometry_exams")
 		table.String("eye")
 		table.Boolean("not_examined").Default(false)
 		table.Text("anterior").Nullable()

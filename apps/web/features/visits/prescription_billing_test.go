@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -20,8 +21,8 @@ func TestPrescriptionPrefillsOnlyFinalizedSubjectiveValuesAndLocksOnIssue(t *tes
 	patientID := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Demo", "last_name": "Patient", "birth_date": "1970-01-01"})
 	visitID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.Consulting, "patient_id": patientID})
 	examID := insertExamFixture(t, ctx, "optometry_exams", db.Values{"visit_id": visitID})
-	path := fmt.Sprintf("/visits/%d/prescription", visitID)
-	workspace := fmt.Sprintf("/visits/%d/dispensing-billing", visitID)
+	path := fmt.Sprintf("/visits/%s/prescription", visitID)
+	workspace := fmt.Sprintf("/visits/%s/dispensing-billing", visitID)
 	staff := client.ActingAs(&clinician)
 	staff.Get(path).AssertStatus(409)
 	staff.Get(workspace).AssertOK().AssertProp("prescriptionAvailable", false)
@@ -39,11 +40,11 @@ func TestPrescriptionPrefillsOnlyFinalizedSubjectiveValuesAndLocksOnIssue(t *tes
 	client.AssertDatabaseEmpty("prescriptions")
 	input := map[string]any{"version": 0, "intent": "draft", "right": map[string]string{"sphere": "-0.25"}}
 	staff.PostJSON(path, input).AssertRedirect(path)
-	prescriptionID, err := db.Table("prescriptions").Value[int64](ctx, "id")
+	prescriptionID, err := db.Table("prescriptions").Value[uuid.UUID](ctx, "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	printPath := fmt.Sprintf("%s/%d/print", path, prescriptionID)
+	printPath := fmt.Sprintf("%s/%s/print", path, prescriptionID)
 	client.Get(printPath).AssertRedirect("/login")
 	client.ActingAs(&reception).Get(printPath).AssertForbidden()
 	staff.Get(printPath).AssertStatus(404)
@@ -71,8 +72,8 @@ func TestConsultationBillingRecordsCashOnceAndRejectsOverpayment(t *testing.T) {
 	reception := client.Create(users.Factory)
 	patientID := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Demo", "last_name": "Patient", "birth_date": "1970-01-01"})
 	visitID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.Consulting, "patient_id": patientID})
-	path := fmt.Sprintf("/visits/%d/invoice", visitID)
-	workspace := fmt.Sprintf("/visits/%d/dispensing-billing?section=invoice", visitID)
+	path := fmt.Sprintf("/visits/%s/invoice", visitID)
+	workspace := fmt.Sprintf("/visits/%s/dispensing-billing?section=invoice", visitID)
 	client.Get(path).AssertRedirect("/login")
 	staff := client.ActingAs(&reception)
 	staff.Get(workspace).AssertOK().AssertProp("invoice", nil).AssertProp("canConsult", false).AssertPropMissing("exam")
@@ -94,5 +95,5 @@ func TestConsultationBillingRecordsCashOnceAndRejectsOverpayment(t *testing.T) {
 	second["amount"] = "70.15"
 	staff.PostJSON(path+"/payments", second).AssertRedirect(path)
 	staff.Get(workspace).AssertOK().AssertProp("invoice.paidMinor", 8025).AssertPropCount("payments", 2)
-	staff.Get(fmt.Sprintf("/visits/%d", visitID)).AssertForbidden()
+	staff.Get(fmt.Sprintf("/visits/%s", visitID)).AssertForbidden()
 }

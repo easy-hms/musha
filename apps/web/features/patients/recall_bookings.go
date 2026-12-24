@@ -3,21 +3,23 @@ package patients
 import (
 	"context"
 	"errors"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
 type recallBooking struct {
-	ExamID int64  `json:"examId" db:"id"`
-	Date   string `json:"date" db:"recall_date"`
+	ExamID uuid.UUID `json:"examId" db:"id"`
+	Date   string    `json:"date" db:"recall_date"`
 }
 
-func unbookedRecalls(patientID int64) *db.Query {
+func unbookedRecalls(patientID uuid.UUID) *db.Query {
 	return db.Table("optometry_exams as exam").Join("visits", "visits.id", "=", "exam.visit_id").
 		WhereEq("visits.patient_id", patientID).WhereNotNull("exam.finalized_at").WhereNotNull("exam.recall_date").
 		WhereNotExists(db.Table("patient_appointments").WhereRaw("recall_exam_id = exam.id")).
@@ -32,7 +34,7 @@ func recallBookingForm(request *web.Request) *web.Response {
 	if patient.ArchivedAt != nil {
 		return web.Abort(409)
 	}
-	examID, err := request.PathInt("exam")
+	examID, err := clinic.PathID(request, "exam")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -48,7 +50,7 @@ func recallBook(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	examID, err := request.PathInt("exam")
+	examID, err := clinic.PathID(request, "exam")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -69,7 +71,7 @@ func recallBook(request *web.Request) *web.Response {
 			return err
 		}
 		return db.Table("patient_appointments").Insert(ctx, db.Values{
-			"patient_id": patient.ID, "recall_exam_id": examID, "starts_at": form.StartsAt,
+			"id": uuid.NewV7(), "patient_id": patient.ID, "recall_exam_id": examID, "starts_at": form.StartsAt,
 			"scheduled_by": actor, "created_at": ClinicNow(ctx).UTC(),
 		})
 	})

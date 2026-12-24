@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -22,15 +23,17 @@ func Register(router *routing.Router) {
 }
 
 type invoiceDue struct {
-	ID       int64  `json:"id"`
-	VisitID  int64  `json:"visitId"`
-	Currency string `json:"currency"`
-	Balance  int64  `json:"balanceMinor"`
+	ID       uuid.UUID `json:"id"`
+	Number   int64     `json:"number"`
+	VisitID  uuid.UUID `json:"visitId"`
+	Currency string    `json:"currency"`
+	Balance  int64     `json:"balanceMinor"`
 }
 
 type labException struct {
-	VisitID int64  `json:"visitId"`
-	Status  string `json:"status"`
+	VisitID     uuid.UUID `json:"visitId"`
+	VisitNumber int64     `json:"visitNumber" db:"visit_number"`
+	Status      string    `json:"status"`
 }
 
 type appointmentDay struct {
@@ -69,7 +72,7 @@ func index(request *web.Request) *web.Response {
 		}
 		pages := max(1, (unpaid+4)/5)
 		invoicePage = min(max(invoicePage, 1), pages)
-		invoiceRows, err := invoices.Select("id", "visit_id", "currency").SelectRaw("total_minor - paid_minor AS balance").
+		invoiceRows, err := invoices.Select("id", "number", "visit_id", "currency").SelectRaw("total_minor - paid_minor AS balance").
 			OrderBy("id").ForPage(invoicePage, 5).Get[invoiceDue](ctx)
 		if err != nil {
 			return err
@@ -83,6 +86,7 @@ func index(request *web.Request) *web.Response {
 			return err
 		}
 		labRows, err := exceptions.Select("dispensing_orders.visit_id").SelectRaw("lab_orders.fulfillment_status AS status").
+			SelectRaw("(SELECT number FROM visits WHERE visits.id = dispensing_orders.visit_id) AS visit_number").
 			OrderBy("lab_orders.id").Limit(5).Get[labException](ctx)
 		if err != nil {
 			return err

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -17,7 +18,7 @@ var (
 	errExamRequired = errors.New("finalize the exam before completing the consultation")
 )
 
-func completeConsultation(ctx context.Context, visitID, actorID, expectedVersion int64) error {
+func completeConsultation(ctx context.Context, visitID, actorID uuid.UUID, expectedVersion int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		replayed, err := db.Table("visit_transitions").WhereEq("visit_id", visitID).
 			WhereEq("from_version", expectedVersion).WhereEq("action", completeAction).WhereEq("actor_id", actorID).Exists(ctx)
@@ -51,7 +52,7 @@ func completeConsultation(ctx context.Context, visitID, actorID, expectedVersion
 			return errVisitChanged
 		}
 		return db.Table("visit_transitions").Insert(ctx, db.Values{
-			"visit_id": visitID, "actor_id": actorID, "action": completeAction,
+			"id": uuid.NewV7(), "visit_id": visitID, "actor_id": actorID, "action": completeAction,
 			"from_stage": Consulting, "to_stage": ConsultationCompleted,
 			"from_version": expectedVersion, "created_at": time.Now().UTC(),
 		})

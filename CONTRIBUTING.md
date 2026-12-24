@@ -20,7 +20,25 @@ These steps are for the maintainers.
 3. Add or update tests, and update the product delivery matrix when clinic behavior changes. See [testing](docs/contributing/testing.md).
 4. Run `npm run verify`. For changes a user can see, also run `npm run test:e2e`.
 5. If clinics will notice the change, run `npm run changeset` and commit the file it generates. See [releases](docs/contributing/releases.md#publish-a-release).
-6. Open a pull request that explains what changed and why.
+6. Open a pull request that explains what changed and why. Title it as described in [commit and pull request titles](#commit-and-pull-request-titles).
+
+## Commit and pull request titles
+
+Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```text
+<type>(<optional scope>)<optional !>: <description>
+```
+
+- **Type:** one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `style`, `build`, `ci`, `chore`, or `revert`. Use `feat` for new behavior and `fix` for a bug fix.
+- **Scope:** optional. Name the feature or area, such as `patients`, `billing`, `lab`, `desktop`, or `release`.
+- **Breaking changes:** add `!` before the colon, and explain the change in a `BREAKING CHANGE:` footer. A change that needs `migrate:fresh` counts.
+- **Description:** imperative and lowercase, with no full stop. Keep the whole title under 72 characters.
+
+For example: `feat(patients): accept the patient number in the merge form`, or `fix(dispensing): set the id when saving a lens price band`.
+
+> [!NOTE]
+> Pull requests are squash-merged, so the pull request title becomes the commit on `main`. The **Pull request title** check rejects a title that does not follow the format.
 
 ## Ground rules
 

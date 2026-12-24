@@ -7,9 +7,11 @@ import { stages } from './filters';
 
 export interface VisitRow {
     progress: string;
-    id: number;
+    id: string;
+    number: number;
     stage: string;
-    patientId: number | null;
+    patientId: string | null;
+    patientNumber: number | null;
     firstName: string | null;
     lastName: string | null;
     checkedIn: string | null;
@@ -29,7 +31,7 @@ function VisitActions({ visit, canConsult }: { visit: VisitRow; canConsult: bool
     const canBill = visit.patientId != null && ['consulting', 'consultation_completed'].includes(visit.stage);
     if (!canConsult && !canBill) return null;
     return (
-        <RowActions label={`Actions for visit ${visit.id} for ${patientName(visit)}`}>
+        <RowActions label={`Actions for visit #${visit.number} for ${patientName(visit)}`}>
             {canConsult && <DropdownMenuLink href={`/visits/${visit.id}`}>Open visit</DropdownMenuLink>}
             {canBill && (
                 <DropdownMenuLink href={`/visits/${visit.id}/dispensing-billing`}>
@@ -59,17 +61,17 @@ export function visitColumns(canConsult: boolean): ColumnDef<VisitRow>[] {
                             name
                         )}
                         <div className="visit-identity-meta clinic-muted">
-                            #{visit.id} · <CheckInTime value={visit.checkedIn} />
+                            #{visit.number} · <CheckInTime value={visit.checkedIn} />
                         </div>
                     </div>
                 );
             },
         },
         {
-            accessorKey: 'id',
-            header: 'Visit ID',
+            accessorKey: 'number',
+            header: 'Visit number',
             meta: { className: 'visit-col-optional' },
-            cell: ({ row }) => <span className="clinic-muted">#{row.original.id}</span>,
+            cell: ({ row }) => <span className="clinic-muted">#{row.original.number}</span>,
         },
         {
             accessorKey: 'stage',

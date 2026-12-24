@@ -8,8 +8,9 @@ import { MonthCalendar } from '../../../ui/month-calendar';
 import './schedule.css';
 
 interface Booking {
-    id: number;
-    patientId: number;
+    id: string;
+    patientId: string;
+    patientNumber: number;
     firstName: string;
     lastName: string;
     startsAt: string;
@@ -65,14 +66,14 @@ export default function ClinicSchedule({
                 id: 'patient',
                 header: 'Patient',
                 cell: ({ row }) => {
-                    const { patientId, firstName, lastName } = row.original;
+                    const { patientId, patientNumber, firstName, lastName } = row.original;
                     return (
                         <Link
                             href={`/patients/${patientId}/appointments?from=${day}&to=${day}`}
                             className="clinic-schedule-patient"
                         >
                             {firstName} {lastName}
-                            <span className="clinic-muted"> · #{patientId}</span>
+                            <span className="clinic-muted"> · #{patientNumber}</span>
                         </Link>
                     );
                 },

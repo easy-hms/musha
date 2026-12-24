@@ -18,8 +18,8 @@ func addLensPricing(ctx context.Context) error {
 		return err
 	}
 	return schema.Create(ctx, "lens_price_bands", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("lens_id").References("dispensing_lens_packages")
+		table.UUID("id").Primary()
+		table.ForeignUUID("lens_id").References("dispensing_lens_packages")
 		table.Integer("max_sphere")
 		table.Integer("max_cylinder")
 		table.BigInteger("price_minor")
