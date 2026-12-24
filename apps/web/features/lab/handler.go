@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"strconv"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -48,11 +48,11 @@ func show(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	props := inertia.Props{"visitId": visit.ID, "order": nil, "eyes": []optics{}, "candidate": nil, "canSubmit": false, "canHandover": false, "canConsult": canConsult, "fitting": nil}
-	var requestedID int64
+	props := inertia.Props{"visitId": visit.ID, "visitNumber": visit.Number, "order": nil, "eyes": []optics{}, "candidate": nil, "canSubmit": false, "canHandover": false, "canConsult": canConsult, "fitting": nil}
+	var requestedID uuid.UUID
 	if value := request.URL.Query().Get("order"); value != "" {
-		requestedID, err = strconv.ParseInt(value, 10, 64)
-		if err != nil || requestedID < 1 {
+		requestedID, err = uuid.Parse(value)
+		if err != nil || requestedID == uuid.Nil() {
 			return web.Abort(404)
 		}
 	}
@@ -63,11 +63,13 @@ func show(request *web.Request) *web.Response {
 		}
 		props["progress"] = progress
 		lookup := workspaceOrder(visit.ID)
-		if requestedID != 0 {
+		if requestedID != uuid.Nil() {
 			lookup = ordersForVisit(visit.ID).WhereEq("lab_orders.id", requestedID)
 		}
 		saved, err := lookup.Join("users", "users.id", "=", "lab_orders.submitted_by").
-			Select("lab_orders.*").SelectRaw("users.name AS submitter").First[order](ctx)
+			Select("lab_orders.*").SelectRaw("users.name AS submitter").
+			SelectRaw("(SELECT number FROM dispensing_orders WHERE dispensing_orders.id = lab_orders.dispensing_order_id) AS dispensing_number").
+			SelectRaw("(SELECT number FROM prescriptions WHERE prescriptions.id = lab_orders.prescription_id) AS prescription_number").First[order](ctx)
 		if err == nil {
 			current, err := workspaceOrder(visit.ID).WhereEq("lab_orders.id", saved.ID).Exists(ctx)
 			if err != nil {
@@ -97,11 +99,12 @@ func show(request *web.Request) *web.Response {
 			props["eyes"] = eyes
 			return err
 		}
-		if requestedID != 0 || !errors.Is(err, sql.ErrNoRows) {
+		if requestedID != uuid.Nil() || !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		draft, err := candidateForVisit(visit.ID).Select("dispensing_orders.id", "dispensing_orders.frame_label", "dispensing_orders.lens_label", "dispensing_orders.confirmed_at", "dispensing_orders.currency", "dispensing_orders.prescription_id", "dispensing_orders.fitting").
-			SelectRaw("visit_invoices.total_minor - visit_invoices.paid_minor AS balance").First[candidate](ctx)
+			SelectRaw("visit_invoices.total_minor - visit_invoices.paid_minor AS balance").
+			SelectRaw("(SELECT number FROM prescriptions WHERE prescriptions.id = dispensing_orders.prescription_id) AS prescription_number").First[candidate](ctx)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -121,7 +124,7 @@ func show(request *web.Request) *web.Response {
 		props["eyes"], err = db.Table("prescription_eyes").WhereEq("prescription_id", draft.PrescriptionID).Get[optics](ctx)
 		return err
 	})
-	if requestedID != 0 && errors.Is(err, sql.ErrNoRows) {
+	if requestedID != uuid.Nil() && errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(404)
 	}
 	if err != nil {
@@ -136,7 +139,7 @@ func store(request *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	input, err := request.Validate[struct {
-		DispensingID int64 `json:"dispensingId"`
+		DispensingID uuid.UUID `json:"dispensingId"`
 	}]()
 	if err != nil {
 		return web.Fail(err)

@@ -95,11 +95,11 @@ Easy HMS Musha began as a Laravel for Go port of the consultation workflow from 
 
 ## ADR 006 — TanStack Table controls the directory; SQLite owns the row set
 
-**Decision:** Use TanStack Table v8 with stable patient IDs, controlled sorting/pagination, and manual server modes. Allow-list sort/filter parameters on the server and return the matching row count. Search is an authenticated, CSRF-protected POST so patient names do not enter URL history.
+**Decision:** Use TanStack Table v8 with stable patient UUIDs as row keys, controlled sorting/pagination, and manual server modes. Allow-list sort/filter parameters on the server and return the matching row count. Search is an authenticated, CSRF-protected POST so patient names do not enter URL history.
 
 **Why:** Sorting or filtering only the current page is misleading. Keeping all three operations server-side lets the same options work when the directory grows. Native table semantics and a smaller set of mobile columns preserve access to the row action without turning each row into a separate card.
 
-**Combined search:** Present an expandable form with name keywords, exact patient ID, exact birth date, visit status, and an inclusive last-visit date range. Nonempty filters are intersected, and applying them resets to the first page. The table lists the applied filters separately from the draft form. Escape returns focus to the search trigger; expansion is instant when reduced motion is requested.
+**Combined search:** Present an expandable form with name keywords, exact patient number, exact birth date, visit status, and an inclusive last-visit date range. Nonempty filters are intersected, and applying them resets to the first page. The table lists the applied filters separately from the draft form. Escape returns focus to the search trigger; expansion is instant when reduced motion is requested.
 
 **Reuse:** `ui/data-table.tsx` renders a typed TanStack table with sortable headers, pagination, and loading, empty, and error states. It accepts a configured table instance rather than owning data fetching or deciding between client and server pagination. Features define columns, filters, row actions, and responsive visibility; column metadata carries presentation hints into the shared markup.
 
@@ -143,7 +143,7 @@ On the clinician-only visit view, the comparison panel shows recorded subjective
 
 ## ADR 012 — The visit queue shares directory controls
 
-Visits and Patients use the same expandable filter panel, TanStack table, and private page loader. Each feature owns filter fields, column definitions, and its query. Visits filters intersect patient name, exact visit ID, status, and inclusive clinic-local check-in dates. SQLite filters, sorts, and counts before paginating; the visit ID breaks sort ties. Narrow screens keep ID and check-in time with the patient name.
+Visits and Patients use the same expandable filter panel, TanStack table, and private page loader. Each feature owns filter fields, column definitions, and its query. Visits filters intersect patient name, exact visit number, status, and inclusive clinic-local check-in dates. SQLite filters, sorts, and counts before paginating; the visit number breaks sort ties. Narrow screens keep the visit number and check-in time with the patient name.
 
 Visit queue requests are authenticated, CSRF-protected POSTs so patient names stay out of URLs. Return only queue metadata; reception can open patient records, while opening a clinical visit still requires clinician authorization.
 
@@ -177,7 +177,7 @@ The submission POST uses a named staff ability. In one SQLite transaction it che
 
 This is a local LAN queue, not electronic transmission to an external lab. Fitting measurements, receipt, quality check, patient notification, and handover are future work.
 
-The Lab queue shares the Patients page layout, table, and expandable filter panel. The authenticated POST query combines order and visit IDs, frame and lens labels from the submitted snapshot, and inclusive clinic-local submission dates before sorting and paginating. The queue exposes only submitted order metadata and has no creation control; orders enter it from the visit’s dispensing workflow.
+The Lab queue shares the Patients page layout, table, and expandable filter panel. The authenticated POST query combines lab order and visit numbers, frame and lens labels from the submitted snapshot, and inclusive clinic-local submission dates before sorting and paginating. The queue exposes only submitted order metadata and has no creation control; orders enter it from the visit’s dispensing workflow.
 
 ## ADR 018 — Keep appointments distinct from attendance
 
@@ -223,7 +223,7 @@ Group real destinations under Patient care and Operations, with patient registra
 
 Adding an order to the queue does not send anything. Staff record manual transmission, receipt, QC, notification and dispatch as attributed events. A failed QC requires a reason and loops through remake and receipt without duplicating the original order or stock reservation. An expected revision prevents stale transitions. Only passed QC permits collection or dispatch; dispatched eyewear must be recorded as delivered, not collected. The app does not contact labs, patients or carriers. Existing handed-over orders remain complete; other existing orders start at awaiting manual send rather than inferring an event history.
 
-The printable work order carries the clinic order ID, product labels, optics and fitting instructions; it omits patient identity and prices. Use the clinic order ID to match lab correspondence. Treat printed or exported copies as sensitive.
+The printable work order carries the lab order number, product labels, optics and fitting instructions; it omits patient identity and prices. Use the lab order number to match lab correspondence. Treat printed or exported copies as sensitive.
 
 ## ADR 027 — Unlock recovery only after the frame is back
 
@@ -287,7 +287,7 @@ An administrator may generate a one-time, 30-minute reset link only for an activ
 
 **Why:** Easy HMS Dunhu will gather records from several clinics into one hub. Auto-increment keys collide there: patient 3 at one clinic is not patient 3 at another. Changing keys after clinics hold real records would mean rewriting every foreign key, URL, and printed reference. UUIDv7 keys sort by creation time, so indexes stay compact. Numbers stay short enough to read aloud at the front desk.
 
-**Consequences:** No release has shipped, so the existing migrations were rewritten rather than converted. Databases made by pre-release builds must be recreated. A number is unique only within one clinic. The hub must show it with the clinic, for example "Avondale · Patient #142", and must never use it as a key. Numbers are assigned inside the write transaction, so they have no gaps unless a write fails.
+**Consequences:** No release has shipped, so the existing migrations were rewritten rather than converted. Databases made by pre-release builds must be recreated. A number is unique only within one clinic. The hub must show it with the clinic, for example "Avondale · Patient #142", and must never use it as a key. Numbers are assigned inside the write transaction, so they have no gaps unless a write fails. Staff type numbers, never UUIDs: the merge form takes the retained patient number and redirects to the UUID URL. Lists that show "latest first" sort by the UUIDv7 key, which Go generates in increasing order within one process. Unnumbered records, such as insurance entries and referral documents, are shown by date or name instead. The `clinic_installation` table keeps an integer key, because it holds a single settings row rather than clinic records.
 
 ## ADR 042 — Store the clinic identity and timezone in the database
 

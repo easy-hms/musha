@@ -3,7 +3,7 @@ import { ExamDisclosure } from './exam-disclosure';
 import { useClinicTime } from '../../ui/clinic-time';
 
 interface SignedRecord {
-    id: number;
+    id: string;
     reason: string;
     signer: string;
     createdAt: string;
@@ -11,7 +11,7 @@ interface SignedRecord {
 
 export interface FollowUp {
     amendments: (SignedRecord & { section: string; correction: string })[] | null;
-    referrals: (SignedRecord & { recipient: string; urgency: string })[] | null;
+    referrals: (SignedRecord & { number: number; recipient: string; urgency: string })[] | null;
 }
 
 const sections = {
@@ -22,7 +22,7 @@ const sections = {
     other: 'Other',
 };
 
-export function ClinicalFollowUp({ visitId, followUp }: { visitId: number; followUp: FollowUp }) {
+export function ClinicalFollowUp({ visitId, followUp }: { visitId: string; followUp: FollowUp }) {
     return (
         <section className="exam-sections" aria-label="Clinical follow-up">
             <ExamDisclosure primary title="Exam amendments" recorded={Boolean(followUp.amendments?.length)}>
@@ -96,7 +96,7 @@ export function ClinicalFollowUp({ visitId, followUp }: { visitId: number; follo
                         {followUp.referrals.map((record) => (
                             <li key={record.id}>
                                 <strong>
-                                    Referral #{record.id} · {record.recipient} ·{' '}
+                                    Referral #{record.number} · {record.recipient} ·{' '}
                                     {record.urgency === 'urgent' ? 'Urgent' : 'Routine'}
                                 </strong>
                                 <p className="whitespace-pre-wrap">{record.reason}</p>

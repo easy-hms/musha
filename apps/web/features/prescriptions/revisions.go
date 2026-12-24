@@ -7,8 +7,11 @@ import (
 	"reflect"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
+
+	"app/features/clinic"
 )
 
 var (
@@ -21,12 +24,13 @@ type prescriptionHistory struct {
 	Eyes []eyeValues `json:"eyes" db:"-"`
 }
 
-func prescriptionsForExam(examID int64) *db.Query {
+func prescriptionsForExam(examID uuid.UUID) *db.Query {
 	return db.Table("prescriptions").LeftJoin("users", "users.id", "=", "prescriptions.issued_by").
-		WhereEq("exam_id", examID).Select("prescriptions.*").SelectRaw("users.name AS issued_by_name")
+		WhereEq("exam_id", examID).Select("prescriptions.*").SelectRaw("users.name AS issued_by_name").
+		SelectRaw("(SELECT previous.number FROM prescriptions AS previous WHERE previous.id = prescriptions.supersedes_id) AS supersedes_number")
 }
 
-func historyForExam(ctx context.Context, examID, currentID int64) ([]prescriptionHistory, error) {
+func historyForExam(ctx context.Context, examID, currentID uuid.UUID) ([]prescriptionHistory, error) {
 	previous, err := prescriptionsForExam(examID).Where("prescriptions.id", "<>", currentID).
 		WhereNotNull("issued_at").OrderByDesc("prescriptions.id").Get[prescriptionHistory](ctx)
 	if err != nil {
@@ -41,7 +45,7 @@ func historyForExam(ctx context.Context, examID, currentID int64) ([]prescriptio
 	return previous, nil
 }
 
-func revise(ctx context.Context, examID, actorID int64, input prescriptionInput, eyes []eyeValues) error {
+func revise(ctx context.Context, examID, actorID uuid.UUID, input prescriptionInput, eyes []eyeValues) error {
 	reason := strings.TrimSpace(input.RevisionReason)
 	if reason == "" {
 		return errRevisionReason
@@ -67,7 +71,7 @@ func revise(ctx context.Context, examID, actorID int64, input prescriptionInput,
 		}
 		table := db.Table("prescriptions")
 		count, err := table.InsertOrIgnore(ctx, db.Values{
-			"exam_id": examID, "instructions": instructions, "recorded_by": actorID, "issued_by": actorID,
+			"id": uuid.NewV7(), "number": clinic.NextNumber("prescriptions"), "exam_id": examID, "instructions": instructions, "recorded_by": actorID, "issued_by": actorID,
 			"issued_at": time.Now().UTC(), "supersedes_id": previous.ID, "revision_kind": input.Intent, "revision_reason": reason,
 		})
 		if err != nil {
@@ -76,7 +80,7 @@ func revise(ctx context.Context, examID, actorID int64, input prescriptionInput,
 		if count != 1 {
 			return errChanged
 		}
-		identifier, err := table.WhereEq("supersedes_id", previous.ID).Value[int64](ctx, "id")
+		identifier, err := table.WhereEq("supersedes_id", previous.ID).Value[uuid.UUID](ctx, "id")
 		if err != nil {
 			return err
 		}

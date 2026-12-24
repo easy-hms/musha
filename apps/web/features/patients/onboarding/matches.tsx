@@ -8,7 +8,8 @@ export interface Identity {
 }
 
 interface Match extends Identity {
-    id: number;
+    id: string;
+    number: number;
 }
 
 export function PossibleMatches({ firstName, lastName, birthDate }: Identity) {
@@ -74,7 +75,7 @@ export function PossibleMatches({ firstName, lastName, birthDate }: Identity) {
                     {matches.map((patient) => (
                         <li key={patient.id}>
                             <Link href={`/patients/${patient.id}`}>
-                                View {patient.firstName} {patient.lastName} #{patient.id}
+                                View {patient.firstName} {patient.lastName} #{patient.number}
                             </Link>
                             <p className="clinic-muted">
                                 Born <time dateTime={patient.birthDate}>{patient.birthDate}</time>

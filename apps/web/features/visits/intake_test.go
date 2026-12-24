@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -38,18 +39,18 @@ func TestStaffSignsInAndCompletesAPatientVisit(t *testing.T) {
 	registration := client.Post("/patients", url.Values{
 		"firstName": {"Jordan"}, "lastName": {"Reed"}, "birthDate": {"1995-04-09"},
 	})
-	patientID, err := db.Table("patients").Value[int64](client.Context(), "id")
+	patientID, err := db.Table("patients").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	registration.AssertRedirect(fmt.Sprintf("/patients/%d", patientID))
-	checkIn := fmt.Sprintf("/patients/%d/check-in", patientID)
+	registration.AssertRedirect(fmt.Sprintf("/patients/%s", patientID))
+	checkIn := fmt.Sprintf("/patients/%s/check-in", patientID)
 	checkInResponse := client.Post(checkIn, nil)
-	visitID, err := db.Table("visits").Value[int64](client.Context(), "id")
+	visitID, err := db.Table("visits").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	visitPage := fmt.Sprintf("/visits/%d", visitID)
+	visitPage := fmt.Sprintf("/visits/%s", visitID)
 	checkInResponse.AssertRedirect(visitPage)
 	client.Post(checkIn, nil).AssertRedirect(visitPage)
 	client.AssertDatabaseCount("visits", 1)
@@ -81,17 +82,17 @@ func TestReceptionCanCheckInButCannotReadOrEditExam(t *testing.T) {
 	reception := client.Create(users.Factory)
 	staff := client.ActingAs(&reception)
 	registration := staff.Post("/patients", url.Values{"firstName": {"Jordan"}, "lastName": {"Reed"}, "birthDate": {"1995-04-09"}})
-	patientID, err := db.Table("patients").Value[int64](client.Context(), "id")
+	patientID, err := db.Table("patients").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	registration.AssertRedirect(fmt.Sprintf("/patients/%d", patientID))
-	staff.Post(fmt.Sprintf("/patients/%d/check-in", patientID), nil).AssertRedirect("/visits")
-	visitID, err := db.Table("visits").Value[int64](client.Context(), "id")
+	registration.AssertRedirect(fmt.Sprintf("/patients/%s", patientID))
+	staff.Post(fmt.Sprintf("/patients/%s/check-in", patientID), nil).AssertRedirect("/visits")
+	visitID, err := db.Table("visits").Value[uuid.UUID](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := fmt.Sprintf("/visits/%d", visitID)
+	page := fmt.Sprintf("/visits/%s", visitID)
 	staff.Get(page).AssertForbidden()
 	staff.Post(page+"/exam", nil).AssertForbidden()
 }

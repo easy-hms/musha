@@ -9,7 +9,8 @@ import (
 
 func addPatientIntakeAndExamDrafts(ctx context.Context) error {
 	if err := schema.Create(ctx, "patients", func(table *schema.Blueprint) {
-		table.ID()
+		table.UUID("id").Primary()
+		table.BigInteger("number").Unique()
 		table.String("first_name")
 		table.String("last_name")
 		table.String("birth_date")
@@ -18,8 +19,8 @@ func addPatientIntakeAndExamDrafts(ctx context.Context) error {
 		return err
 	}
 	if err := schema.Alter(ctx, "visits", func(table *schema.Blueprint) {
-		table.ForeignID("patient_id").Nullable().References("patients")
-		table.ForeignID("checked_in_by").Nullable().References("users")
+		table.ForeignUUID("patient_id").Nullable().References("patients")
+		table.ForeignUUID("checked_in_by").Nullable().References("users")
 		table.Timestamp("checked_in_at").Nullable()
 	}); err != nil {
 		return err
@@ -28,7 +29,7 @@ func addPatientIntakeAndExamDrafts(ctx context.Context) error {
 		table.Text("history").Nullable()
 		table.Text("findings").Nullable()
 		table.BigInteger("version").Default(1)
-		table.ForeignID("recorded_by").Nullable().References("users")
+		table.ForeignUUID("recorded_by").Nullable().References("users")
 	}); err != nil {
 		return err
 	}

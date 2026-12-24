@@ -8,9 +8,10 @@ const endpoint = '/administration/cash-reconciliation';
 const cashPattern = '[0-9]{1,7}(\\.[0-9]{1,2})?';
 
 interface Entry {
-    id: number;
-    invoiceId: number;
-    visitId: number;
+    id: string;
+    invoiceId: string;
+    invoiceNumber: number;
+    visitId: string;
     amountMinor: number;
     kind: 'payment' | 'refund';
     actor: string;
@@ -19,7 +20,7 @@ interface Entry {
 }
 
 interface Count {
-    id: number;
+    id: string;
     openingMinor: number;
     receivedMinor: number;
     refundedMinor: number;
@@ -133,7 +134,7 @@ export default function CashReconciliation({
                         </p>
                     )}
                     <CountForm
-                        key={`${day}:${currency}:${latest?.id ?? 0}`}
+                        key={`${day}:${currency}:${latest?.id ?? 'none'}`}
                         {...{ day, currency, snapshot, latest, movement }}
                     />
                 </section>
@@ -329,7 +330,7 @@ function CashLedger({ entries, currency }: { entries: Entry[]; currency: string 
                         className="clinic-link"
                         href={`/visits/${original.visitId}/dispensing-billing?section=invoice${original.voided ? `&invoice=${original.invoiceId}` : ''}`}
                     >
-                        Invoice #{original.invoiceId}
+                        Invoice #{original.invoiceNumber}
                     </Link>
                 ),
             },

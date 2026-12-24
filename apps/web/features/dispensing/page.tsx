@@ -16,7 +16,7 @@ interface Optics {
 }
 
 interface CatalogItem {
-    id: number;
+    id: string;
     code: string;
     name: string;
     priceMinor: number;
@@ -24,9 +24,10 @@ interface CatalogItem {
 type Frame = CatalogItem & { available: number };
 type Lens = CatalogItem & { tintMinor: number };
 interface Order {
-    id: number;
-    frameId: number;
-    lensId: number;
+    id: string;
+    number: number;
+    frameId: string;
+    lensId: string;
     currency: string;
     frameLabel: string;
     lensLabel: string;
@@ -36,16 +37,18 @@ interface Order {
     version: number;
     confirmedAt: string | null;
     cancelledAt: string | null;
-    replacesId: number | null;
+    replacesId: string | null;
 }
 
 interface Props extends InvoicePanelProps {
-    patientId: number;
+    visitNumber: number;
+    patientId: string;
+    patientNumber: number;
     patientName: string;
     canConsult: boolean;
     prescriptionAvailable: boolean;
-    account: { id: number; currency: string; totalMinor: number; paidMinor: number; voidedAt: string | null } | null;
-    prescription: { id: number; eyes: Optics[] | null } | null;
+    account: { id: string; currency: string; totalMinor: number; paidMinor: number; voidedAt: string | null } | null;
+    prescription: { id: string; number: number; eyes: Optics[] | null } | null;
     order: Order | null;
     orderHistory?: Order[];
     orderLabSubmitted?: boolean;
@@ -58,7 +61,9 @@ interface Props extends InvoicePanelProps {
 
 export default function DispensingPage({
     visitId,
+    visitNumber,
     patientId,
+    patientNumber,
     patientName,
     canConsult,
     prescriptionAvailable,
@@ -101,7 +106,9 @@ export default function DispensingPage({
             <Head title="Dispensing & billing" />
             <VisitWorkspaceHeader
                 visitId={visitId}
+                visitNumber={visitNumber}
                 patientId={patientId}
+                patientNumber={patientNumber}
                 patientName={patientName}
                 title="Dispensing & billing"
                 current="dispensing-billing"
@@ -170,7 +177,7 @@ export default function DispensingPage({
                                     lenses={lenses}
                                     currency={account.currency}
                                     invoiceId={account.id}
-                                    replacesId={order ? 0 : (orderHistory[0]?.id ?? 0)}
+                                    replaces={order ? undefined : orderHistory[0]}
                                     onClose={order ? () => setEditing(false) : undefined}
                                     onSaved={() => setEditing(false)}
                                 />
@@ -183,12 +190,13 @@ export default function DispensingPage({
                                     frames={frames}
                                     labSubmitted={orderLabSubmitted}
                                     handedOver={progress === 'complete'}
+                                    replacesNumber={orderHistory.find(({ id }) => id === order.replacesId)?.number}
                                     onEdit={() => setEditing(true)}
                                 />
                             )}
                             {orderHistory.map((entry) => (
                                 <section className="clinic-card clinic-stack" key={entry.id}>
-                                    <h3>Cancelled order #{entry.id}</h3>
+                                    <h3>Cancelled order #{entry.number}</h3>
                                     <p>
                                         {entry.frameLabel} · {entry.lensLabel}
                                     </p>
@@ -231,7 +239,7 @@ function DraftForm({
     lenses,
     currency,
     invoiceId,
-    replacesId,
+    replaces,
     onClose,
     onSaved,
 }: {
@@ -241,15 +249,15 @@ function DraftForm({
     frames: Frame[];
     lenses: Lens[];
     currency: string;
-    invoiceId: number;
-    replacesId: number;
+    invoiceId: string;
+    replaces?: Order;
     onClose?: () => void;
     onSaved: () => void;
 }) {
     const canQuote = frames.some((frame) => frame.available > 0) && lenses.length > 0;
     return (
         <>
-            <h3>{replacesId ? `Build replacement quote for order #${replacesId}` : 'Build a quote'}</h3>
+            <h3>{replaces ? `Build replacement quote for order #${replaces.number}` : 'Build a quote'}</h3>
             <p className="clinic-muted">
                 Choose one frame and one lens package. Saving a draft does not reserve stock or add a charge.
             </p>
@@ -263,9 +271,9 @@ function DraftForm({
                 {({ errors, processing }) => (
                     <>
                         <input type="hidden" name="version" value={order?.version ?? 0} />
-                        <input type="hidden" name="orderId" value={order?.id ?? 0} />
+                        {order && <input type="hidden" name="orderId" value={order.id} />}
                         <input type="hidden" name="invoiceId" value={invoiceId} />
-                        <input type="hidden" name="replacesId" value={replacesId} />
+                        {replaces && <input type="hidden" name="replacesId" value={replaces.id} />}
                         <div className="clinic-field">
                             <label htmlFor="dispensing-frame">Frame</label>
                             <select
@@ -356,11 +364,13 @@ function Quote({
     frames,
     labSubmitted,
     handedOver,
+    replacesNumber,
     onEdit,
 }: {
     path: string;
     labPath: string;
     order: Order;
+    replacesNumber?: number;
     fitting: Fitting | null;
     frames: Frame[];
     labSubmitted: boolean;
@@ -373,12 +383,12 @@ function Quote({
         <>
             <h3>
                 {order.cancelledAt
-                    ? `Cancelled order #${order.id}`
+                    ? `Cancelled order #${order.number}`
                     : order.confirmedAt
-                      ? `Confirmed order #${order.id}`
+                      ? `Confirmed order #${order.number}`
                       : 'Review draft quote'}
             </h3>
-            {order.replacesId && <p className="clinic-muted">Replaces dispensing order #{order.replacesId}</p>}
+            {replacesNumber && <p className="clinic-muted">Replaces dispensing order #{replacesNumber}</p>}
             <dl className="clinic-details">
                 <div>
                     <dt>Frame</dt>
@@ -517,7 +527,7 @@ function Quote({
 function PrescriptionCard({ prescription, href }: { prescription: NonNullable<Props['prescription']>; href?: string }) {
     return (
         <section className="clinic-card clinic-stack">
-            <h3>Issued prescription #{prescription.id}</h3>
+            <h3>Issued prescription #{prescription.number}</h3>
             <p className="clinic-muted">Optical values are linked to the order and cannot be changed here.</p>
             <dl className="clinic-details">
                 {['right', 'left'].map((eye) => {

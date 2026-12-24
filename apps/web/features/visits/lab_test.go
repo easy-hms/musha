@@ -27,7 +27,7 @@ func TestLabSubmissionRequiresAConfirmedPaidOrderAndSnapshotsItOnce(t *testing.T
 	insertExamFixture(t, ctx, "prescription_eyes", db.Values{"prescription_id": rxID, "eye": "right", "sphere_hundredths": 0, "cylinder_hundredths": -75, "axis": 180})
 	frameID := insertExamFixture(t, ctx, "dispensing_frames", db.Values{"code": "FRAME", "name": "Demo frame", "currency": "EUR", "price_minor": 4500, "on_hand": 1})
 	lensID := insertExamFixture(t, ctx, "dispensing_lens_packages", db.Values{"code": "LENS", "name": "Demo coated lens", "currency": "EUR", "price_minor": 6000})
-	root := fmt.Sprintf("/visits/%d", visitID)
+	root := fmt.Sprintf("/visits/%s", visitID)
 	invoice, dispensing, lab := root+"/invoice", root+"/dispensing", root+"/lab"
 
 	client.Get("/lab").AssertRedirect("/login")
@@ -80,7 +80,7 @@ func TestLabSubmissionRequiresAConfirmedPaidOrderAndSnapshotsItOnce(t *testing.T
 	client.ActingAs(&clinician).PostJSON(root+"/prescription", map[string]any{
 		"intent": "replace", "version": 1, "supersedesId": rxID, "revisionReason": "Updated refraction", "right": map[string]string{"sphere": "-0.50"},
 	}).AssertRedirect(root + "/prescription")
-	client.ActingAs(&clinician).Get(fmt.Sprintf("%s/prescription/%d/print", root, rxID)).AssertOK().AssertProp("superseded", true)
+	client.ActingAs(&clinician).Get(fmt.Sprintf("%s/prescription/%s/print", root, rxID)).AssertOK().AssertProp("superseded", true)
 	staff.Get(root+"/dispensing-billing").AssertOK().AssertProp("prescription.id", rxID).AssertProp("prescription.eyes.0.sphereHundredths", 0)
 	staff.PostJSON(dispensing+"/cancellation", map[string]any{"version": 2, "reason": "Test cancellation after lab"}).AssertUnprocessable().AssertInvalid("cancellation")
 	admin := client.Create(users.Factory, func(user *users.User) { user.Role = users.Admin })
@@ -105,15 +105,15 @@ func TestLabSubmissionRequiresAConfirmedPaidOrderAndSnapshotsItOnce(t *testing.T
 		AssertProp("summary.total", 1).AssertPropMissing("rows.0.patient")
 	day := time.Now().Format(time.DateOnly)
 	query := map[string]any{"page": 1, "size": 10, "sort": "submittedAt", "desc": true, "from": day, "to": day,
-		"visitId": fmt.Sprint(visitID), "frame": "DEMO frame", "lens": "coated lens"}
+		"visitNumber": fmt.Sprint(tests.Number(t, client.Context(), "visits", visitID)), "frame": "DEMO frame", "lens": "coated lens"}
 	client.PostJSON("/lab/query", query).AssertUnauthorized()
 	staff.PostJSON("/lab/query", query).AssertOK().AssertJSONPath("rowCount", 1).
 		AssertJSONPath("rows.0.visitId", visitID).AssertJSONMissingPath("rows.0.patient").AssertJSONMissingPath("rows.0.prescription")
 	query["frame"] = "Renamed frame"
 	staff.PostJSON("/lab/query", query).AssertOK().AssertJSONPath("rowCount", 0).AssertJSONCount("rows", 0)
-	query["orderId"] = "0"
-	staff.PostJSON("/lab/query", query).AssertUnprocessable().AssertInvalid("orderId")
-	delete(query, "orderId")
+	query["number"] = "0"
+	staff.PostJSON("/lab/query", query).AssertUnprocessable().AssertInvalid("number")
+	delete(query, "number")
 	query["from"], query["to"] = "2028-01-02", "2028-01-01"
 	staff.PostJSON("/lab/query", query).AssertUnprocessable().AssertInvalid("to")
 	handover := lab + "/handover"
@@ -163,6 +163,6 @@ func TestLabSubmissionRequiresAConfirmedPaidOrderAndSnapshotsItOnce(t *testing.T
 	staff.Get(lab).AssertOK().AssertProp("canHandover", false).AssertProp("progress", "complete").AssertProp("order.handoverMethod", "delivered")
 	staff.Get(root+"/dispensing-billing").AssertOK().AssertProp("progress", "complete")
 	staff.Get("/visits").AssertOK().AssertProp("queue.rows.0.progress", "complete")
-	staff.PostJSON("/visits/query", map[string]any{"page": 1, "size": 10, "sort": "id", "stage": "complete"}).
+	staff.PostJSON("/visits/query", map[string]any{"page": 1, "size": 10, "sort": "number", "stage": "complete"}).
 		AssertOK().AssertJSONPath("rowCount", 1).AssertJSONPath("rows.0.progress", "complete")
 }

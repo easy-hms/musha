@@ -9,7 +9,7 @@ import (
 
 func addPrescriptionRevisions(ctx context.Context) error {
 	if err := schema.Alter(ctx, "prescriptions", func(table *schema.Blueprint) {
-		table.ForeignID("supersedes_id").Nullable().References("prescriptions")
+		table.ForeignUUID("supersedes_id").Nullable().References("prescriptions")
 		table.Text("revision_reason").Nullable()
 		table.String("revision_kind").Nullable()
 		table.Unique("supersedes_id")

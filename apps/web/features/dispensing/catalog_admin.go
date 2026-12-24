@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -33,15 +34,15 @@ func (input *catalogInput) Rules() validation.Rules {
 }
 
 type catalogListing struct {
-	ID        int64  `json:"id"`
-	Code      string `json:"code"`
-	Name      string `json:"name"`
-	Currency  string `json:"currency"`
-	Price     int64  `json:"priceMinor" db:"price_minor"`
-	OnHand    *int64 `json:"onHand"`
-	Reserved  *int64 `json:"reserved"`
-	Threshold *int64 `json:"threshold" db:"low_stock_threshold"`
-	Banded    bool   `json:"banded"`
+	ID        uuid.UUID `json:"id"`
+	Code      string    `json:"code"`
+	Name      string    `json:"name"`
+	Currency  string    `json:"currency"`
+	Price     int64     `json:"priceMinor" db:"price_minor"`
+	OnHand    *int64    `json:"onHand"`
+	Reserved  *int64    `json:"reserved"`
+	Threshold *int64    `json:"threshold" db:"low_stock_threshold"`
+	Banded    bool      `json:"banded"`
 }
 
 func indexCatalog(request *web.Request) *web.Response {
@@ -61,7 +62,8 @@ func indexCatalog(request *web.Request) *web.Response {
 
 var errDuplicateCatalog = errors.New("An item of this type already uses that code.")
 
-func insertCatalog(ctx context.Context, table string, values db.Values, stock int64, actor *int64) error {
+func insertCatalog(ctx context.Context, table string, values db.Values, stock int64, actor *uuid.UUID) error {
+	values["id"] = uuid.NewV7()
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		count, err := db.Table(table).InsertOrIgnore(ctx, values)
 		if err != nil {

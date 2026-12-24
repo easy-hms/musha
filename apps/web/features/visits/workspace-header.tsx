@@ -10,7 +10,9 @@ const destinations = [
 
 export function VisitWorkspaceHeader({
     visitId,
+    visitNumber,
     patientId,
+    patientNumber,
     patientName,
     patientBirthDate,
     title,
@@ -20,8 +22,10 @@ export function VisitWorkspaceHeader({
     canConsult,
     prescriptionAvailable,
 }: {
-    visitId: number;
-    patientId: number | null;
+    visitId: string;
+    visitNumber: number;
+    patientId: string | null;
+    patientNumber: number | null;
     patientName: string;
     patientBirthDate?: string;
     title: string;
@@ -38,9 +42,9 @@ export function VisitWorkspaceHeader({
                 <Link href="/visits">Visits</Link>
                 <span aria-hidden="true">/</span>
                 {canConsult && current !== 'examination' ? (
-                    <Link href={root}>Visit #{visitId}</Link>
+                    <Link href={root}>Visit #{visitNumber}</Link>
                 ) : (
-                    <span>Visit #{visitId}</span>
+                    <span>Visit #{visitNumber}</span>
                 )}
             </nav>
             <div className="clinic-heading clinic-heading-action">
@@ -49,9 +53,9 @@ export function VisitWorkspaceHeader({
                     {patientId !== null && (
                         <p>
                             <Link className="visit-workspace-patient" href={`/patients/${patientId}`}>
-                                {current === 'examination' ? `Patient #${patientId}` : patientName}
+                                {current === 'examination' ? `Patient #${patientNumber}` : patientName}
                             </Link>
-                            {current !== 'examination' && ` · Patient #${patientId}`}
+                            {current !== 'examination' && ` · Patient #${patientNumber}`}
                             {patientBirthDate && (
                                 <>
                                     {' '}

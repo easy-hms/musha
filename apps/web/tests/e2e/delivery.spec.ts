@@ -25,10 +25,12 @@ test(
         await expect(page.getByLabel('Rows per page')).toHaveValue('5');
         await expect(page.getByLabel('Rows per page').locator('option')).toHaveText(['5', '8']);
         await page.getByRole('link', { name: /Synthetic Collection/ }).click();
-        await page.getByRole('button', { name: /^Actions for appointment #/ }).click();
+        await page.getByRole('button', { name: /^Actions for appointment at / }).click();
         await page.getByRole('menuitem', { name: 'Check in' }).click();
-        await expect(page).toHaveURL(/\/visits\/\d+$/);
+        await expect(page).toHaveURL(/\/visits\/[0-9a-f-]{36}$/);
         const visit = new URL(page.url()).pathname;
+        await expect(page).toHaveTitle(/Visit #\d+/);
+        const visitNumber = (await page.title()).match(/Visit #(\d+)/)?.[1] ?? '';
         await test.step('Finalize the exam and issue a prescription', async () => {
             await finalizeExam(page);
             await issuePrescription(page, visit);
@@ -83,7 +85,7 @@ test(
         await expect(page.getByRole('cell', { name: 'Handed over', exact: true })).toBeVisible();
         await button(page, 'Search and filter lab orders').click();
         await page.getByLabel('Frame', { exact: true }).fill('Synthetic Frame');
-        await page.getByLabel('Visit ID', { exact: true }).fill(visit.split('/').at(-1) ?? '');
+        await page.getByLabel('Visit number', { exact: true }).fill(visitNumber);
         await applyQueueFilters(page, '/lab/query');
         await expect(page.getByRole('cell', { name: 'Handed over', exact: true })).toBeVisible();
         await page.getByLabel('Frame', { exact: true }).fill('Nonmatching frame');
@@ -118,7 +120,7 @@ test(
         await expect(page.getByText('Patient registered and checked in.', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: /Actions for visit.*Synthetic Permissions/ }).click();
         await page.getByRole('menuitem', { name: 'Dispensing & billing' }).click();
-        await expect(page).toHaveURL(/\/visits\/\d+\/dispensing-billing$/);
+        await expect(page).toHaveURL(/\/visits\/[0-9a-f-]{36}\/dispensing-billing$/);
         const visit = new URL(page.url()).pathname.replace('/dispensing-billing', '');
         expect((await page.goto(`${visit}/prescription`))?.status()).toBe(403);
         expect((await page.goto(visit))?.status()).toBe(403);
@@ -195,7 +197,7 @@ test('[SCHED-02, UI-01] month calendar keyboard navigation, no-show, and respons
     await page.getByLabel('Jump to date').fill(overdueBookingDay);
     await button(page, 'Go').click();
     await page.getByRole('link', { name: /Synthetic Booking/ }).click();
-    await page.getByRole('button', { name: /^Actions for appointment #/ }).click();
+    await page.getByRole('button', { name: /^Actions for appointment at / }).click();
     const noShow = page.getByRole('menuitem', { name: /record no.show/i });
     page.once('dialog', (dialog) => void dialog.dismiss());
     await noShow.click();

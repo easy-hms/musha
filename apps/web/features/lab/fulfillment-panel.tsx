@@ -35,7 +35,7 @@ export interface FulfillmentAction {
 }
 
 export interface FulfillmentEvent {
-    id: number;
+    id: string;
     action: string;
     note: string;
     recorder: string;
@@ -50,7 +50,7 @@ export function FulfillmentPanel({
     events,
 }: {
     endpoint: string;
-    orderId: number;
+    orderId: string;
     revision: number;
     actions: FulfillmentAction[];
     events: FulfillmentEvent[];

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -16,7 +17,7 @@ var ErrExamChanged = errors.New("the exam has changed; review its current state 
 func EditExam(ctx context.Context, user *users.User) error { return users.ViewClinicalVisit(ctx, user) }
 
 type Exam struct {
-	ID          int64      `json:"-"`
+	ID          uuid.UUID  `json:"-"`
 	History     *string    `json:"history"`
 	Findings    *string    `json:"findings"`
 	FinalizedAt *time.Time `json:"finalizedAt" db:"finalized_at"`
@@ -27,7 +28,7 @@ type Exam struct {
 	Readings        []Reading       `json:"readings" db:"-"`
 }
 
-func ForVisit(ctx context.Context, visitID int64) (Exam, error) {
+func ForVisit(ctx context.Context, visitID uuid.UUID) (Exam, error) {
 	var exam Exam
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		var err error
@@ -45,15 +46,15 @@ func ForVisit(ctx context.Context, visitID int64) (Exam, error) {
 	return exam, err
 }
 
-func OpenDraft(ctx context.Context, visitID int64) error {
-	return db.Table("optometry_exams").Insert(ctx, db.Values{"visit_id": visitID})
+func OpenDraft(ctx context.Context, visitID uuid.UUID) error {
+	return db.Table("optometry_exams").Insert(ctx, db.Values{"id": uuid.NewV7(), "visit_id": visitID})
 }
 
-func HasFinalizedExam(ctx context.Context, visitID int64) (bool, error) {
+func HasFinalizedExam(ctx context.Context, visitID uuid.UUID) (bool, error) {
 	return db.Table("optometry_exams").WhereEq("visit_id", visitID).WhereNotNull("finalized_at").Exists(ctx)
 }
 
-func Save(ctx context.Context, visitID, actorID int64, form ExamInput) error {
+func Save(ctx context.Context, visitID, actorID uuid.UUID, form ExamInput) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		query := db.Table("optometry_exams").WhereEq("visit_id", visitID)
 		values := form.ClinicalDetails.values()
@@ -103,12 +104,15 @@ func Save(ctx context.Context, visitID, actorID int64, form ExamInput) error {
 	})
 }
 
-func replaceExamRows(ctx context.Context, table string, examID int64, rows []db.Values) error {
+func replaceExamRows(ctx context.Context, table string, examID uuid.UUID, rows []db.Values) error {
 	if _, err := db.Table(table).WhereEq("exam_id", examID).Delete(ctx); err != nil {
 		return err
 	}
 	if len(rows) == 0 {
 		return nil
+	}
+	for _, row := range rows {
+		row["id"] = uuid.NewV7()
 	}
 	return db.Table(table).Insert(ctx, rows...)
 }

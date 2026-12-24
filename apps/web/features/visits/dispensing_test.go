@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -27,13 +28,13 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	wrongCurrency := insertExamFixture(t, ctx, "dispensing_lens_packages", db.Values{
 		"code": "LN-02", "name": "Wrong currency package", "currency": "USD", "price_minor": 6000,
 	})
-	makeVisit := func() (int64, int64, string) {
+	makeVisit := func() (uuid.UUID, uuid.UUID, string) {
 		patientID := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Demo", "last_name": "Patient", "birth_date": "1970-01-01"})
 		visitID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.ConsultationCompleted, "patient_id": patientID})
 		examID := insertExamFixture(t, ctx, "optometry_exams", db.Values{"visit_id": visitID, "finalized_at": time.Now().UTC()})
-		return visitID, examID, fmt.Sprintf("/visits/%d/dispensing", visitID)
+		return visitID, examID, fmt.Sprintf("/visits/%s/dispensing", visitID)
 	}
-	issued := func(examID int64) int64 {
+	issued := func(examID uuid.UUID) uuid.UUID {
 		identifier := insertExamFixture(t, ctx, "prescriptions", db.Values{
 			"exam_id": examID, "issued_at": time.Now().UTC(), "issued_by": clinician.ID, "recorded_by": clinician.ID, "instructions": "Not part of the dispensing payload",
 		})
@@ -41,7 +42,7 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 		return identifier
 	}
 	firstVisit, firstExam, firstPath := makeVisit()
-	workspace := fmt.Sprintf("/visits/%d/dispensing-billing", firstVisit)
+	workspace := fmt.Sprintf("/visits/%s/dispensing-billing", firstVisit)
 	invoiceWorkspace := workspace + "?section=invoice"
 	secondVisit, secondExam, secondPath := makeVisit()
 	client.Get(firstPath).AssertRedirect("/login")
@@ -52,8 +53,8 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	staff.PostJSON(firstPath, draft).AssertUnprocessable().AssertInvalid("version")
 	source := issued(firstExam)
 	issued(secondExam)
-	for _, visit := range []int64{firstVisit, secondVisit} {
-		invoice := fmt.Sprintf("/visits/%d/invoice", visit)
+	for _, visit := range []uuid.UUID{firstVisit, secondVisit} {
+		invoice := fmt.Sprintf("/visits/%s/invoice", visit)
 		staff.PostJSON(invoice, map[string]string{"amount": "80.25", "currency": "EUR"}).AssertRedirect(invoice)
 	}
 	staff.Get(workspace).AssertOK().AssertProp("canConsult", false).AssertProp("prescription.id", source).
@@ -102,9 +103,9 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	staff.Get(workspace).AssertOK().AssertProp("order.version", 2).AssertProp("account.totalMinor", 18525).
 		AssertProp("account.paidMinor", 0)
 	client.AssertDatabaseHas("visit_invoices", db.Values{"visit_id": secondVisit, "total_minor": 8025})
-	staff.Get(fmt.Sprintf("/visits/%d", firstVisit)).AssertForbidden()
+	staff.Get(fmt.Sprintf("/visits/%s", firstVisit)).AssertForbidden()
 
-	invoice := fmt.Sprintf("/visits/%d/invoice", firstVisit)
+	invoice := fmt.Sprintf("/visits/%s/invoice", firstVisit)
 	staff.Get(workspace).AssertOK().AssertInertia("features/dispensing/page").AssertProp("openInvoice", false).
 		AssertProp("invoice.totalMinor", 18525).AssertPropCount("lines", 2)
 	staff.Get(invoice).AssertRedirect(invoiceWorkspace)
@@ -134,6 +135,6 @@ func TestDispensingConfirmationReservesTheLastFrameAndChargesExactlyOnce(t *test
 	client.AssertDatabaseCount("visit_invoice_lines", 3)
 	client.AssertDatabaseCount("visit_invoice_events", 2)
 	staff.Get(invoiceWorkspace).AssertOK().AssertProp("events.0.kind", "dispensing_credit").AssertPropCount("payments", 1)
-	staff.Get(fmt.Sprintf("/visits/%d/lab", firstVisit)).AssertOK().AssertProp("canSubmit", false)
+	staff.Get(fmt.Sprintf("/visits/%s/lab", firstVisit)).AssertOK().AssertProp("canSubmit", false)
 	staff.PostJSON(secondPath+"/confirm", confirmation).AssertRedirect(secondPath)
 }

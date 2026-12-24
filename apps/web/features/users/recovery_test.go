@@ -24,12 +24,12 @@ func TestStaffRecoveryIsAdminIssuedAndSingleUse(t *testing.T) {
 	})
 	const root = "http://127.0.0.1:8000"
 	const recovery = root + "/staff/recover"
-	endpoint := fmt.Sprintf("%s/administration/staff/%d/recovery", root, member.ID)
+	endpoint := fmt.Sprintf("%s/administration/staff/%s/recovery", root, member.ID)
 	admin := client.ActingAs(&manager).WithIP("127.0.0.1")
 	client.ActingAs(&member).PostJSON(endpoint, nil).AssertForbidden()
 	client.ActingAs(&manager).WithIP("192.0.2.10").PostJSON(endpoint, nil).AssertNotFound()
-	admin.PostJSON(fmt.Sprintf("%s/administration/staff/%d/recovery", root, manager.ID), nil).AssertNotFound()
-	admin.PostJSON(fmt.Sprintf("%s/administration/staff/%d/recovery", root, pending.ID), nil).AssertNotFound()
+	admin.PostJSON(fmt.Sprintf("%s/administration/staff/%s/recovery", root, manager.ID), nil).AssertNotFound()
+	admin.PostJSON(fmt.Sprintf("%s/administration/staff/%s/recovery", root, pending.ID), nil).AssertNotFound()
 	issue := func() string {
 		t.Helper()
 		response := admin.PostJSON(endpoint, nil).AssertOK().AssertHeader("Cache-Control", "no-store")
@@ -50,7 +50,7 @@ func TestStaffRecoveryIsAdminIssuedAndSingleUse(t *testing.T) {
 	fields["setupToken"] = current
 	guest.PostJSON(recovery, fields).AssertUnprocessable().AssertInvalid("setupToken")
 	fields["setupToken"] = issue()
-	access := fmt.Sprintf("%s/administration/staff/%d/access", root, member.ID)
+	access := fmt.Sprintf("%s/administration/staff/%s/access", root, member.ID)
 	admin.PostJSON(access, map[string]string{"action": "disable"}).AssertRedirect("/administration/staff")
 	admin.PostJSON(endpoint, nil).AssertNotFound()
 	admin.PostJSON(access, map[string]string{"action": "enable"}).AssertRedirect("/administration/staff")

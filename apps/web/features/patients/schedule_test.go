@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -18,7 +19,7 @@ func TestClinicScheduleShowsOneDayAndCountsActiveBookingsAcrossPatients(t *testi
 	staff := client.ActingAs(&operator)
 	firstPatient := dashboardPatient(t, ctx, "First")
 	secondPatient := dashboardPatient(t, ctx, "Second")
-	addBooking := func(patient int64, startsAt, status string) {
+	addBooking := func(patient uuid.UUID, startsAt, status string) {
 		insertDashboardRow(t, ctx, "patient_appointments", db.Values{
 			"patient_id": patient, "starts_at": startsAt, "status": status, "scheduled_by": operator.ID, "created_at": time.Now().UTC(),
 		})

@@ -18,8 +18,8 @@ func addStructuredOptometryExam(ctx context.Context) error {
 		return err
 	}
 	return schema.Create(ctx, "optometry_exam_readings", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("exam_id").References("optometry_exams")
+		table.UUID("id").Primary()
+		table.ForeignUUID("exam_id").References("optometry_exams")
 		table.String("kind")
 		table.String("eye")
 		table.Boolean("not_measured").Default(false)

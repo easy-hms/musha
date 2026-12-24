@@ -3,7 +3,6 @@ package migrations
 import (
 	"context"
 
-	"go.laravel.com/db"
 	"go.laravel.com/schema"
 )
 
@@ -14,11 +13,11 @@ func addFrameInventory(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
-	if err := schema.Create(ctx, "frame_stock_movements", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("frame_id").References("dispensing_frames")
-		table.ForeignID("actor_id").Nullable().References("users")
-		table.ForeignID("order_id").Nullable().References("dispensing_orders")
+	return schema.Create(ctx, "frame_stock_movements", func(table *schema.Blueprint) {
+		table.UUID("id").Primary()
+		table.ForeignUUID("frame_id").References("dispensing_frames")
+		table.ForeignUUID("actor_id").Nullable().References("users")
+		table.ForeignUUID("order_id").Nullable().References("dispensing_orders")
 		table.String("kind")
 		table.Text("reason")
 		table.Integer("on_hand_delta")
@@ -27,12 +26,5 @@ func addFrameInventory(ctx context.Context) error {
 		table.Integer("reserved_after")
 		table.Timestamp("recorded_at")
 		table.Index("frame_id", "id")
-	}); err != nil {
-		return err
-	}
-	_, err := db.Exec(ctx, `INSERT INTO frame_stock_movements
-		(frame_id, kind, reason, on_hand_delta, reserved_delta, on_hand_after, reserved_after, recorded_at)
-		SELECT id, 'opening', 'Balance at inventory upgrade', on_hand, reserved, on_hand, reserved, CURRENT_TIMESTAMP
-		FROM dispensing_frames`)
-	return err
+	})
 }

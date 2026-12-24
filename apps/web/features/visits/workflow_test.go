@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -81,18 +82,13 @@ func assignClinician(user *users.User) {
 	user.Role = users.Clinician
 }
 
-func consultation(t *testing.T, client *laraveltest.Client, finalized bool) (int64, string) {
+func consultation(t *testing.T, client *laraveltest.Client, finalized bool) (uuid.UUID, string) {
 	t.Helper()
-	visitID, err := db.Table("visits").InsertGetID(client.Context(), db.Values{"stage": visits.Consulting})
-	if err != nil {
-		t.Fatal(err)
-	}
+	visitID := tests.Insert(t, client.Context(), "visits", db.Values{"stage": visits.Consulting})
 	exam := db.Values{"visit_id": visitID}
 	if finalized {
 		exam["finalized_at"] = time.Now().UTC()
 	}
-	if err := db.Table("optometry_exams").Insert(client.Context(), exam); err != nil {
-		t.Fatal(err)
-	}
-	return visitID, fmt.Sprintf("/visits/%d", visitID)
+	tests.Insert(t, client.Context(), "optometry_exams", exam)
+	return visitID, fmt.Sprintf("/visits/%s", visitID)
 }

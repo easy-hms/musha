@@ -6,7 +6,7 @@ import { CoverageFields, policyholderLabel, ReferralFields, referralSourceLabel 
 import '../onboarding/onboarding.css';
 
 export interface Coverage {
-    id: number;
+    id: string;
     provider: string;
     plan: string | null;
     memberId: string;
@@ -14,25 +14,26 @@ export interface Coverage {
     policyholder: string | null;
     status: string;
     superseded: boolean;
-    supersedesId: number | null;
+    supersedesId: string | null;
     correctionReason: string | null;
 }
 
 export interface Referral {
-    id: number;
+    id: string;
     source: string;
     referrer: string | null;
     date: string | null;
     reason?: string;
-    visitId: number | null;
+    visitId: string | null;
+    visitNumber: number | null;
     superseded: boolean;
-    supersedesId: number | null;
+    supersedesId: string | null;
     correctionReason?: string;
 }
 
 export interface ReferralDocument {
-    id: number;
-    referralId: number;
+    id: string;
+    referralId: string;
     name: string;
 }
 
@@ -46,7 +47,7 @@ export function PatientIntakeDetails({
     canManageReferral,
     archived,
 }: {
-    patientId: number;
+    patientId: string;
     coverages: Coverage[];
     referrals: Referral[];
     canViewVisit: boolean;
@@ -81,9 +82,7 @@ export function PatientIntakeDetails({
                                     Policyholder: {coverage.policyholder ?? policyholderLabel(coverage.relationship)}
                                 </p>
                                 {coverage.supersedesId && (
-                                    <p>
-                                        Corrects insurance entry #{coverage.supersedesId}: {coverage.correctionReason}
-                                    </p>
+                                    <p>Corrects an earlier insurance entry: {coverage.correctionReason}</p>
                                 )}
                                 {!archived && !coverage.superseded && (
                                     <Link
@@ -144,13 +143,13 @@ export function PatientIntakeDetails({
                                 {referral.reason && <p>{referral.reason}</p>}
                                 {referral.supersedesId && (
                                     <p>
-                                        Corrects referral #{referral.supersedesId}
+                                        Corrects an earlier referral
                                         {referral.correctionReason && `: ${referral.correctionReason}`}
                                     </p>
                                 )}
                                 {canViewVisit && referral.visitId && (
                                     <Link className="clinic-muted underline" href={`/visits/${referral.visitId}`}>
-                                        Visit #{referral.visitId}
+                                        Visit #{referral.visitNumber}
                                     </Link>
                                 )}
                                 {canManageReferral && (
@@ -202,7 +201,7 @@ function ReferralFiles({
     archived,
     documents,
 }: {
-    patientId: number;
+    patientId: string;
     referral: Referral;
     archived: boolean;
     documents: ReferralDocument[];

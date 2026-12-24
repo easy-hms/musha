@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/validation"
@@ -165,7 +166,7 @@ func (reading readingInput) hasMeasurements() bool {
 	return reading.hasRefraction() || reading.DistanceAcuity != nil || reading.NearAcuity != nil
 }
 
-func (reading readingInput) values(examID int64) db.Values {
+func (reading readingInput) values(examID uuid.UUID) db.Values {
 	return db.Values{
 		"exam_id": examID, "kind": reading.Kind, "eye": reading.Eye, "not_measured": reading.NotMeasured,
 		"sphere_hundredths": PowerHundredths(reading.Sphere), "cylinder_hundredths": PowerHundredths(reading.Cylinder),

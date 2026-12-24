@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -14,6 +15,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/optometry"
 	"app/features/patients"
 	"app/features/users"
@@ -32,12 +34,14 @@ func issuePrescription(ctx context.Context, user *users.User) error {
 }
 
 type prescription struct {
-	ID             int64      `json:"id"`
+	ID             uuid.UUID  `json:"id"`
+	Number         int64      `json:"number"`
 	Instructions   *string    `json:"instructions"`
 	Version        int64      `json:"version"`
 	IssuedAt       *time.Time `json:"issuedAt" db:"issued_at"`
 	IssuedBy       *string    `json:"issuedBy" db:"issued_by_name"`
-	SupersedesID   *int64     `json:"supersedesId" db:"supersedes_id"`
+	SupersedesID   *uuid.UUID `json:"supersedesId" db:"supersedes_id"`
+	Supersedes     *int64     `json:"supersedesNumber" db:"supersedes_number"`
 	RevisionReason *string    `json:"revisionReason" db:"revision_reason"`
 	RevisionKind   *string    `json:"revisionKind" db:"revision_kind"`
 }
@@ -64,19 +68,19 @@ func (input *eyeInput) Rules() validation.Rules {
 }
 
 type prescriptionInput struct {
-	Version        int64    `json:"version"`
-	Intent         string   `json:"intent"`
-	Instructions   *string  `json:"instructions"`
-	Right          eyeInput `json:"right"`
-	Left           eyeInput `json:"left"`
-	SupersedesID   int64    `json:"supersedesId"`
-	RevisionReason string   `json:"revisionReason"`
+	Version        int64     `json:"version"`
+	Intent         string    `json:"intent"`
+	Instructions   *string   `json:"instructions"`
+	Right          eyeInput  `json:"right"`
+	Left           eyeInput  `json:"left"`
+	SupersedesID   uuid.UUID `json:"supersedesId"`
+	RevisionReason string    `json:"revisionReason"`
 }
 
 func (input *prescriptionInput) Rules() validation.Rules {
 	return validation.For(input, rule.Field(&input.Version, rule.Required, rule.Min(0)),
 		rule.Field(&input.Intent, rule.Required, rule.In("draft", "issue", "replace", "reissue")),
-		rule.Field(&input.Instructions, rule.Max(2000)), rule.Field(&input.SupersedesID, rule.Min(0)), rule.Field(&input.RevisionReason, rule.Max(1000)))
+		rule.Field(&input.Instructions, rule.Max(2000)), rule.Field(&input.RevisionReason, rule.Max(1000)))
 }
 
 func show(request *web.Request) *web.Response {
@@ -116,7 +120,7 @@ func show(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("features/prescriptions/page", inertia.Props{"visitId": visit.ID, "patient": patient, "prescription": record, "eyes": eyes, "history": history, "progress": progress})
+	return inertia.Render("features/prescriptions/page", inertia.Props{"visitId": visit.ID, "visitNumber": visit.Number, "patient": patient, "prescription": record, "eyes": eyes, "history": history, "progress": progress})
 }
 
 func store(request *web.Request) *web.Response {
@@ -178,7 +182,7 @@ func store(request *web.Request) *web.Response {
 
 var errChanged = errors.New("The prescription has changed or was issued. Reload the saved record.")
 
-func save(ctx context.Context, examID, actorID int64, input prescriptionInput, eyes []eyeValues) error {
+func save(ctx context.Context, examID, actorID uuid.UUID, input prescriptionInput, eyes []eyeValues) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		values := db.Values{"version": input.Version + 1, "instructions": input.Instructions, "recorded_by": actorID}
 		if input.Intent == "issue" {
@@ -189,7 +193,7 @@ func save(ctx context.Context, examID, actorID int64, input prescriptionInput, e
 		var count int64
 		var err error
 		if input.Version == 0 {
-			values["exam_id"] = examID
+			values["id"], values["number"], values["exam_id"] = uuid.NewV7(), clinic.NextNumber("prescriptions"), examID
 			count, err = table.InsertOrIgnore(ctx, values)
 		} else {
 			count, err = query.WhereEq("version", input.Version).WhereNull("issued_at").Update(ctx, values)
@@ -200,7 +204,7 @@ func save(ctx context.Context, examID, actorID int64, input prescriptionInput, e
 		if count != 1 {
 			return errChanged
 		}
-		identifier, err := query.Value[int64](ctx, "id")
+		identifier, err := query.Value[uuid.UUID](ctx, "id")
 		if err != nil {
 			return err
 		}
@@ -211,13 +215,13 @@ func save(ctx context.Context, examID, actorID int64, input prescriptionInput, e
 	})
 }
 
-func insertEyes(ctx context.Context, identifier int64, eyes []eyeValues) error {
+func insertEyes(ctx context.Context, identifier uuid.UUID, eyes []eyeValues) error {
 	for _, eye := range eyes {
 		if !eye.hasData() {
 			continue
 		}
 		if err := db.Table("prescription_eyes").Insert(ctx, db.Values{
-			"prescription_id": identifier, "eye": eye.Eye, "sphere_hundredths": eye.Sphere,
+			"id": uuid.NewV7(), "prescription_id": identifier, "eye": eye.Eye, "sphere_hundredths": eye.Sphere,
 			"cylinder_hundredths": eye.Cylinder, "axis": eye.Axis, "add_hundredths": eye.Add,
 		}); err != nil {
 			return err
@@ -235,20 +239,20 @@ func (eye eyeValues) hasData() bool {
 	return eye.Sphere != nil || eye.Cylinder != nil || eye.Axis != nil || eye.Add != nil
 }
 
-func finalizedSource(request *web.Request) (visits.Visit, int64, *web.Response) {
+func finalizedSource(request *web.Request) (visits.Visit, uuid.UUID, *web.Response) {
 	visit, err := model.FromRoute[visits.Visit](request)
 	if err != nil {
-		return visit, 0, web.Fail(err)
+		return visit, uuid.UUID{}, web.Fail(err)
 	}
 	if visit.PatientID == nil {
-		return visit, 0, web.Abort(409)
+		return visit, uuid.UUID{}, web.Abort(409)
 	}
-	examID, err := db.Table("optometry_exams").WhereEq("visit_id", visit.ID).WhereNotNull("finalized_at").Value[int64](request, "id")
+	examID, err := db.Table("optometry_exams").WhereEq("visit_id", visit.ID).WhereNotNull("finalized_at").Value[uuid.UUID](request, "id")
 	if errors.Is(err, sql.ErrNoRows) {
-		return visit, 0, web.Abort(409)
+		return visit, uuid.UUID{}, web.Abort(409)
 	}
 	if err != nil {
-		return visit, 0, web.Fail(err)
+		return visit, uuid.UUID{}, web.Fail(err)
 	}
 	return visit, examID, nil
 }

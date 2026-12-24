@@ -2,6 +2,7 @@ package visits
 
 import (
 	"context"
+	"uuid"
 
 	"go.laravel.com/db"
 )
@@ -27,7 +28,7 @@ const progressCase = `CASE
 
 const progressSQL = progressCase + " AS progress"
 
-func ReadProgress(ctx context.Context, visitID int64) (string, error) {
+func ReadProgress(ctx context.Context, visitID uuid.UUID) (string, error) {
 	result, err := db.Table("visits").WhereEq("id", visitID).SelectRaw(progressSQL).First[struct{ Progress string }](ctx)
 	return result.Progress, err
 }

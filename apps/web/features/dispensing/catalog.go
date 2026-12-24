@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"uuid"
 
 	"go.laravel.com/console"
 	"go.laravel.com/db"
@@ -13,10 +14,10 @@ import (
 )
 
 type catalogItem struct {
-	ID    int64  `json:"id"`
-	Code  string `json:"code"`
-	Name  string `json:"name"`
-	Price int64  `json:"priceMinor" db:"price_minor"`
+	ID    uuid.UUID `json:"id"`
+	Code  string    `json:"code"`
+	Name  string    `json:"name"`
+	Price int64     `json:"priceMinor" db:"price_minor"`
 }
 
 func (item catalogItem) label() string { return item.Code + " · " + item.Name }

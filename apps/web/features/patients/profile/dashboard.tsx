@@ -3,20 +3,23 @@ import { Empty, type EmptyIcon } from '../../../ui/empty';
 import './dashboard.css';
 
 export interface PatientIdentity {
-    id: number;
+    id: string;
+    number: number;
     firstName: string;
     lastName: string;
     birthDate: string;
     archivedAt?: string | null;
-    mergedIntoId?: number | null;
+    mergedIntoId?: string | null;
 }
 
 export interface ActivityEntry {
-    id: number;
+    id: string;
+    number?: number;
     startsAt: string | null;
     status: string;
-    visitId?: number;
-    replacesId?: number;
+    visitId?: string;
+    visitNumber?: number;
+    replacesId?: string;
 }
 
 export interface DemographicsChange {
@@ -47,7 +50,7 @@ export const activityStatuses: Record<string, string> = {
 };
 
 export function PatientBreadcrumb({ patient, current }: { patient: PatientIdentity; current?: string }) {
-    const label = `Patient #${patient.id}`;
+    const label = `Patient #${patient.number}`;
     return (
         <nav className="clinic-breadcrumb" aria-label="Breadcrumb">
             <Link href="/patients">Patients</Link>
@@ -100,7 +103,7 @@ export function ActivityPreview({
                             <div>
                                 {canViewVisit ? (
                                     <Link className="patient-text-link" href={`/visits/${row.id}`}>
-                                        Visit #{row.id}
+                                        Visit #{row.number}
                                     </Link>
                                 ) : null}
                                 <div>

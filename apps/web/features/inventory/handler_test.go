@@ -15,13 +15,10 @@ func TestStockCountsRequireCurrentBalanceAndKeepReservationsCovered(t *testing.T
 	ctx := client.Context()
 	adminUser := client.Create(users.Factory, func(user *users.User) { user.Role = users.Admin })
 	admin := client.ActingAs(&adminUser)
-	identifier, err := db.Table("dispensing_frames").InsertGetID(ctx, db.Values{
+	identifier := tests.Insert(t, ctx, "dispensing_frames", db.Values{
 		"code": "COUNT", "name": "Demo Frame", "currency": "EUR", "price_minor": 1000, "on_hand": 5, "reserved": 2,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	base := fmt.Sprintf("/administration/catalog/frames/%d", identifier)
+	base := fmt.Sprintf("/administration/catalog/frames/%s", identifier)
 	path := base + "/stock"
 	admin.Get("/administration/catalog").AssertOK().AssertProp("frames.0.banded", false)
 	for _, role := range []string{users.Staff, users.Clinician} {

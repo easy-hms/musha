@@ -2,11 +2,13 @@ package billing
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/url"
 	"strings"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -44,9 +46,10 @@ func (totals cashTotals) snapshot() string {
 }
 
 type cashEntry struct {
-	ID          int64     `json:"id"`
-	InvoiceID   int64     `json:"invoiceId"`
-	VisitID     int64     `json:"visitId"`
+	ID          uuid.UUID `json:"id"`
+	InvoiceID   uuid.UUID `json:"invoiceId"`
+	InvoiceNum  int64     `json:"invoiceNumber" db:"invoice_number"`
+	VisitID     uuid.UUID `json:"visitId"`
 	AmountMinor int64     `json:"amountMinor"`
 	Kind        string    `json:"kind"`
 	Actor       string    `json:"actor"`
@@ -56,7 +59,7 @@ type cashEntry struct {
 }
 
 type cashCount struct {
-	ID             int64     `json:"id"`
+	ID             uuid.UUID `json:"id"`
 	OpeningMinor   int64     `json:"openingMinor"`
 	ReceivedMinor  int64     `json:"receivedMinor"`
 	RefundedMinor  int64     `json:"refundedMinor"`
@@ -99,7 +102,7 @@ func summarizeCash(ctx context.Context, payments, refunds *db.Query) (cashTotals
 func cashEntries(query *db.Query, kind string) *db.Query {
 	return query.Join("users", "users.id", "=", "movement.recorded_by").
 		Select("movement.id", "movement.invoice_id", "visit_invoices.visit_id", "movement.amount_minor", "movement.created_at").
-		SelectRaw("? AS kind, users.name AS actor, visit_invoices.voided_at IS NOT NULL AS voided", kind)
+		SelectRaw("visit_invoices.number AS invoice_number").SelectRaw("? AS kind, users.name AS actor, visit_invoices.voided_at IS NOT NULL AS voided", kind)
 }
 
 func countsFor(day, currency string) *db.Query {
@@ -148,7 +151,7 @@ func indexCash(request *web.Request) *web.Response {
 	for index := range counts {
 		counts[index].LocalTime = counts[index].CreatedAt.In(now.Location()).Format("2006-01-02 15:04")
 	}
-	latestID, hasNewCash := int64(0), false
+	latestID, hasNewCash := uuid.Nil(), false
 	if len(counts) != 0 {
 		latestID, hasNewCash = counts[0].ID, counts[0].LedgerSnapshot != totals.snapshot()
 	}
@@ -159,8 +162,8 @@ func indexCash(request *web.Request) *web.Response {
 	})
 }
 
-func countSnapshot(totals cashTotals, latestID int64) string {
-	return fmt.Sprintf("%s/%d", totals.snapshot(), latestID)
+func countSnapshot(totals cashTotals, latestID uuid.UUID) string {
+	return fmt.Sprintf("%s/%s", totals.snapshot(), latestID)
 }
 
 type cashCountInput struct {
@@ -203,18 +206,21 @@ func storeCashCount(request *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		latest, err := countsFor(input.Day, input.Currency).SelectRaw("COALESCE(MAX(id), 0) AS id").First[struct{ ID int64 }](ctx)
+		latest, err := countsFor(input.Day, input.Currency).OrderByDesc("id").Value[uuid.UUID](ctx, "id")
+		if errors.Is(err, sql.ErrNoRows) {
+			latest, err = uuid.Nil(), nil
+		}
 		if err != nil {
 			return err
 		}
-		if input.Snapshot != countSnapshot(totals, latest.ID) {
+		if input.Snapshot != countSnapshot(totals, latest) {
 			return errStaleCash
 		}
 		if counted != opening+totals.Received-totals.Refunded && note == "" {
 			return errCashCountNote
 		}
 		return db.Table("cash_reconciliations").Insert(ctx, db.Values{
-			"day": input.Day, "currency": input.Currency, "ledger_snapshot": totals.snapshot(),
+			"id": uuid.NewV7(), "day": input.Day, "currency": input.Currency, "ledger_snapshot": totals.snapshot(),
 			"opening_minor": opening, "received_minor": totals.Received, "refunded_minor": totals.Refunded,
 			"counted_minor": counted, "note": note, "recorded_by": actor, "created_at": now.UTC(),
 		})

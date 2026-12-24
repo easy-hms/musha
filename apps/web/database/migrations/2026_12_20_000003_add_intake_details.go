@@ -8,8 +8,8 @@ import (
 
 func addIntakeDetails(ctx context.Context) error {
 	if err := schema.Create(ctx, "patient_coverages", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("patient_id").References("patients")
+		table.UUID("id").Primary()
+		table.ForeignUUID("patient_id").References("patients")
 		table.Index("patient_id")
 		table.String("provider")
 		table.String("plan").Nullable()
@@ -17,21 +17,21 @@ func addIntakeDetails(ctx context.Context) error {
 		table.String("relationship")
 		table.String("policyholder").Nullable()
 		table.String("status").Default("recorded")
-		table.ForeignID("recorded_by").References("users")
+		table.ForeignUUID("recorded_by").References("users")
 		table.Timestamp("created_at")
 	}); err != nil {
 		return err
 	}
 	return schema.Create(ctx, "patient_referrals", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("patient_id").References("patients")
+		table.UUID("id").Primary()
+		table.ForeignUUID("patient_id").References("patients")
 		table.Index("patient_id")
-		table.ForeignID("visit_id").Nullable().References("visits")
+		table.ForeignUUID("visit_id").Nullable().References("visits")
 		table.String("source")
 		table.String("referrer").Nullable()
 		table.String("referral_date").Nullable()
 		table.Text("reason").Nullable()
-		table.ForeignID("recorded_by").References("users")
+		table.ForeignUUID("recorded_by").References("users")
 		table.Timestamp("created_at")
 	})
 }

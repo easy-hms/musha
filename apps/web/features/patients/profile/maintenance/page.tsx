@@ -5,9 +5,11 @@ import { PatientBreadcrumb, type PatientIdentity } from '../dashboard';
 import { useClinicTime } from '../../../../ui/clinic-time';
 
 interface RecordEvent {
-    id: number;
-    patientId: number;
-    targetId: number | null;
+    id: string;
+    patientId: string;
+    targetId: string | null;
+    patientNumber: number;
+    targetNumber: number | null;
     kind: 'archive' | 'restore' | 'merge';
     reason: string;
     actor: string;
@@ -26,7 +28,7 @@ export default function PatientMaintenance({
     const clinicTime = useClinicTime();
     const path = `/patients/${patient.id}`;
     const restoring = Boolean(patient.archivedAt);
-    const [targetId, setTargetId] = useState('');
+    const [targetNumber, setTargetNumber] = useState('');
     const [loading, setLoading] = useState(false);
     const mergeError = usePage().props.errors.merge;
     return (
@@ -36,7 +38,7 @@ export default function PatientMaintenance({
             <header className="clinic-heading">
                 <h1>Record maintenance</h1>
                 <p>
-                    {patient.firstName} {patient.lastName} · Patient #{patient.id}
+                    {patient.firstName} {patient.lastName} · Patient #{patient.number}
                 </p>
             </header>
             <div className="clinic-workspace">
@@ -99,25 +101,25 @@ export default function PatientMaintenance({
                             both records before confirming.
                         </p>
                         <form
-                            action={`${path}/merge/${targetId}`}
+                            action={`${path}/merge`}
                             method="get"
                             className="clinic-stack"
                             aria-labelledby="merge-entry-title"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 router.get(
-                                    `${path}/merge/${targetId}`,
-                                    {},
+                                    `${path}/merge`,
+                                    { number: targetNumber },
                                     { onStart: () => setLoading(true), onFinish: () => setLoading(false) },
                                 );
                             }}
                         >
                             <label className="clinic-field">
-                                Retained patient ID (required)
+                                Retained patient number (required)
                                 <input
-                                    name="target"
-                                    value={targetId}
-                                    onChange={(event) => setTargetId(event.target.value)}
+                                    name="number"
+                                    value={targetNumber}
+                                    onChange={(event) => setTargetNumber(event.target.value)}
                                     inputMode="numeric"
                                     pattern="[1-9][0-9]{0,18}"
                                     required
@@ -147,7 +149,7 @@ export default function PatientMaintenance({
                                         ? 'Archived'
                                         : event.kind === 'restore'
                                           ? 'Restored'
-                                          : `Merged patient #${event.patientId} into #${event.targetId}`}
+                                          : `Merged patient #${event.patientNumber} into #${event.targetNumber}`}
                                 </strong>
                                 <p>{event.reason}</p>
                                 <p className="clinic-muted">

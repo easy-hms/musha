@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -30,7 +31,7 @@ func TestVisitQueueCombinesFiltersAndPagesAcrossTheWholeQueue(t *testing.T) {
 	active := insertExamFixture(t, ctx, "visits", db.Values{
 		"patient_id": patientID, "stage": visits.Consulting, "checked_in_at": checkedIn.UTC(),
 	})
-	var sameDay []int64
+	var sameDay []uuid.UUID
 	for offset := range 13 {
 		sameDay = append(sameDay, insertExamFixture(t, ctx, "visits", db.Values{
 			"patient_id": patientID, "stage": visits.ConsultationCompleted, "checked_in_at": checkedIn.Add(time.Duration(offset) * time.Minute).UTC(),
@@ -44,7 +45,7 @@ func TestVisitQueueCombinesFiltersAndPagesAcrossTheWholeQueue(t *testing.T) {
 	staff.Get("/visits").AssertOK().AssertInertia("features/visits/queue/page").
 		AssertProp("canConsult", false).AssertProp("summary.consulting", 1).AssertProp("summary.completed", 16).
 		AssertProp("queue.rowCount", 17).AssertPropCount("queue.rows", 10)
-	staff.Get(fmt.Sprintf("/visits/%d", active)).AssertForbidden()
+	staff.Get(fmt.Sprintf("/visits/%s", active)).AssertForbidden()
 	query := map[string]any{
 		"page": 2, "size": 10, "sort": "checkedIn", "desc": false, "stage": visits.ConsultationCompleted,
 		"patientName": "fEnWiCk Charlie", "from": day, "to": day,
@@ -54,18 +55,19 @@ func TestVisitQueueCombinesFiltersAndPagesAcrossTheWholeQueue(t *testing.T) {
 		AssertJSONPath("rows.0.checkedIn", "2026-11-03T15:30").AssertJSONMissingPath("rows.0.chiefComplaint")
 	query["page"], query["desc"] = 1, true
 	staff.PostJSON("/visits/query", query).AssertOK().AssertJSONPath("rows.0.id", sameDay[12])
-	query["stage"], query["visitId"] = visits.Consulting, fmt.Sprint(active)
+	query["stage"], query["visitNumber"] = visits.Consulting, fmt.Sprint(tests.Number(t, ctx, "visits", active))
 	staff.PostJSON("/visits/query", query).AssertOK().AssertJSONPath("rowCount", 1).
-		AssertJSONPath("rows.0.id", active).AssertJSONPath("rows.0.patientId", patientID)
-	query["stage"], query["visitId"] = "all", fmt.Sprint(legacy)
+		AssertJSONPath("rows.0.id", active).AssertJSONPath("rows.0.patientId", patientID).
+		AssertJSONPath("rows.0.patientNumber", tests.Number(t, ctx, "patients", patientID))
+	query["stage"], query["visitNumber"] = "all", fmt.Sprint(tests.Number(t, ctx, "visits", legacy))
 	delete(query, "patientName")
 	delete(query, "from")
 	delete(query, "to")
 	staff.PostJSON("/visits/query", query).AssertOK().AssertJSONPath("rows.0.id", legacy).
 		AssertJSONPath("rows.0.patientId", nil).AssertJSONPath("rows.0.checkedIn", nil)
-	query["visitId"] = "9223372036854775809"
-	staff.PostJSON("/visits/query", query).AssertUnprocessable().AssertInvalid("visitId")
-	delete(query, "visitId")
+	query["visitNumber"] = "9223372036854775809"
+	staff.PostJSON("/visits/query", query).AssertUnprocessable().AssertInvalid("visitNumber")
+	delete(query, "visitNumber")
 	query["from"], query["to"] = "2026-11-04", day
 	staff.PostJSON("/visits/query", query).AssertUnprocessable().AssertInvalid("to")
 	query["sort"] = "unrecognized"
@@ -100,11 +102,11 @@ func TestClinicDaysFollowTheStoredTimezoneNotTheHost(t *testing.T) {
 	query["from"], query["to"] = "2026-11-03", "2026-11-03"
 	staff.PostJSON("/visits/query", query).AssertOK().AssertJSONPath("rowCount", 0)
 	staff.Get("/patients/new").AssertOK().AssertProp("today", "2026-11-04").AssertProp("clinicTimezone", "Pacific/Kiritimati")
-	staff.Get(fmt.Sprintf("/patients/%d/visits", patientID)).AssertOK().AssertProp("rows.0.startsAt", "2026-11-04T05:20")
+	staff.Get(fmt.Sprintf("/patients/%s/visits", patientID)).AssertOK().AssertProp("rows.0.startsAt", "2026-11-04T05:20")
 
-	appointments := fmt.Sprintf("/patients/%d/appointments", patientID)
+	appointments := fmt.Sprintf("/patients/%s/appointments", patientID)
 	staff.PostJSON(appointments, map[string]string{"startsAt": "2026-11-04T05:00"}).AssertUnprocessable().AssertInvalid("startsAt")
-	staff.PostJSON(appointments, map[string]string{"startsAt": "2026-11-04T06:00"}).AssertRedirect(fmt.Sprintf("/patients/%d", patientID))
+	staff.PostJSON(appointments, map[string]string{"startsAt": "2026-11-04T06:00"}).AssertRedirect(fmt.Sprintf("/patients/%s", patientID))
 	staff.Get("/appointments").AssertOK().AssertProp("today", "2026-11-04").
 		AssertPropCount("rows", 1).AssertProp("rows.0.startsAt", "2026-11-04T06:00")
 

@@ -3,6 +3,7 @@ package patients
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -11,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
@@ -68,7 +70,7 @@ func appointmentStore(request *web.Request) *web.Response {
 	actor := users.CurrentUser(request).ID
 	err = activePatientWrite(request, patient.ID, func(ctx context.Context) error {
 		return db.Table("patient_appointments").Insert(ctx, db.Values{
-			"patient_id": patient.ID, "starts_at": form.StartsAt, "scheduled_by": actor, "created_at": ClinicNow(ctx).UTC(),
+			"id": uuid.NewV7(), "patient_id": patient.ID, "starts_at": form.StartsAt, "scheduled_by": actor, "created_at": ClinicNow(ctx).UTC(),
 		})
 	})
 	if err != nil {
@@ -83,7 +85,7 @@ func appointmentCancel(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	appointmentID, err := request.PathInt("appointment")
+	appointmentID, err := clinic.PathID(request, "appointment")
 	if err != nil {
 		return web.Fail(err)
 	}

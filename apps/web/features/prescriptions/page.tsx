@@ -27,20 +27,23 @@ interface EyeValues {
 }
 
 interface Prescription {
-    id: number;
+    id: string;
+    number: number;
     instructions: string | null;
     version: number;
     issuedAt: string | null;
     issuedBy: string | null;
-    supersedesId: number | null;
+    supersedesId: string | null;
+    supersedesNumber: number | null;
     revisionReason: string | null;
     revisionKind: 'replace' | 'reissue' | null;
 }
 
 interface Props {
     progress: string;
-    visitId: number;
-    patient: { id: number; firstName: string; lastName: string; birthDate: string };
+    visitId: string;
+    visitNumber: number;
+    patient: { id: string; number: number; firstName: string; lastName: string; birthDate: string };
     prescription: Prescription | null;
     eyes: EyeValues[] | null;
     history: (Prescription & { eyes: EyeValues[] | null })[] | null;
@@ -50,7 +53,7 @@ type Draft = Record<Eye, Record<Field, string>> & {
     instructions: string;
     version: number;
     intent: 'draft' | 'issue' | 'replace';
-    supersedesId: number;
+    supersedesId: string | null;
     revisionReason: string;
 };
 
@@ -74,13 +77,14 @@ function draft(prescription: Props['prescription'], values: Props['eyes']): Draf
         instructions: prescription?.instructions ?? '',
         version: prescription?.version ?? 0,
         intent: 'draft',
-        supersedesId: 0,
+        supersedesId: null,
         revisionReason: '',
     };
 }
 
 export default function PrescriptionPage({
     visitId,
+    visitNumber,
     patient,
     prescription,
     eyes: savedEyes,
@@ -90,7 +94,7 @@ export default function PrescriptionPage({
     const clinicTime = useClinicTime();
     const path = `/visits/${visitId}/prescription`;
     const finalized = Boolean(prescription?.issuedAt);
-    const [replacementOf, setReplacementOf] = useState<number | null>(null);
+    const [replacementOf, setReplacementOf] = useState<string | null>(null);
     const replacing = Boolean(prescription?.issuedAt && replacementOf === prescription.id);
     const previous = history?.find((record) => record.id === prescription?.supersedesId);
     const currentValues = draft(prescription, savedEyes);
@@ -102,7 +106,9 @@ export default function PrescriptionPage({
             <VisitWorkspaceHeader
                 progress={progress}
                 visitId={visitId}
+                visitNumber={visitNumber}
                 patientId={patient.id}
+                patientNumber={patient.number}
                 patientName={`${patient.firstName} ${patient.lastName}`}
                 title="Spectacle prescription"
                 current="prescription"
@@ -117,7 +123,7 @@ export default function PrescriptionPage({
                             <section className="rx-document clinic-card" aria-labelledby="rx-issued-title">
                                 <header className="rx-document-header">
                                     <p>Optical chart · Current issue</p>
-                                    <h2 id="rx-issued-title">Issued prescription #{prescription.id}</h2>
+                                    <h2 id="rx-issued-title">Issued prescription #{prescription.number}</h2>
                                 </header>
                                 <div className="rx-document-body clinic-stack">
                                     <PrescriptionValues values={currentValues} previous={previousValues} />
@@ -226,6 +232,7 @@ export default function PrescriptionPage({
                                         key={`replacement-${prescription.id}`}
                                         path={path}
                                         initial={{ ...currentValues, supersedesId: prescription.id }}
+                                        replacesNumber={prescription.number}
                                         onCancel={() => setReplacementOf(null)}
                                     />
                                 </section>
@@ -256,7 +263,7 @@ export default function PrescriptionPage({
                             const original = history.find(({ id }) => id === record.supersedesId);
                             return (
                                 <details key={record.id} className="rx-disclosure">
-                                    <summary>Prescription #{record.id} · Superseded</summary>
+                                    <summary>Prescription #{record.number} · Superseded</summary>
                                     <p>
                                         Issued by {record.issuedBy} ·{' '}
                                         {record.issuedAt && (
@@ -284,18 +291,28 @@ function RevisionDetails({ record }: { record: Prescription }) {
     return (
         <p className="rx-revision-note">
             {record.revisionKind === 'reissue' ? 'Reissued unchanged from' : 'Replaces'} prescription #
-            {record.supersedesId}. Reason: {record.revisionReason}
+            {record.supersedesNumber}. Reason: {record.revisionReason}
         </p>
     );
 }
 
-function PrescriptionEditor({ path, initial, onCancel }: { path: string; initial: Draft; onCancel?: () => void }) {
+function PrescriptionEditor({
+    path,
+    initial,
+    replacesNumber,
+    onCancel,
+}: {
+    path: string;
+    initial: Draft;
+    replacesNumber?: number;
+    onCancel?: () => void;
+}) {
     const form = useForm<Draft>(initial);
     const [reviewing, setReviewing] = useState(false);
     const heading = useRef<HTMLHeadingElement>(null);
     const editForm = useRef<HTMLFormElement>(null);
     const errors = form.errors as Record<string, string | undefined>;
-    const replacing = initial.supersedesId > 0;
+    const replacing = initial.supersedesId !== null;
     const general = errors.version || errors.review || errors.intent || errors.revisionReason;
 
     function submit(intent: Draft['intent']) {
@@ -366,7 +383,7 @@ function PrescriptionEditor({ path, initial, onCancel }: { path: string; initial
                 if (!replacing && !form.processing && !errors.version) submit('draft');
             }}
         >
-            <h2>{replacing ? `Replace prescription #${initial.supersedesId}` : 'Prescription draft'}</h2>
+            <h2>{replacing ? `Replace prescription #${replacesNumber}` : 'Prescription draft'}</h2>
             <p className="clinic-muted">
                 {replacing
                     ? 'Start from the current issued prescription. It remains in history, along with any orders already linked to it.'

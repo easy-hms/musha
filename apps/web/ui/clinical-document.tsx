@@ -10,8 +10,8 @@ type Eye = {
     addHundredths: number | null;
 };
 type Props = {
-    recordId: number;
-    visitId: number;
+    recordNumber: number;
+    visitId: string;
     issuedAt: string;
     issuer: string | null;
     patientName: string;
@@ -32,7 +32,7 @@ export default function ClinicalDocument(props: Props) {
     const title = prescription ? 'Spectacle prescription' : 'Clinical referral';
     return (
         <main className="clinical-document">
-            <Head title={`${title} #${props.recordId}`} />
+            <Head title={`${title} #${props.recordNumber}`} />
             <nav className="clinical-document-actions" aria-label="Document actions">
                 <Link
                     className="clinic-button clinic-secondary"
@@ -49,7 +49,7 @@ export default function ClinicalDocument(props: Props) {
                     <p>{clinicName}</p>
                     <h1>{title}</h1>
                     <p>
-                        Record #{props.recordId} · Issued{' '}
+                        Record #{props.recordNumber} · Issued{' '}
                         <time dateTime={props.issuedAt}>{clinicTime.date(props.issuedAt)}</time>
                     </p>
                 </header>

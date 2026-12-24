@@ -5,23 +5,25 @@ import { useClinicTime } from '../../ui/clinic-time';
 import './invoice.css';
 
 interface Invoice {
-    id: number;
+    id: string;
+    number: number;
     currency: string;
     totalMinor: number;
     paidMinor: number;
     voidedAt: string | null;
-    replacesId: number | null;
+    replacesId: string | null;
+    replacesNumber: number | null;
 }
 interface Payment {
-    id: number;
+    id: string;
     amountMinor: number;
     recordedBy: string;
     createdAt: string;
 }
 export interface InvoicePanelProps {
-    visitId: number;
+    visitId: string;
     invoice: Invoice | null;
-    lines: { id: number; description: string; amountMinor: number }[] | null;
+    lines: { id: string; description: string; amountMinor: number }[] | null;
     payments: Payment[] | null;
     currencies: string[];
     submissionKey: string;
@@ -31,7 +33,7 @@ export interface InvoicePanelProps {
     canCorrectInvoice: boolean;
     activeOrder: boolean;
     invoiceHistory: Invoice[] | null;
-    replacementInvoiceId: number;
+    replacementInvoice: Invoice | null;
     viewingInvoiceHistory: boolean;
 }
 
@@ -56,7 +58,7 @@ export function InvoicePanel({
     canCorrectInvoice,
     activeOrder,
     invoiceHistory,
-    replacementInvoiceId,
+    replacementInvoice,
     viewingInvoiceHistory,
 }: InvoicePanelProps) {
     const clinicTime = useClinicTime();
@@ -75,7 +77,9 @@ export function InvoicePanel({
                     <ul className="clinic-stack">
                         {invoiceHistory?.map((entry) => (
                             <li key={entry.id}>
-                                <Link href={`${workspace}&invoice=${entry.id}`}>View voided invoice #{entry.id}</Link>
+                                <Link href={`${workspace}&invoice=${entry.id}`}>
+                                    View voided invoice #{entry.number}
+                                </Link>
                             </li>
                         ))}
                     </ul>
@@ -84,8 +88,10 @@ export function InvoicePanel({
             {invoice && money ? (
                 <div className="clinic-workspace">
                     <section className="clinic-card invoice-summary" aria-labelledby="invoice-title">
-                        <h3 id="invoice-title">Invoice #{invoice.id}</h3>
-                        {invoice.replacesId && <p className="clinic-muted">Replaces invoice #{invoice.replacesId}</p>}
+                        <h3 id="invoice-title">Invoice #{invoice.number}</h3>
+                        {invoice.replacesNumber && (
+                            <p className="clinic-muted">Replaces invoice #{invoice.replacesNumber}</p>
+                        )}
                         <dl className="invoice-hero">
                             <div>
                                 <dt>Outstanding balance</dt>
@@ -225,11 +231,11 @@ export function InvoicePanel({
                     </div>
                 </div>
             ) : null}
-            {(!invoice || replacementInvoiceId > 0) && (
+            {(!invoice || replacementInvoice) && (
                 <section className="clinic-card clinic-stack">
                     <h3>
-                        {replacementInvoiceId
-                            ? `Replace voided invoice #${replacementInvoiceId}`
+                        {replacementInvoice
+                            ? `Replace voided invoice #${replacementInvoice.number}`
                             : 'Create consultation invoice'}
                     </h3>
                     <p className="clinic-muted">
@@ -245,7 +251,9 @@ export function InvoicePanel({
                     >
                         {({ errors, processing }) => (
                             <>
-                                <input type="hidden" name="replacesId" value={replacementInvoiceId} />
+                                {replacementInvoice && (
+                                    <input type="hidden" name="replacesId" value={replacementInvoice.id} />
+                                )}
                                 <div className="clinic-field">
                                     <label htmlFor="invoice-currency">Currency</label>
                                     <select
@@ -274,7 +282,7 @@ export function InvoicePanel({
                                 <MoneyField label="Consultation fee" error={errors.amount} />
                                 <div className="clinic-actions">
                                     <button type="submit" className="clinic-button" disabled={processing}>
-                                        {replacementInvoiceId ? 'Create replacement invoice' : 'Create invoice'}
+                                        {replacementInvoice ? 'Create replacement invoice' : 'Create invoice'}
                                     </button>
                                 </div>
                             </>

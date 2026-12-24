@@ -4,14 +4,15 @@ import { RowActions } from '../../ui/row-actions';
 import { DropdownMenuFormItem } from '../../ui/dropdown-menu';
 
 export interface PatientRow {
-    id: number;
+    id: string;
+    number: number;
     firstName: string;
     lastName: string;
     birthDate: string;
-    activeVisitId: number | null;
+    activeVisitId: string | null;
     lastVisit: string | null;
     archivedAt: string | null;
-    mergedIntoId: number | null;
+    mergedIntoId: string | null;
 }
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -33,14 +34,14 @@ export const patientColumns = [
                         {getValue()}
                     </Link>
                     <span className="patient-identity-meta clinic-muted">
-                        #{row.original.id} · Born <DateValue value={row.original.birthDate} />
+                        #{row.original.number} · Born <DateValue value={row.original.birthDate} />
                     </span>
                 </span>
             </span>
         ),
     }),
-    column.accessor('id', {
-        header: 'Patient ID',
+    column.accessor('number', {
+        header: 'Patient number',
         meta: { className: 'patient-col-optional' },
         cell: ({ getValue }) => <span className="patient-id">#{getValue()}</span>,
     }),

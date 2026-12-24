@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 
@@ -19,7 +20,7 @@ func TestExamHealthValidatesAndFinalizesWithTheSameRevision(t *testing.T) {
 	staff := client.ActingAs(&clinician)
 	visitID := insertExamFixture(t, client.Context(), "visits", db.Values{"stage": visits.Consulting})
 	examID := insertExamFixture(t, client.Context(), "optometry_exams", db.Values{"visit_id": visitID})
-	page := fmt.Sprintf("/visits/%d", visitID)
+	page := fmt.Sprintf("/visits/%s", visitID)
 	action := page + "/exam"
 	vision := map[string]any{"coverDistance": "Synthetic distance cover result", "nearPoint": "8 cm break / 12 cm recovery"}
 	findings := []map[string]any{
@@ -76,7 +77,7 @@ func TestPreviousExamIncludesOnlyEarlierFinalizedMeasurementsForThePatient(t *te
 	reception := client.Create(users.Factory)
 	patientID := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Demo", "last_name": "Patient", "birth_date": "1970-01-01"})
 	otherID := insertExamFixture(t, ctx, "patients", db.Values{"first_name": "Other", "last_name": "Patient", "birth_date": "1970-01-01"})
-	makeFinalized := func(patientID int64) (int64, int64) {
+	makeFinalized := func(patientID uuid.UUID) (uuid.UUID, uuid.UUID) {
 		visitID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.ConsultationCompleted, "patient_id": patientID})
 		examID := insertExamFixture(t, ctx, "optometry_exams", db.Values{"visit_id": visitID, "finalized_at": time.Now().UTC()})
 		return visitID, examID
@@ -92,7 +93,7 @@ func TestPreviousExamIncludesOnlyEarlierFinalizedMeasurementsForThePatient(t *te
 	currentID := insertExamFixture(t, ctx, "visits", db.Values{"stage": visits.Consulting, "patient_id": patientID})
 	insertExamFixture(t, ctx, "optometry_exams", db.Values{"visit_id": currentID})
 	makeFinalized(patientID)
-	page := fmt.Sprintf("/visits/%d", currentID)
+	page := fmt.Sprintf("/visits/%s", currentID)
 	client.ActingAs(&clinician).Get(page).AssertOK().AssertProp("previousExam.visitId", previousID).
 		AssertPropCount("previousExam.readings", 1).AssertProp("previousExam.readings.0.sphereHundredths", 0).
 		AssertProp("previousExam.pressures.0.iopHundredths", 1550).AssertPropMissing("previousExam.pressures.0.retina").
@@ -100,11 +101,7 @@ func TestPreviousExamIncludesOnlyEarlierFinalizedMeasurementsForThePatient(t *te
 	client.ActingAs(&reception).Get(page).AssertForbidden()
 }
 
-func insertExamFixture(t *testing.T, ctx context.Context, table string, values db.Values) int64 {
+func insertExamFixture(t *testing.T, ctx context.Context, table string, values db.Values) uuid.UUID {
 	t.Helper()
-	identifier, err := db.Table(table).InsertGetID(ctx, values)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return identifier
+	return tests.Insert(t, ctx, table, values)
 }

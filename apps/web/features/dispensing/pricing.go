@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -24,11 +25,11 @@ type lensPackage struct {
 }
 
 type lensBand struct {
-	ID          int64 `json:"id"`
-	LensID      int64 `json:"lensId"`
-	MaxSphere   int64 `json:"maxSphere"`
-	MaxCylinder int64 `json:"maxCylinder"`
-	Price       int64 `json:"priceMinor" db:"price_minor"`
+	ID          uuid.UUID `json:"id"`
+	LensID      uuid.UUID `json:"lensId"`
+	MaxSphere   int64     `json:"maxSphere"`
+	MaxCylinder int64     `json:"maxCylinder"`
+	Price       int64     `json:"priceMinor" db:"price_minor"`
 }
 
 func lensBands() *db.Query {
@@ -69,7 +70,7 @@ func quoteOptions(ctx context.Context, currency string, issued *prescriptions.Is
 	if err != nil {
 		return nil, err
 	}
-	byLens := make(map[int64][]lensBand)
+	byLens := make(map[uuid.UUID][]lensBand)
 	for _, band := range bands {
 		byLens[band.LensID] = append(byLens[band.LensID], band)
 	}
@@ -92,8 +93,8 @@ func registerPricing(admin *routing.Router) {
 	admin.Post(path+"/tint", updateTint).Name("administration.pricing.tint.update")
 }
 
-func pricingID(request *web.Request, parameter string) int64 {
-	identifier, _ := strconv.ParseInt(request.PathValue(parameter), 10, 64)
+func pricingID(request *web.Request, parameter string) uuid.UUID {
+	identifier, _ := uuid.Parse(request.PathValue(parameter))
 	return identifier
 }
 
@@ -148,9 +149,9 @@ func storePriceBand(request *web.Request) *web.Response {
 	if !exists {
 		return web.Abort(404)
 	}
-	_, err = db.Exec(request, `INSERT INTO lens_price_bands (lens_id, max_sphere, max_cylinder, price_minor) VALUES (?, ?, ?, ?)
+	_, err = db.Exec(request, `INSERT INTO lens_price_bands (id, lens_id, max_sphere, max_cylinder, price_minor) VALUES (?, ?, ?, ?, ?)
 		ON CONFLICT (lens_id, max_sphere, max_cylinder) DO UPDATE SET price_minor = excluded.price_minor`,
-		identifier, hundredths(input.Sphere), hundredths(input.Cylinder), price)
+		uuid.NewV7(), identifier, hundredths(input.Sphere), hundredths(input.Cylinder), price)
 	return pricingResponse(request, identifier, err, "Lens price band saved.")
 }
 
@@ -184,7 +185,7 @@ func updateTint(request *web.Request) *web.Response {
 	return pricingResponse(request, identifier, err, "Tint surcharge saved.")
 }
 
-func pricingResponse(request *web.Request, identifier int64, err error, notice string) *web.Response {
+func pricingResponse(request *web.Request, identifier uuid.UUID, err error, notice string) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}

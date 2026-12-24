@@ -1,6 +1,10 @@
 package visits
 
-import "go.laravel.com/model"
+import (
+	"uuid"
+
+	"go.laravel.com/model"
+)
 
 const (
 	Consulting            = "consulting"
@@ -9,10 +13,11 @@ const (
 
 type Visit struct {
 	model.Model
-	ID        int64  `json:"id"`
-	Stage     string `json:"stage"`
-	Version   int64  `json:"version"`
-	PatientID *int64 `json:"patientId" db:"patient_id"`
+	ID        uuid.UUID  `json:"id"`
+	Number    int64      `json:"number"`
+	Stage     string     `json:"stage"`
+	Version   int64      `json:"version"`
+	PatientID *uuid.UUID `json:"patientId" db:"patient_id"`
 }
 
 func (visit Visit) canCompleteConsultation() bool {

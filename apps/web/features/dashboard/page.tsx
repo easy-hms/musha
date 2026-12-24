@@ -8,11 +8,11 @@ interface Props {
     appointmentWeek: AppointmentDay[];
     actionable: number;
     unpaid: number;
-    invoiceRows: { id: number; visitId: number; currency: string; balanceMinor: number }[];
+    invoiceRows: { id: string; number: number; visitId: string; currency: string; balanceMinor: number }[];
     invoicePage: number;
     invoicePages: number;
     labCount: number;
-    labRows: { visitId: number; status: string }[];
+    labRows: { visitId: string; visitNumber: number; status: string }[];
     lowStock: number | null;
 }
 
@@ -90,7 +90,7 @@ export default function Dashboard({
                                         className="clinic-link"
                                         href={`/visits/${invoice.visitId}/dispensing-billing?section=invoice`}
                                     >
-                                        Invoice #{invoice.id}
+                                        Invoice #{invoice.number}
                                     </Link>
                                     <span className="tabular-nums">
                                         {new Intl.NumberFormat(undefined, {
@@ -140,7 +140,7 @@ export default function Dashboard({
                             {labRows.map((order) => (
                                 <li key={order.visitId} className="flex flex-wrap justify-between gap-2 py-2">
                                     <Link className="clinic-link" href={`/visits/${order.visitId}/lab`}>
-                                        Visit #{order.visitId}
+                                        Visit #{order.visitNumber}
                                     </Link>
                                     <span>{order.status === 'remake' ? 'Remake needed' : 'Lab job cancelled'}</span>
                                 </li>

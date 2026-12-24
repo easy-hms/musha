@@ -3,7 +3,8 @@ import { eyes, measurementFields, readingDraft, type SavedReading } from './exam
 import { ocularDraft, type SavedOcular } from './health-data';
 
 export interface PreviousExam {
-    visitId: number;
+    visitId: string;
+    visitNumber: number;
     finalizedAt: string;
     readings: SavedReading[] | null;
     pressures: Pick<SavedOcular, 'eye' | 'notExamined' | 'iopHundredths' | 'iopMethod' | 'iopTime'>[] | null;
@@ -24,7 +25,7 @@ export function PreviousExamPanel({ previous }: { previous: PreviousExam | null 
                 <>
                     <div>
                         <Link className="exam-link" href={`/visits/${previous.visitId}`}>
-                            Open visit #{previous.visitId}
+                            Open visit #{previous.visitNumber}
                         </Link>
                         <p className="clinic-muted">
                             Finalized{' '}

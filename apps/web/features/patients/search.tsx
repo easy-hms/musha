@@ -3,7 +3,7 @@ import { FilterDateRange, FilterPanel } from '../../ui/filter-panel';
 
 export type PatientFilters = {
     name: string;
-    patientId: string;
+    number: string;
     birthDate: string;
     status: string;
     lastVisitFrom: string;
@@ -12,7 +12,7 @@ export type PatientFilters = {
 
 export const emptyFilters: PatientFilters = {
     name: '',
-    patientId: '',
+    number: '',
     birthDate: '',
     status: 'all',
     lastVisitFrom: '',
@@ -30,7 +30,7 @@ const statusOptions = [
 export function filterLabels(filters: PatientFilters) {
     return [
         filters.name && `Name: ${filters.name}`,
-        filters.patientId && `ID: #${filters.patientId}`,
+        filters.number && `Patient #${filters.number}`,
         filters.birthDate && `Born: ${filters.birthDate}`,
         filters.status !== 'all' && statusOptions.find(({ value }) => value === filters.status)?.label,
         filters.lastVisitFrom && `Last visit from: ${filters.lastVisitFrom}`,
@@ -57,7 +57,7 @@ export function PatientSearch({
             label="Patient search filters"
             active={filterLabels(applied)}
             onOpen={() => setDraft(applied)}
-            onApply={() => onApply({ ...draft, name: draft.name.trim(), patientId: draft.patientId.trim() })}
+            onApply={() => onApply({ ...draft, name: draft.name.trim(), number: draft.number.trim() })}
             onClear={() => {
                 setDraft(emptyFilters);
                 onApply(emptyFilters);
@@ -78,17 +78,17 @@ export function PatientSearch({
                     />
                 </div>
                 <div className="clinic-field">
-                    <label htmlFor="filter-id">Patient ID</label>
+                    <label htmlFor="filter-number">Patient number</label>
                     <input
-                        id="filter-id"
+                        id="filter-number"
                         type="text"
                         inputMode="numeric"
                         autoComplete="off"
                         placeholder="e.g. 1024"
                         pattern="0*[1-9][0-9]*"
                         maxLength={19}
-                        value={draft.patientId}
-                        onChange={(event) => update('patientId', event.target.value)}
+                        value={draft.number}
+                        onChange={(event) => update('number', event.target.value)}
                     />
                 </div>
                 <div className="clinic-field">

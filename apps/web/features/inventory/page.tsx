@@ -5,7 +5,7 @@ import { Empty } from '../../ui/empty';
 import { useClinicTime } from '../../ui/clinic-time';
 
 interface Frame {
-    id: number;
+    id: string;
     name: string;
     code: string;
     onHand: number;
@@ -15,11 +15,12 @@ interface Frame {
 }
 
 interface Movement {
-    id: number;
+    id: string;
     kind: keyof typeof movements;
     reason: string;
     actor: string | null;
-    orderId: number | null;
+    orderId: string | null;
+    orderNumber: number | null;
     onHandDelta: number;
     reservedDelta: number;
     onHandAfter: number;
@@ -190,7 +191,7 @@ export default function Inventory({
                                 <div className="min-w-0 wrap-break-word">
                                     <p className="font-medium">
                                         {movements[row.kind]}
-                                        {row.orderId ? ` · Order #${row.orderId}` : ''}
+                                        {row.orderNumber ? ` · Order #${row.orderNumber}` : ''}
                                     </p>
                                     <p>{row.reason}</p>
                                     <p className="text-clinic-muted">

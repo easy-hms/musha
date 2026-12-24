@@ -25,7 +25,7 @@ export default function CorrectIntakeEntry({
             <header className="clinic-heading">
                 <h1 id="correction-title">{title}</h1>
                 <p>
-                    {patient.firstName} {patient.lastName} · Patient #{patient.id}
+                    {patient.firstName} {patient.lastName} · Patient #{patient.number}
                 </p>
             </header>
             <section className="clinic-card patient-profile-form">

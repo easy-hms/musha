@@ -105,12 +105,12 @@ func TestBrowserCannotCreateOrChangeAnAdministrator(t *testing.T) {
 	path := "/administration/staff"
 	client.ActingAs(&staff).PostJSON(path, nil).AssertForbidden()
 	client.ActingAs(&staff).PostJSON(path+"/import", nil).AssertForbidden()
-	client.ActingAs(&staff).PostJSON(fmt.Sprintf("%s/%d/activation", path, staff.ID), nil).AssertForbidden()
+	client.ActingAs(&staff).PostJSON(fmt.Sprintf("%s/%s/activation", path, staff.ID), nil).AssertForbidden()
 	management := client.ActingAs(&admin)
 	management.PostJSON(path, map[string]string{
 		"name": "Escalation test", "email": "escalation@example.test", "role": users.Admin, "password": "A-long-test-password",
 	}).AssertUnprocessable().AssertInvalid("role")
-	management.PostJSON(fmt.Sprintf("%s/%d/access", path, admin.ID), map[string]string{"action": "disable"}).
+	management.PostJSON(fmt.Sprintf("%s/%s/access", path, admin.ID), map[string]string{"action": "disable"}).
 		AssertUnprocessable().AssertInvalid("action")
 	client.AssertDatabaseHas("users", db.Values{"id": admin.ID, "disabled_at": nil})
 }

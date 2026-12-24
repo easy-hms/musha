@@ -19,7 +19,7 @@ interface Props {
     summary: { total: number; checkedIn: number; new: number };
 }
 
-const defaultSort: SortingState = [{ id: 'id', desc: true }];
+const defaultSort: SortingState = [{ id: 'number', desc: true }];
 const defaultPage: PaginationState = { pageIndex: 0, pageSize: 10 };
 const noRows: PatientRow[] = [];
 
@@ -31,7 +31,7 @@ export default function Patients({ directory, summary }: Props) {
     const hasFilters = filterLabels(filters).length > 0;
     const isDefault =
         !hasFilters &&
-        sort.id === 'id' &&
+        sort.id === 'number' &&
         sort.desc &&
         pagination.pageIndex === 0 &&
         pagination.pageSize === defaultPage.pageSize;
@@ -47,7 +47,7 @@ export default function Patients({ directory, summary }: Props) {
                   desc: sort.desc,
                   status: filters.status,
                   search: filters.name || undefined,
-                  patientId: filters.patientId || undefined,
+                  number: filters.number || undefined,
                   birthDate: filters.birthDate || undefined,
                   lastVisitFrom: filters.lastVisitFrom || undefined,
                   lastVisitTo: filters.lastVisitTo || undefined,

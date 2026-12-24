@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/patients"
 )
 
@@ -17,7 +18,7 @@ func printIssued(request *web.Request) *web.Response {
 	if failure != nil {
 		return failure
 	}
-	identifier, err := request.PathInt("prescription")
+	identifier, err := clinic.PathID(request, "prescription")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -42,7 +43,7 @@ func printIssued(request *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("ui/clinical-document", inertia.Props{
-		"kind": "prescription", "recordId": issued.ID, "visitId": visit.ID, "issuedAt": issued.IssuedAt,
+		"kind": "prescription", "recordNumber": issued.Number, "visitId": visit.ID, "issuedAt": issued.IssuedAt,
 		"issuer": issued.IssuedBy, "patientName": patient.FirstName + " " + patient.LastName, "birthDate": patient.BirthDate,
 		"eyes": eyes, "instructions": issued.Instructions, "superseded": superseded,
 	})

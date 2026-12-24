@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
@@ -42,7 +43,7 @@ func Register(router *routing.Router, checkIn checkInPatient) {
 }
 
 func index(request *web.Request) *web.Response {
-	directory, err := listPatients(request, directoryQuery{Page: 1, Size: 10, Sort: "id", Desc: true, Status: "all"})
+	directory, err := listPatients(request, directoryQuery{Page: 1, Size: 10, Sort: "number", Desc: true, Status: "all"})
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -85,9 +86,18 @@ func show(request *web.Request) *web.Response {
 		}
 	}
 	referrals, err := intakeRecords("patient_referrals", patient.ID).Select(columns...).SelectExists(successor("patient_referrals"), "superseded").
+		SelectRaw("(SELECT number FROM visits WHERE visits.id = patient_referrals.visit_id) AS visit_number").
 		OrderByDesc("id").Get[referralRecord](request)
 	if err != nil {
 		return web.Fail(err)
+	}
+	var mergedIntoNumber *int64
+	if patient.MergedIntoID != nil {
+		number, err := db.Table("patients").WhereEq("id", *patient.MergedIntoID).Value[int64](request, "number")
+		if err != nil {
+			return web.Fail(err)
+		}
+		mergedIntoNumber = &number
 	}
 	activity, err := summarizeActivity(request, patient.ID)
 	if err != nil {
@@ -100,7 +110,7 @@ func show(request *web.Request) *web.Response {
 	return inertia.Render("features/patients/profile/page", inertia.Props{
 		"patient": patient, "phone": patient.Phone, "email": patient.Email,
 		"coverages": coverages, "referrals": referrals, "canViewVisit": canViewVisit, "today": ClinicNow(request).Format(time.DateOnly),
-		"documents": documents, "canManageReferral": canViewReferral,
+		"documents": documents, "canManageReferral": canViewReferral, "mergedIntoNumber": mergedIntoNumber,
 		"activity": activity, "demographicsChanges": changes,
 	})
 }

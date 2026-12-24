@@ -15,7 +15,7 @@ export async function register(page: Page, lastName: string) {
     await page.getByLabel('Last name', { exact: true }).fill(lastName);
     await page.getByLabel('Date of birth', { exact: true }).fill('1989-03-12');
     await button(page, 'Register patient').click();
-    await expect(page).toHaveURL(/\/patients\/\d+$/);
+    await expect(page).toHaveURL(/\/patients\/[0-9a-f-]{36}$/);
     return new URL(page.url()).pathname;
 }
 

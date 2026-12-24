@@ -3,6 +3,7 @@ package patients
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -17,12 +18,14 @@ import (
 )
 
 type activityEntry struct {
-	ID          int64      `json:"id"`
+	ID          uuid.UUID  `json:"id"`
+	Number      *int64     `json:"number,omitempty"`
 	StartsAt    *string    `json:"startsAt" db:"starts_at"`
 	CheckedInAt *time.Time `json:"-" db:"checked_in_at"`
 	Status      string     `json:"status"`
-	VisitID     *int64     `json:"visitId,omitempty" db:"visit_id"`
-	Replaces    *int64     `json:"replacesId,omitempty" db:"replaces_id"`
+	VisitID     *uuid.UUID `json:"visitId,omitempty" db:"visit_id"`
+	VisitNumber *int64     `json:"visitNumber,omitempty" db:"visit_number"`
+	Replaces    *uuid.UUID `json:"replacesId,omitempty" db:"replaces_id"`
 }
 
 type activitySummary struct {
@@ -31,7 +34,7 @@ type activitySummary struct {
 	Visits   []activityEntry `json:"visits"`
 }
 
-func summarizeActivity(ctx context.Context, patientID int64) (activitySummary, error) {
+func summarizeActivity(ctx context.Context, patientID uuid.UUID) (activitySummary, error) {
 	var summary activitySummary
 	now := clinicMinute(ctx)
 	upcoming, err := appointments(patientID).Where("starts_at", ">=", now).WhereEq("status", "scheduled").
@@ -176,12 +179,13 @@ func activityIndex(request *web.Request, isAppointments bool) *web.Response {
 	})
 }
 
-func appointments(patientID int64) *db.Query {
-	return db.Table("patient_appointments").WhereEq("patient_id", patientID).Select("id", "starts_at", "status", "visit_id", "replaces_id")
+func appointments(patientID uuid.UUID) *db.Query {
+	return db.Table("patient_appointments").WhereEq("patient_id", patientID).Select("id", "starts_at", "status", "visit_id", "replaces_id").
+		SelectRaw("(SELECT number FROM visits WHERE visits.id = patient_appointments.visit_id) AS visit_number")
 }
 
-func visitActivity(patientID int64) *db.Query {
-	return db.Table("visits").WhereEq("patient_id", patientID).Select("id").
+func visitActivity(patientID uuid.UUID) *db.Query {
+	return db.Table("visits").WhereEq("patient_id", patientID).Select("id", "number").
 		SelectRaw("stage AS status, checked_in_at")
 }
 

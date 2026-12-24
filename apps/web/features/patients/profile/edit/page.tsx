@@ -22,7 +22,7 @@ export default function EditPatient({ patient, phone, email, version, today }: P
             <header className="clinic-heading">
                 <h1>Edit patient details</h1>
                 <p>
-                    {patient.firstName} {patient.lastName} · Patient #{patient.id}
+                    {patient.firstName} {patient.lastName} · Patient #{patient.number}
                 </p>
             </header>
             <section className="clinic-card patient-profile-form" aria-labelledby="demographics-title">

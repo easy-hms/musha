@@ -3,7 +3,7 @@ import { Empty } from '../../../ui/empty';
 import { ClinicShell } from '../../../ui/clinic-shell';
 
 interface Lens {
-    id: number;
+    id: string;
     code: string;
     name: string;
     currency: string;
@@ -11,7 +11,7 @@ interface Lens {
     tintMinor: number;
 }
 interface Band {
-    id: number;
+    id: string;
     maxSphere: number;
     maxCylinder: number;
     priceMinor: number;

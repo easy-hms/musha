@@ -9,6 +9,7 @@ import (
 	"errors"
 	"strconv"
 	"time"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -21,9 +22,9 @@ import (
 const setupLinkLifetime = 48 * time.Hour
 
 type staffSetupLink struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Token string `json:"token"`
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name"`
+	Token string    `json:"token"`
 }
 
 func setupDigest(token string) string {
@@ -41,7 +42,7 @@ func issueStaffSetupLinks(request *web.Request) *web.Response {
 		return web.Invalid("ids", "Open Staff accounts through clinic HTTPS or on the host to generate setup links.")
 	}
 	input, err := request.Bind[struct {
-		IDs []int64 `json:"ids"`
+		IDs []uuid.UUID `json:"ids"`
 	}]()
 	if err != nil {
 		return web.Fail(err)
@@ -52,7 +53,7 @@ func issueStaffSetupLinks(request *web.Request) *web.Response {
 	var links []staffSetupLink
 	expires := time.Now().UTC().Add(setupLinkLifetime)
 	err = db.Transaction(request, func(ctx context.Context) error {
-		seen := map[int64]bool{}
+		seen := map[uuid.UUID]bool{}
 		for _, identifier := range input.IDs {
 			if seen[identifier] {
 				continue
@@ -109,7 +110,7 @@ func finishStaffSetup(request *web.Request) *web.Response {
 		return web.Invalid("setupToken", "This setup link is invalid. Ask the clinic administrator for another.")
 	}
 	matching := pendingStaff().WhereEq("setup_token_digest", setupDigest(input.Token))
-	identifier, err := matching.Where("setup_token_expires_at", ">", time.Now().UTC()).Value[int64](request, "id")
+	identifier, err := matching.Where("setup_token_expires_at", ">", time.Now().UTC()).Value[uuid.UUID](request, "id")
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Invalid("setupToken", "This setup link has expired or been used. Ask the clinic administrator for another.")
 	}

@@ -3,6 +3,7 @@ package optometry
 import (
 	"fmt"
 	"time"
+	"uuid"
 
 	"go.laravel.com/db"
 	"go.laravel.com/validation"
@@ -73,7 +74,7 @@ func (finding ocularInput) hasFindings() bool {
 		finding.IOP != nil || finding.IOPMethod != nil || finding.IOPTime != nil
 }
 
-func (finding ocularInput) values(examID int64) db.Values {
+func (finding ocularInput) values(examID uuid.UUID) db.Values {
 	return db.Values{
 		"exam_id": examID, "eye": finding.Eye, "not_examined": finding.NotExamined,
 		"anterior": finding.Anterior, "optic_nerve": finding.OpticNerve, "retina": finding.Retina,

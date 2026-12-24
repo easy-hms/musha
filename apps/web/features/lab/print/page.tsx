@@ -3,8 +3,8 @@ import '../../../ui/clinical-document.css';
 import { FittingSummary, type Fitting } from '../../dispensing/fitting';
 
 interface Props {
-    visitId: number;
-    orderId: number;
+    visitId: string;
+    orderNumber: number;
     frame: string;
     lens: string;
     fitting: Fitting | null;
@@ -21,11 +21,11 @@ function power(value: number | null | undefined) {
     return value == null ? '—' : `${value > 0 ? '+' : ''}${(value / 100).toFixed(2)}`;
 }
 
-export default function LabOrderPrint({ visitId, orderId, frame, lens, fitting, eyes }: Props) {
+export default function LabOrderPrint({ visitId, orderNumber, frame, lens, fitting, eyes }: Props) {
     const { name } = usePage<{ name: string }>().props;
     return (
         <main className="clinical-document">
-            <Head title={`Lab work order #${orderId}`} />
+            <Head title={`Lab work order #${orderNumber}`} />
             <nav className="clinical-document-actions" aria-label="Document actions">
                 <Link className="clinic-button clinic-secondary" href={`/visits/${visitId}/lab`}>
                     Back to lab order
@@ -37,7 +37,7 @@ export default function LabOrderPrint({ visitId, orderId, frame, lens, fitting, 
             <article className="clinical-document-paper">
                 <header>
                     <p>{name}</p>
-                    <h1>Lab work order #{orderId}</h1>
+                    <h1>Lab work order #{orderNumber}</h1>
                 </header>
                 <dl className="clinical-document-details">
                     <div>

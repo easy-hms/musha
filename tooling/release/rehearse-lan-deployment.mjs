@@ -196,7 +196,7 @@ try {
         referralSource: 'clinician', referralReferrer: 'Synthetic practice', referralReason: 'Synthetic referral',
     });
     const visit = new URL(registration.headers.location, origin).pathname;
-    assert.match(visit, /^\/visits\/\d+$/);
+    assert.match(visit, /^\/visits\/[0-9a-f-]{36}$/);
     const patientProps = await clinician.props(visit);
     const patient = `/patients/${patientProps.patientId ?? patientProps.visit?.patientId ?? patientProps.patient?.id}`;
     const referral = (await clinician.props(patient)).referrals[0].id;

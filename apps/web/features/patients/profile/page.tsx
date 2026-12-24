@@ -16,6 +16,7 @@ interface Props {
     demographicsChanges: DemographicsChange[] | null;
     documents: ReferralDocument[] | null;
     canManageReferral: boolean;
+    mergedIntoNumber: number | null;
 }
 
 export default function PatientProfile({
@@ -30,17 +31,18 @@ export default function PatientProfile({
     demographicsChanges,
     documents,
     canManageReferral,
+    mergedIntoNumber,
 }: Props) {
     const name = `${patient.firstName} ${patient.lastName}`;
     const profile = `/patients/${patient.id}`;
     return (
         <ClinicShell active="patients">
-            <Head title={`Patient #${patient.id}`} />
+            <Head title={`Patient #${patient.number}`} />
             <PatientBreadcrumb patient={patient} />
             <header className="clinic-heading clinic-heading-action">
                 <div>
                     <h1>{name}</h1>
-                    <p>Patient #{patient.id} · Overview</p>
+                    <p>Patient #{patient.number} · Overview</p>
                 </div>
                 <div className="clinic-actions">
                     <Link href={`${profile}/maintenance`} className="clinic-button clinic-secondary">
@@ -68,7 +70,7 @@ export default function PatientProfile({
                 <p className="clinic-badge">
                     {patient.mergedIntoId ? (
                         <Link href={`/patients/${patient.mergedIntoId}`} className="patient-text-link">
-                            Merged into patient #{patient.mergedIntoId}
+                            Merged into patient #{mergedIntoNumber}
                         </Link>
                     ) : (
                         'Archived · read-only patient profile'

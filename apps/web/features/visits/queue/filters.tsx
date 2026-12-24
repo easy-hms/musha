@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FilterDateRange, FilterPanel } from '../../../ui/filter-panel';
 
-export const emptyVisitFilters = { patientName: '', visitId: '', stage: 'all', from: '', to: '' };
+export const emptyVisitFilters = { patientName: '', visitNumber: '', stage: 'all', from: '', to: '' };
 export type VisitFilters = typeof emptyVisitFilters;
 
 export const stages: Record<string, string> = {
@@ -19,10 +19,10 @@ export const stages: Record<string, string> = {
     cancelled: 'Dispensing cancelled',
 };
 
-export function visitFilterLabels({ patientName, visitId, stage, from, to }: VisitFilters) {
+export function visitFilterLabels({ patientName, visitNumber, stage, from, to }: VisitFilters) {
     return [
         patientName && `Patient: ${patientName}`,
-        visitId && `Visit #${visitId}`,
+        visitNumber && `Visit #${visitNumber}`,
         stage !== 'all' && stages[stage],
         from && `Check-in from: ${from}`,
         to && `Check-in through: ${to}`,
@@ -42,7 +42,9 @@ export function VisitSearch({ applied, onApply }: { applied: VisitFilters; onApp
             label="Visit search filters"
             active={visitFilterLabels(applied)}
             onOpen={() => setDraft(applied)}
-            onApply={() => onApply({ ...draft, patientName: draft.patientName.trim(), visitId: draft.visitId.trim() })}
+            onApply={() =>
+                onApply({ ...draft, patientName: draft.patientName.trim(), visitNumber: draft.visitNumber.trim() })
+            }
             onClear={() => {
                 setDraft(emptyVisitFilters);
                 onApply(emptyVisitFilters);
@@ -63,7 +65,7 @@ export function VisitSearch({ applied, onApply }: { applied: VisitFilters; onApp
                     />
                 </div>
                 <div className="clinic-field">
-                    <label htmlFor="queue-visit">Visit ID</label>
+                    <label htmlFor="queue-visit">Visit number</label>
                     <input
                         id="queue-visit"
                         type="text"
@@ -72,8 +74,8 @@ export function VisitSearch({ applied, onApply }: { applied: VisitFilters; onApp
                         placeholder="e.g. 1024"
                         pattern="0*[1-9][0-9]*"
                         maxLength={19}
-                        value={draft.visitId}
-                        onChange={(event) => update('visitId', event.target.value)}
+                        value={draft.visitNumber}
+                        onChange={(event) => update('visitNumber', event.target.value)}
                     />
                 </div>
                 <div className="clinic-field">
