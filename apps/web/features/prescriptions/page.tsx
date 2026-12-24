@@ -2,6 +2,7 @@ import { Form, Head, Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { ClinicShell } from '../../ui/clinic-shell';
 import { VisitWorkspaceHeader } from '../visits/workspace-header';
+import { useClinicTime } from '../../ui/clinic-time';
 import './prescription.css';
 
 type Eye = 'right' | 'left';
@@ -86,6 +87,7 @@ export default function PrescriptionPage({
     history,
     progress,
 }: Props) {
+    const clinicTime = useClinicTime();
     const path = `/visits/${visitId}/prescription`;
     const finalized = Boolean(prescription?.issuedAt);
     const [replacementOf, setReplacementOf] = useState<number | null>(null);
@@ -129,7 +131,7 @@ export default function PrescriptionPage({
                                     <div>
                                         <p className="clinic-muted">Issued on</p>
                                         <time dateTime={prescription.issuedAt}>
-                                            {new Date(prescription.issuedAt).toLocaleString()}
+                                            {clinicTime.dateTime(prescription.issuedAt)}
                                         </time>
                                     </div>
                                 </footer>
@@ -259,7 +261,7 @@ export default function PrescriptionPage({
                                         Issued by {record.issuedBy} ·{' '}
                                         {record.issuedAt && (
                                             <time dateTime={record.issuedAt}>
-                                                {new Date(record.issuedAt).toLocaleString()}
+                                                {clinicTime.dateTime(record.issuedAt)}
                                             </time>
                                         )}
                                     </p>

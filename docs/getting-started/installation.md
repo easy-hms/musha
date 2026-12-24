@@ -25,7 +25,7 @@ The host needs:
 
 - 64-bit Windows, 64-bit Intel or AMD Linux, or macOS 13 or later
 - a fixed address on the clinic network, reserved in the router
-- the clinic's timezone set as the system timezone
+- the clinic's timezone set as the system timezone, so setup can suggest it
 - sleep turned off while the clinic is open
 
 You do not need Go, Node, or any other developer tool.
@@ -52,7 +52,7 @@ On Windows, run `Get-FileHash` on the ZIP and compare the result with its line i
 
 1. Right-click the ZIP, choose **Properties**, tick **Unblock**, and then extract it. PowerShell refuses to run scripts from a blocked ZIP. If SmartScreen appears, choose **More info**, then **Run anyway**.
 2. In an interactive PowerShell terminal, run `.\install.ps1`. Do not change your organization's PowerShell policy to do this.
-3. Create the first administrator when asked.
+3. Enter the clinic name and timezone, then create the first administrator when asked.
 4. Choose whether staff devices should connect over HTTPS. See [Bundled HTTPS](../hosting/lan-deployment.md#bundled-https-windows-and-linux).
 5. Start the clinic with the `start.ps1` command the installer prints, then open the sign-in address it prints.
 
@@ -62,7 +62,7 @@ The default location is `%LOCALAPPDATA%\Easy HMS Musha`.
 
 1. Extract the archive.
 2. In a terminal, run `./install.sh`.
-3. Create the first administrator when asked.
+3. Enter the clinic name and timezone, then create the first administrator when asked.
 4. Choose whether staff devices should connect over HTTPS. See [Bundled HTTPS](../hosting/lan-deployment.md#bundled-https-windows-and-linux).
 5. Start the clinic with the `start.sh` command the installer prints, then open the sign-in address it prints.
 
@@ -73,7 +73,7 @@ The default location is `$XDG_DATA_HOME/easy-hms-musha`, which is usually `~/.lo
 1. Open the `.pkg` and follow the installer.
 2. Open **Easy HMS Musha Console** from Applications.
 3. Choose **Open clinic** once the server starts.
-4. Enter the clinic name and create the first administrator.
+4. Enter the clinic name, check the clinic timezone, and create the first administrator.
 
 Closing the console window leaves the clinic running. Use **Quit launcher** to stop it. To let staff devices connect, enter an address under **Staff HTTPS address**. See the [desktop console](../hosting/desktop-console.md) guide.
 

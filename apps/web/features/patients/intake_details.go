@@ -94,7 +94,7 @@ func (input ReferralInput) hasData() bool {
 	return input.Source != nil || input.Referrer != nil || input.Date != nil || input.Reason != nil
 }
 
-func (input ReferralInput) validate(required bool) validation.Errors {
+func (input ReferralInput) validate(ctx context.Context, required bool) validation.Errors {
 	var invalid validation.Errors
 	if !required && !input.hasData() {
 		return nil
@@ -106,7 +106,7 @@ func (input ReferralInput) validate(required bool) validation.Errors {
 	}
 	if input.Date != nil {
 		date, err := time.Parse(time.DateOnly, *input.Date)
-		if err != nil || date.Year() < 1 || *input.Date > time.Now().Format(time.DateOnly) {
+		if err != nil || date.Year() < 1 || *input.Date > ClinicNow(ctx).Format(time.DateOnly) {
 			invalid.Add("referralDate", "Enter a valid referral date that is not in the future.")
 		}
 	}
@@ -180,7 +180,7 @@ func addReferral(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if invalid := input.validate(true); len(invalid) > 0 {
+	if invalid := input.validate(request, true); len(invalid) > 0 {
 		return web.InvalidErrors(invalid)
 	}
 	actor := users.CurrentUser(request).ID

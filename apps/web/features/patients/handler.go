@@ -53,8 +53,8 @@ func index(request *web.Request) *web.Response {
 	return inertia.Render("features/patients/page", inertia.Props{"directory": directory, "summary": summary})
 }
 
-func create(*web.Request) *web.Response {
-	return inertia.Render("features/patients/onboarding/page", inertia.Props{"today": time.Now().Format(time.DateOnly)})
+func create(request *web.Request) *web.Response {
+	return inertia.Render("features/patients/onboarding/page", inertia.Props{"today": ClinicNow(request).Format(time.DateOnly)})
 }
 
 func show(request *web.Request) *web.Response {
@@ -99,7 +99,7 @@ func show(request *web.Request) *web.Response {
 	}
 	return inertia.Render("features/patients/profile/page", inertia.Props{
 		"patient": patient, "phone": patient.Phone, "email": patient.Email,
-		"coverages": coverages, "referrals": referrals, "canViewVisit": canViewVisit, "today": time.Now().Format(time.DateOnly),
+		"coverages": coverages, "referrals": referrals, "canViewVisit": canViewVisit, "today": ClinicNow(request).Format(time.DateOnly),
 		"documents": documents, "canManageReferral": canViewReferral,
 		"activity": activity, "demographicsChanges": changes,
 	})

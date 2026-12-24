@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import { Empty } from '../../ui/empty';
+import { useClinicTime } from '../../ui/clinic-time';
 import './invoice.css';
 
 interface Invoice {
@@ -58,6 +59,7 @@ export function InvoicePanel({
     replacementInvoiceId,
     viewingInvoiceHistory,
 }: InvoicePanelProps) {
+    const clinicTime = useClinicTime();
     const path = `/visits/${visitId}/invoice`;
     const workspace = `/visits/${visitId}/dispensing-billing?section=invoice`;
     const balance = invoice && !invoice.voidedAt ? invoice.totalMinor - invoice.paidMinor : 0;
@@ -186,7 +188,7 @@ export function InvoicePanel({
                                                 <p className="clinic-muted">Cash · {payment.recordedBy}</p>
                                             </div>
                                             <time className="clinic-muted" dateTime={payment.createdAt}>
-                                                {new Date(payment.createdAt).toLocaleString()}
+                                                {clinicTime.dateTime(payment.createdAt)}
                                             </time>
                                         </li>
                                     ))}
@@ -211,7 +213,7 @@ export function InvoicePanel({
                                                 <p className="clinic-muted">
                                                     {event.recordedBy} ·{' '}
                                                     <time dateTime={event.createdAt}>
-                                                        {new Date(event.createdAt).toLocaleString()}
+                                                        {clinicTime.dateTime(event.createdAt)}
                                                     </time>
                                                 </p>
                                             </div>

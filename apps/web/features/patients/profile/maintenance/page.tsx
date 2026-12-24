@@ -2,6 +2,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ClinicShell } from '../../../../ui/clinic-shell';
 import { PatientBreadcrumb, type PatientIdentity } from '../dashboard';
+import { useClinicTime } from '../../../../ui/clinic-time';
 
 interface RecordEvent {
     id: number;
@@ -22,6 +23,7 @@ export default function PatientMaintenance({
     events: RecordEvent[] | null;
     canMerge: boolean;
 }) {
+    const clinicTime = useClinicTime();
     const path = `/patients/${patient.id}`;
     const restoring = Boolean(patient.archivedAt);
     const [targetId, setTargetId] = useState('');
@@ -150,7 +152,7 @@ export default function PatientMaintenance({
                                 <p>{event.reason}</p>
                                 <p className="clinic-muted">
                                     {event.actor} ·{' '}
-                                    <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time>
+                                    <time dateTime={event.createdAt}>{clinicTime.dateTime(event.createdAt)}</time>
                                 </p>
                                 {event.kind === 'merge' && event.patientId !== patient.id && (
                                     <Link className="patient-text-link" href={`/patients/${event.patientId}`}>

@@ -26,7 +26,7 @@ This guide covers what a host operator does before staff rely on Easy HMS Musha:
 These rules apply whichever proxy you use:
 
 1. Give the host a stable address on the clinic network and a local DNS name. Restrict access to the clinic network, and do not forward ports from the internet.
-2. Set the host's timezone to the clinic's timezone. Appointment days and cash reports use it.
+2. Set the host's timezone to the clinic's timezone. Setup suggests it, and the clinic stores its own timezone from then on. Appointment days and cash reports follow the stored one. See [Change the clinic timezone](../clinic/administration.md#change-the-clinic-timezone).
 3. Deploy the `clinic` executable and `public/` from the same release together. Keep `storage/` and `.env` outside anything an upgrade replaces. Run the clinic under a dedicated OS account.
 4. Keep `APP_ENV=production` and `APP_DEBUG=false`. Keep the `APP_KEY` generated at installation for the life of the clinic, including across restores.
 5. Bind the app to loopback. Only the HTTPS proxy listens on the clinic network.

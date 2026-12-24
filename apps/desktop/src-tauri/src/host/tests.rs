@@ -86,7 +86,7 @@ fn launcher_upgrade_keeps_the_clinic_and_requires_a_backup() {
         &client,
         setup_url,
         serde_json::json!({
-            "clinicName": "Synthetic Upgrade Clinic", "name": "First Admin", "email": EMAIL,
+            "clinicName": "Synthetic Upgrade Clinic", "timezone": "Africa/Harare", "name": "First Admin", "email": EMAIL,
             "password": PASSWORD, "passwordConfirmation": PASSWORD, "setupToken": token,
         }),
     );

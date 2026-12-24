@@ -8,6 +8,7 @@
     - [Staff and clinicians](#staff-and-clinicians)
     - [Administrators](#administrators)
 - [Reconcile the cash drawer](#reconcile-the-cash-drawer)
+- [Change the clinic timezone](#change-the-clinic-timezone)
 
 ## Introduction
 
@@ -67,3 +68,18 @@ Administrators open **Cash reconciliation**, choose the clinic day and currency,
 3. Save the count.
 
 Each saved count keeps its figures. If a payment or refund arrives after a count, the day is marked for a recount instead of changing history. Invoice corrections and voids are not cash movements, so they do not appear here. This screen never changes invoices or receipts.
+
+## Change the clinic timezone
+
+The clinic stores its timezone, such as `Africa/Harare`, when it is set up. Appointment days, the queue, lab lists, and cash counts follow it, whatever the host's own setting. Moving the database to another host keeps it.
+
+Change it only if it was set wrongly. From the clinic data directory that contains `.env`, run:
+
+```sh
+./clinic clinic:timezone Africa/Harare
+```
+
+On Windows, run `.\clinic.exe clinic:timezone Africa/Harare`. Use a name from the [IANA timezone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). The command rejects names it does not know.
+
+> [!WARNING]
+> Saved appointment times do not move. An appointment booked for 09:00 stays at 09:00 in the new timezone. Check the next few days of bookings after a change.

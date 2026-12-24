@@ -34,7 +34,7 @@ These are cheap before real clinic data exists, and expensive afterwards.
 | ID | Status | Work | Done when |
 | --- | --- | --- | --- |
 | DUN-01 | Open | Key every clinic table by UUIDv7, and add per-clinic display numbers. See [ADR 041](../architecture/decisions.md#adr-041--key-records-by-uuid-and-show-per-clinic-numbers). | No clinic migration uses `table.ID()`. Pages, printouts, and search use display numbers, and URLs use UUIDs. `npm run verify` and `npm run test:e2e` pass. |
-| DUN-02 | Open | Store the clinic UUID and IANA timezone at setup, and use the stored timezone for every local time. See [ADR 042](../architecture/decisions.md#adr-042--store-the-clinic-identity-and-timezone-in-the-database). | No SQL uses `'localtime'`, and no handler reads "today" from `time.Now()` or `time.Local`. A test with the host timezone different from the clinic's books, lists, and reconciles on the clinic's day. |
+| DUN-02 | Done | Store the clinic UUID and IANA timezone at setup, and use the stored timezone for every local time. See [ADR 042](../architecture/decisions.md#adr-042--store-the-clinic-identity-and-timezone-in-the-database). | No SQL uses `'localtime'`, and no handler reads "today" from `time.Now()` or `time.Local`. A test with the host timezone different from the clinic's books, lists, and reconciles on the clinic's day. |
 | DUN-03 | Open | Apply the sync rules in [ADR 043](../architecture/decisions.md#adr-043--keep-clinic-records-ready-to-sync) to existing code. Lens price bands are hard-deleted today. | No handler hard-deletes a patient, clinical, money, stock, or catalog row. Retired price bands keep their history. |
 
 ## B. Decisions to make before building the hub

@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Brand, focusFormError } from '../../../ui/clinic-shell';
 import { clearSetupToken, getSetupToken } from './launch-token';
 
@@ -23,11 +23,56 @@ const fields = [
     },
 ] as const;
 
+const timezoneField = { name: 'timezone', label: 'Clinic timezone' } as const;
+
+function browserTimezone() {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+function TimezoneField({ suggestion, message }: { suggestion: string; message?: string }) {
+    const identifier = `setup-${timezoneField.name}`;
+    const describedBy = [`${identifier}-hint`, message ? `${identifier}-error` : ''].filter(Boolean).join(' ');
+    return (
+        <div className="clinic-field">
+            <label htmlFor={identifier}>{timezoneField.label}</label>
+            <input
+                id={identifier}
+                name={timezoneField.name}
+                list={`${identifier}-options`}
+                defaultValue={suggestion}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={64}
+                required
+                aria-invalid={Boolean(message)}
+                aria-describedby={describedBy}
+            />
+            <datalist id={`${identifier}-options`}>
+                {Intl.supportedValuesOf('timeZone').map((zone) => (
+                    <option key={zone} value={zone} />
+                ))}
+            </datalist>
+            <p id={`${identifier}-hint`} className="clinic-muted">
+                Where the clinic is, such as Africa/Harare. Appointments, day lists, and cash counts follow it.
+            </p>
+            {message && (
+                <p id={`${identifier}-error`} className="clinic-error" tabIndex={-1} data-form-error>
+                    {message}
+                </p>
+            )}
+        </div>
+    );
+}
+
 export default function ClinicSetup({
     staffSetup = false,
     staffRecovery = false,
     recoveryBlocked = false,
+    hostTimezone = '',
 }: {
+    hostTimezone?: string;
     staffSetup?: boolean;
     staffRecovery?: boolean;
     recoveryBlocked?: boolean;
@@ -66,7 +111,7 @@ export default function ClinicSetup({
                     aria-labelledby="setup-title"
                     onInvalidCapture={({ target }) => {
                         if (!(target instanceof HTMLInputElement)) return;
-                        const field = fields.find(({ name }) => name === target.name);
+                        const field = [...fields, timezoneField].find(({ name }) => name === target.name);
                         if (!field) return;
                         setSubmissionError((current) => current || `${field.label}: ${target.validationMessage}`);
                     }}
@@ -134,36 +179,44 @@ export default function ClinicSetup({
                                                 .filter(Boolean)
                                                 .join(' ');
                                             return (
-                                                <div className="clinic-field" key={field.name}>
-                                                    <label htmlFor={identifier}>{field.label}</label>
-                                                    <input
-                                                        id={identifier}
-                                                        name={field.name}
-                                                        type={type}
-                                                        autoComplete={field.autocomplete}
-                                                        spellCheck={type === 'text'}
-                                                        minLength={type === 'password' ? 12 : undefined}
-                                                        maxLength={field.limit}
-                                                        required
-                                                        aria-invalid={Boolean(message)}
-                                                        aria-describedby={describedBy || undefined}
-                                                    />
-                                                    {hint && (
-                                                        <p id={hint} className="clinic-muted">
-                                                            Use at least 12 characters.
-                                                        </p>
+                                                <Fragment key={field.name}>
+                                                    <div className="clinic-field">
+                                                        <label htmlFor={identifier}>{field.label}</label>
+                                                        <input
+                                                            id={identifier}
+                                                            name={field.name}
+                                                            type={type}
+                                                            autoComplete={field.autocomplete}
+                                                            spellCheck={type === 'text'}
+                                                            minLength={type === 'password' ? 12 : undefined}
+                                                            maxLength={field.limit}
+                                                            required
+                                                            aria-invalid={Boolean(message)}
+                                                            aria-describedby={describedBy || undefined}
+                                                        />
+                                                        {hint && (
+                                                            <p id={hint} className="clinic-muted">
+                                                                Use at least 12 characters.
+                                                            </p>
+                                                        )}
+                                                        {message && (
+                                                            <p
+                                                                id={`${identifier}-error`}
+                                                                className="clinic-error"
+                                                                tabIndex={-1}
+                                                                data-form-error
+                                                            >
+                                                                {message}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    {field.name === 'clinicName' && (
+                                                        <TimezoneField
+                                                            suggestion={hostTimezone || browserTimezone()}
+                                                            message={errors.timezone}
+                                                        />
                                                     )}
-                                                    {message && (
-                                                        <p
-                                                            id={`${identifier}-error`}
-                                                            className="clinic-error"
-                                                            tabIndex={-1}
-                                                            data-form-error
-                                                        >
-                                                            {message}
-                                                        </p>
-                                                    )}
-                                                </div>
+                                                </Fragment>
                                             );
                                         })}
                                     {(submissionError || errors.setupToken) && (

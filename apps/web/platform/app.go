@@ -1,8 +1,6 @@
 package platform
 
 import (
-	"database/sql"
-	"errors"
 	"os"
 
 	laravel "go.laravel.com"
@@ -16,6 +14,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/features/clinic"
 	"app/features/dispensing"
 	"app/features/users"
 )
@@ -32,6 +31,7 @@ func Options() laravel.Options {
 				m.Proxies = []string{"127.0.0.1"}
 			}
 			m.Web.Append(web.MiddlewareFunc(privateResponses))
+			m.Web.Append(web.MiddlewareFunc(clinic.Middleware))
 			m.Web.Append(auth.Session[users.User]{})
 			m.Web.Append(web.MiddlewareFunc(users.EnsureStaffSession))
 
@@ -63,7 +63,7 @@ func Options() laravel.Options {
 			&users.StaffAccountCommand{Action: "disable"}, &users.StaffAccountCommand{Action: "enable"},
 			&users.StaffAccountCommand{Action: "revoke-sessions"},
 			&users.ResetStaffPassword{},
-			&clinicBackup{}, &lanConfigure{},
+			&clinicBackup{}, &lanConfigure{}, &clinic.SetTimezoneCommand{},
 		},
 		Schedule:  scheduleCommands,
 		Listeners: []laravel.Listener{laravel.Listen(handleExample)},
@@ -75,11 +75,15 @@ func share(r *web.Request) (inertia.Props, error) {
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
 	}
-	clinic, err := db.Table("clinic_installation").WhereEq("id", 1).Value[string](r, "name")
-	if err == nil {
-		props["name"], props["clinicName"] = clinic, clinic
-	} else if !errors.Is(err, sql.ErrNoRows) {
+	installation, err := clinic.Load(r)
+	if err != nil {
 		return nil, err
+	}
+	if installation.Name != nil {
+		props["name"], props["clinicName"] = *installation.Name, *installation.Name
+	}
+	if installation.Timezone != nil {
+		props["clinicTimezone"] = *installation.Timezone
 	}
 	if user := users.CurrentUser(r); user != nil {
 		props["staffName"] = user.Name

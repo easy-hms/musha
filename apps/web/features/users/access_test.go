@@ -79,12 +79,15 @@ func TestHostProvisionedAdminCanSignInAndBeDisabled(t *testing.T) {
 	const email = "administrator@example.test"
 	const password = "A-test-password-for-admin"
 	client.Command("staff:add-admin",
+		laraveltest.Answer("Clinic name", "Synthetic Optometry"),
+		laraveltest.Answer("Clinic timezone", "Africa/Harare"),
 		laraveltest.Answer("Staff name", "Billing Administrator"),
 		laraveltest.Answer("Staff email", email),
 		laraveltest.Answer("Choose a password (12–72 bytes)", password),
 		laraveltest.Answer("Repeat the password", password),
 	).AssertSuccessful()
 	client.AssertDatabaseHas("users", db.Values{"email": email, "role": users.Admin})
+	client.AssertDatabaseHas("clinic_installation", db.Values{"name": "Synthetic Optometry", "timezone": "Africa/Harare"})
 	credentials := url.Values{"email": {email}, "password": {password}}
 	client.Post("/login", credentials).AssertRedirect("/visits").AssertAuthenticated()
 	client.Get("/patients").AssertOK()

@@ -4,6 +4,7 @@ import { Empty } from '../../ui/empty';
 import { FittingSummary, type Fitting } from '../dispensing/fitting';
 import { VisitProgress } from '../visits/progress';
 import { FulfillmentPanel, labStatus, type FulfillmentAction, type FulfillmentEvent } from './fulfillment-panel';
+import { useClinicTime } from '../../ui/clinic-time';
 
 interface Products {
     id: number;
@@ -61,6 +62,7 @@ export default function LabOrder({
     fulfillmentEvents = [],
     historicalOrder,
 }: Props) {
+    const clinicTime = useClinicTime();
     const visit = `/visits/${visitId}`;
     const products = order ?? candidate;
     const unconfirmed = !candidate?.confirmedAt;
@@ -157,8 +159,7 @@ export default function LabOrder({
                         <>
                             <p>
                                 Added by {order.submittedBy} on{' '}
-                                <time dateTime={order.submittedAt}>{new Date(order.submittedAt).toLocaleString()}</time>
-                                .
+                                <time dateTime={order.submittedAt}>{clinicTime.dateTime(order.submittedAt)}</time>.
                             </p>
                             {historicalOrder && <Link href={`${visit}/lab`}>Back to current lab workspace</Link>}
                             {!historicalOrder && !order.handedOverAt && order.fulfillmentStatus !== 'cancelled' && (
@@ -188,9 +189,7 @@ export default function LabOrder({
                             {order.handedOverAt ? (
                                 <p>
                                     {order.handoverMethod === 'delivered' ? 'Delivered' : 'Collected'} on{' '}
-                                    <time dateTime={order.handedOverAt}>
-                                        {new Date(order.handedOverAt).toLocaleString()}
-                                    </time>
+                                    <time dateTime={order.handedOverAt}>{clinicTime.dateTime(order.handedOverAt)}</time>
                                     .
                                 </p>
                             ) : canHandover ? (

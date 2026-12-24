@@ -17,6 +17,8 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/features/clinic"
 )
 
 func RegisterSetup(router *routing.Router, token string) {
@@ -40,10 +42,6 @@ func localSetupRequest(request *web.Request) bool {
 }
 
 func setupComplete(ctx context.Context) (bool, error) {
-	configured, err := db.Table("clinic_installation").Exists(ctx)
-	if configured || err != nil {
-		return configured, err
-	}
 	return db.Table("users").Exists(ctx)
 }
 
@@ -58,11 +56,12 @@ func showSetup(request *web.Request) *web.Response {
 	if complete {
 		return web.RedirectRoute("login")
 	}
-	return inertia.Render("features/users/setup/page", nil).WithHeader("Referrer-Policy", "no-referrer")
+	return inertia.Render("features/users/setup/page", inertia.Props{"hostTimezone": clinic.HostTimezone()}).WithHeader("Referrer-Policy", "no-referrer")
 }
 
 type setupInput struct {
 	ClinicName   string `json:"clinicName"`
+	Timezone     string `json:"timezone"`
 	Name         string `json:"name"`
 	Email        string `json:"email" transform:"lowercase"`
 	Password     string `json:"password"`
@@ -72,7 +71,8 @@ type setupInput struct {
 
 func (input *setupInput) Rules() validation.Rules {
 	return validation.For(input,
-		rule.Field(&input.ClinicName, rule.Required, rule.Max(100)), rule.Field(&input.Name, rule.Required, rule.Max(120)),
+		rule.Field(&input.ClinicName, rule.Required, rule.Max(100)), rule.Field(&input.Timezone, rule.Required, rule.Max(64)),
+		rule.Field(&input.Name, rule.Required, rule.Max(120)),
 		rule.Field(&input.Email, rule.Required, rule.Email, rule.Max(254)),
 		rule.Field(&input.Password, rule.Required), rule.Field(&input.Confirmation, rule.Required))
 }
@@ -101,9 +101,12 @@ func storeSetup(request *web.Request, token string) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	clinic, name := strings.TrimSpace(input.ClinicName), strings.TrimSpace(input.Name)
-	if clinic == "" {
+	clinicName, name := strings.TrimSpace(input.ClinicName), strings.TrimSpace(input.Name)
+	if clinicName == "" {
 		return web.Invalid("clinicName", "Enter your clinic name.")
+	}
+	if !clinic.ValidTimezone(input.Timezone) {
+		return web.Invalid("timezone", "Choose the clinic's timezone.")
 	}
 	if name == "" {
 		return web.Invalid("name", "Enter your name.")
@@ -130,7 +133,8 @@ func storeSetup(request *web.Request, token string) *web.Response {
 		if err := model.Create(ctx, &user); err != nil {
 			return err
 		}
-		return db.Table("clinic_installation").Insert(ctx, db.Values{"id": 1, "name": clinic})
+		_, err = db.Table("clinic_installation").WhereEq("id", 1).Update(ctx, db.Values{"name": clinicName, "timezone": input.Timezone})
+		return err
 	})
 	if errors.Is(err, errSetupComplete) {
 		return web.Abort(404)
