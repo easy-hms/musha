@@ -3,16 +3,16 @@
 	persist_config off
 	auto_https disable_redirects
 	skip_install_trust
-	storage file_system {$LARA_DEV_CADDY_STORAGE:storage/framework/caddy}
+	storage file_system {$EASY_HMS_MUSHA_DEV_CADDY_STORAGE:storage/framework/caddy}
 }
 
-https://localhost:{$LARA_DEV_HTTPS_PORT:8443} {
+https://localhost:{$EASY_HMS_MUSHA_DEV_HTTPS_PORT:8443} {
 	bind 127.0.0.1
 	tls internal
 
 	@vite path /__vite /__vite/*
 	handle @vite {
-		reverse_proxy 127.0.0.1:{$LARA_DEV_VITE_PORT:5173}
+		reverse_proxy 127.0.0.1:{$EASY_HMS_MUSHA_DEV_VITE_PORT:5173}
 	}
 
 	handle {

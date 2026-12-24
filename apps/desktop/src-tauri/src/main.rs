@@ -193,7 +193,7 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            let data = app.path().data_dir()?.join("Lara LAN Desktop");
+            let data = app.path().data_dir()?.join("Easy HMS Musha Console");
             let payload = app.path().resource_dir()?.join("clinic");
             let handle = app.handle().clone();
             app.manage(Arc::new(Mutex::new(Host::new(
@@ -206,7 +206,7 @@ fn main() {
             let menu = Menu::with_items(app, &[&show])?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("Lara LAN clinic host")
+                .tooltip("Easy HMS Musha clinic host")
                 .on_menu_event(|app, event| {
                     if event.id().as_ref() == "show" {
                         show_console(app);
@@ -250,7 +250,7 @@ fn main() {
             install_update
         ])
         .build(tauri::generate_context!())
-        .expect("could not open the Lara LAN console");
+        .expect("could not open the Easy HMS Musha console");
     application.run(|app, event| match event {
         RunEvent::ExitRequested {
             code: None, api, ..

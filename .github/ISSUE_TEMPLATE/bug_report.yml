@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Lara LAN does not work as documented.
+description: Something in Easy HMS Musha does not work as documented.
 labels: [bug]
 body:
   - type: markdown
@@ -7,11 +7,11 @@ body:
       value: |
         **Never include real patient data** — names, dates of birth, clinical notes, or screenshots of real records. Reproduce the problem with synthetic data, for example in `npm run demo`.
 
-        Check [Troubleshooting](https://github.com/2wce/lara-lan/blob/main/docs/hosting/troubleshooting.md) first. Report security issues [privately](https://github.com/2wce/lara-lan/security/advisories/new).
+        Check [Troubleshooting](https://github.com/2wce/easy-hms-musha/blob/main/docs/hosting/troubleshooting.md) first. Report security issues [privately](https://github.com/2wce/easy-hms-musha/security/advisories/new).
   - type: input
     id: version
     attributes:
-      label: Lara LAN version
+      label: Easy HMS Musha version
       description: Shown in the release you installed, or in the desktop console.
       placeholder: v0.1.2
     validations:
@@ -23,7 +23,7 @@ body:
       options:
         - Windows
         - Linux
-        - macOS (Lara LAN Console)
+        - macOS (Easy HMS Musha Console)
         - Development checkout
     validations:
       required: true

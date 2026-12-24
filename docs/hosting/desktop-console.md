@@ -7,11 +7,11 @@
 - [Diagnostics](#diagnostics)
 - [Updates](#updates)
 - [Data locations](#data-locations)
-    - [Move from the old macOS app](#move-from-the-old-macos-app)
+    - [Move from Lara LAN](#move-from-lara-lan)
 
 ## Introduction
 
-Lara LAN Console is a small native window for the host operator. It starts the clinic server, opens the clinic in the system browser, and handles staff HTTPS, backups, and updates. It never shows patient records, and it grants no access inside the clinic app. Staff still sign in through the browser.
+Easy HMS Musha Console is a small native window for the host operator. It starts the clinic server, opens the clinic in the system browser, and handles staff HTTPS, backups, and updates. It never shows patient records, and it grants no access inside the clinic app. Staff still sign in through the browser.
 
 The console is the macOS installer. On Windows and Linux it is a pilot: those clinics use the [terminal installers](../getting-started/installation.md) for now. The console does not yet download updates on its own.
 
@@ -61,21 +61,22 @@ In a build with a signed update channel, check the version and release notes, th
 
 | Platform | Data directory |
 | --- | --- |
-| macOS | `~/Library/Application Support/Lara LAN Desktop` |
-| Windows pilot | `%APPDATA%\Lara LAN Desktop` |
-| Linux pilot | `$XDG_DATA_HOME/Lara LAN Desktop` |
+| macOS | `~/Library/Application Support/Easy HMS Musha Console` |
+| Windows pilot | `%APPDATA%\Easy HMS Musha Console` |
+| Linux pilot | `$XDG_DATA_HOME/Easy HMS Musha Console` |
 
 The directory holds `.env`, the SQLite database, and `storage/`. The console does not import a terminal installation.
 
 The Windows and Linux pilots require `DATABASE_URL=sqlite:storage/database.sqlite`. They refuse other databases rather than migrate one without a known backup target. Do not point a pilot at real records for its first trial.
 
-### Move from the old macOS app
+### Move from Lara LAN
 
-If you used the earlier **Lara LAN** app:
+Easy HMS Musha was called Lara LAN before its first release. If you ran a pre-release **Lara LAN** or **Lara LAN Console** build on a Mac:
 
-1. Quit it, and back up its data directory.
-2. Install **Lara LAN Console**, and open it from the same macOS account. It reuses the same database, `.env`, and accounts.
-3. Check that staff can sign in, and that any reverse proxy on `SERVER_PORT` still works.
-4. Remove the old app from Applications. Keep the data directory.
+1. Quit it, and back up `~/Library/Application Support/Lara LAN Desktop`.
+2. Rename that folder to `Easy HMS Musha Console`.
+3. In its `.env`, rename `LARA_LAN_TRUST_LOOPBACK_PROXY` to `EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY`, if it is there.
+4. Install **Easy HMS Musha Console**, and open it from the same macOS account. It reuses the database, `.env`, and accounts.
+5. Check that staff can sign in, then remove the old app from Applications.
 
-Both apps share one `launch.lock`, so never run them at the same time.
+Never run the old and new apps at the same time.

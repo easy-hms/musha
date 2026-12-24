@@ -6,7 +6,7 @@
 
 ## Introduction
 
-This matrix lists every clinic rule Lara LAN promises, and the test that proves it. It is the source of truth for what the app does. The scope began as a port of the Easy HMS consultation workflow to a single-host SQLite app, but only a passing test here counts as delivered.
+This matrix lists every clinic rule Easy HMS Musha promises, and the test that proves it. It is the source of truth for what the app does. The scope began as a port of the Easy HMS consultation workflow to a single-host SQLite app, but only a passing test here counts as delivered.
 
 ## Acceptance matrix
 
