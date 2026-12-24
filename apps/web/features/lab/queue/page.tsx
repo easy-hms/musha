@@ -1,5 +1,5 @@
 import { Head, Link, useRemember } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
+import { useTable, type SortingState } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { ClinicShell } from '../../../ui/clinic-shell';
 import { DataTable } from '../../../ui/data-table';
@@ -7,6 +7,7 @@ import { TablePage } from '../../../ui/table-page';
 import { usePrivateTablePage } from '../../../ui/use-private-table-page';
 import { labStatus } from '../fulfillment-panel';
 import { emptyLabFilters, labFilterLabels, LabSearch, type LabFilters } from './filters';
+import { clinicTableFeatures, type ClinicColumn } from '../../../ui/table-features';
 
 interface Row {
     id: string;
@@ -28,7 +29,7 @@ interface Props {
 }
 
 const displayTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-const columns: ColumnDef<Row>[] = [
+const columns: ClinicColumn<Row>[] = [
     {
         accessorKey: 'number',
         header: 'Order',
@@ -118,15 +119,14 @@ export default function LabQueue({ rows, rowCount, paging, summary }: Props) {
         resetPage();
     }
 
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: result?.rows ?? noRows,
         columns,
         rowCount: result?.rowCount ?? 0,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (row) => String(row.id),
         manualPagination: true,
         manualSorting: true,
-        manualFiltering: true,
         enableMultiSort: false,
         enableSortingRemoval: false,
         state: { pagination, sorting },

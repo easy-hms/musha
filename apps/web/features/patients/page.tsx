@@ -1,5 +1,5 @@
 import { Head, Link, useRemember } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type PaginationState, type SortingState } from '@tanstack/react-table';
+import { useTable, type PaginationState, type SortingState } from '@tanstack/react-table';
 import { ClinicShell } from '../../ui/clinic-shell';
 import { DataTable } from '../../ui/data-table';
 import { TablePage } from '../../ui/table-page';
@@ -8,6 +8,7 @@ import { markDirectoryEntry } from './onboarding/navigation';
 import { emptyFilters, filterLabels, PatientSearch, type PatientFilters } from './search';
 import { patientColumns, type PatientRow } from './table';
 import './patients.css';
+import { clinicTableFeatures } from '../../ui/table-features';
 
 interface DirectoryPage {
     rows: PatientRow[];
@@ -63,15 +64,14 @@ export default function Patients({ directory, summary }: Props) {
         resetPage();
     }
 
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: result?.rows ?? noRows,
         columns: patientColumns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (patient) => String(patient.id),
         rowCount: result?.rowCount ?? 0,
         manualPagination: true,
         manualSorting: true,
-        manualFiltering: true,
         enableMultiSort: false,
         enableSortingRemoval: false,
         state: { pagination, sorting },

@@ -1,5 +1,4 @@
 import { Form, Head, http } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useRef, useState } from 'react';
 import { ClinicShell } from '../../../ui/clinic-shell';
 import {
@@ -14,6 +13,7 @@ import { DropdownMenuFormItem, DropdownMenuItem } from '../../../ui/dropdown-men
 import { RowActions } from '../../../ui/row-actions';
 import { Sheet, SheetContent } from '../../../ui/sheet';
 import { TablePage } from '../../../ui/table-page';
+import { type ClinicColumn } from '../../../ui/table-features';
 
 interface Account {
     id: string;
@@ -101,7 +101,7 @@ export default function StaffAdministration({ accounts }: { accounts: Account[] 
             ),
         [accounts, filters],
     );
-    const columns = useMemo<ColumnDef<Account>[]>(
+    const columns = useMemo<ClinicColumn<Account>[]>(
         () => [
             { accessorKey: 'name', header: 'Name', cell: ({ row }) => <strong>{row.original.name}</strong> },
             { accessorKey: 'email', header: 'Email' },

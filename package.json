@@ -25,7 +25,7 @@
         "docs:check": "node tooling/dev/check-docs.mjs"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
     },
     "devDependencies": {
         "@changesets/cli": "^3.2.0"

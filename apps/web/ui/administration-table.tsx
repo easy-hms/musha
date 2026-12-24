@@ -1,12 +1,7 @@
-import {
-    getCoreRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type ColumnDef,
-} from '@tanstack/react-table';
+import { useTable, type RowData } from '@tanstack/react-table';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { FilterPanel } from './filter-panel';
+import { clinicTableFeatures, type ClinicColumn } from './table-features';
 import './administration-table.css';
 
 type Filter = { name: string; label: string; options?: Record<string, string> };
@@ -85,14 +80,16 @@ export function matchesDirectory(value: string, search?: string) {
     return !search || value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
 }
 
-export function useDirectoryTable<Row>(data: Row[], columns: ColumnDef<Row>[], getRowId: (row: Row) => string) {
-    return useReactTable({
+export function useDirectoryTable<Row extends RowData>(
+    data: Row[],
+    columns: ClinicColumn<Row>[],
+    getRowId: (row: Row) => string,
+) {
+    return useTable({
+        features: clinicTableFeatures,
         data,
         columns,
         getRowId,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
         enableMultiSort: false,
         initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
     });

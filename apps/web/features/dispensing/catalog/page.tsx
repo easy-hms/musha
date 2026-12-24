@@ -1,5 +1,4 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { ClinicShell } from '../../../ui/clinic-shell';
 import {
@@ -11,6 +10,7 @@ import {
 } from '../../../ui/administration-table';
 import { DataTable } from '../../../ui/data-table';
 import { TablePage } from '../../../ui/table-page';
+import { type ClinicColumn } from '../../../ui/table-features';
 
 interface CatalogItem {
     id: string;
@@ -54,7 +54,7 @@ function isLow(row: CatalogItem) {
     return row.onHand !== null && row.onHand - (row.reserved ?? 0) <= (row.threshold ?? 0);
 }
 
-const columns: ColumnDef<Row>[] = [
+const columns: ClinicColumn<Row>[] = [
     { accessorKey: 'name', header: 'Item', cell: ({ row }) => <strong>{row.original.name}</strong> },
     { accessorKey: 'code', header: 'Code' },
     { accessorFn: (row) => kinds[row.kind], id: 'kind', header: 'Type' },

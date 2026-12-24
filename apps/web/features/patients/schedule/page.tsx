@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { ClinicShell } from '../../../ui/clinic-shell';
 import { DataTable } from '../../../ui/data-table';
 import { Empty } from '../../../ui/empty';
 import { MonthCalendar } from '../../../ui/month-calendar';
 import './schedule.css';
+import { clinicTableFeatures, type ClinicColumn } from '../../../ui/table-features';
 
 interface Booking {
     id: string;
@@ -55,7 +56,7 @@ export default function ClinicSchedule({
     pageSizes,
 }: Props) {
     const { day, page, size } = filters;
-    const columns = useMemo<ColumnDef<Booking>[]>(
+    const columns = useMemo<ClinicColumn<Booking>[]>(
         () => [
             {
                 accessorKey: 'startsAt',
@@ -89,10 +90,10 @@ export default function ClinicSchedule({
         [day],
     );
     const pagination = { pageIndex: page - 1, pageSize: size };
-    const table = useReactTable({
+    const table = useTable({
+        features: clinicTableFeatures,
         data: rows ?? noBookings,
         columns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (booking) => String(booking.id),
         rowCount,
         manualPagination: true,
