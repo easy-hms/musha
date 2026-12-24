@@ -1,4 +1,18 @@
-# Production hardening workstream
+# Production hardening
+
+- [Introduction](#introduction)
+- [How to use this plan](#how-to-use-this-plan)
+- [Exit criteria](#exit-criteria)
+- [Sequencing](#sequencing)
+- [A. Repository and docs consistency](#a-repository-and-docs-consistency)
+- [B. Clinic operations](#b-clinic-operations)
+- [C. Data integrity and security](#c-data-integrity-and-security)
+- [D. Query growth and scalability](#d-query-growth-and-scalability)
+- [E. Code structure and maintainability](#e-code-structure-and-maintainability)
+- [F. Release and distribution](#f-release-and-distribution)
+- [Out of scope](#out-of-scope)
+
+## Introduction
 
 This workstream makes Lara LAN safe for a clinic to run without a developer present. The clinical workflows are delivered and covered by the [product delivery matrix](product-delivery.md). What remains is operations, distribution, query growth, and code layout. This plan comes from the 2026-12-22 application review.
 
@@ -7,7 +21,7 @@ This workstream makes Lara LAN safe for a clinic to run without a developer pres
 - Each item has an ID (`HARD-xx`), a status, and a **Done when** check that someone else can verify. Statuses: **Open**, **In progress**, **Needs decision** (choose an approach before building), and **Done**.
 - When an item changes behavior that staff or a host operator can observe, add or update the matching row in the [delivery matrix](product-delivery.md) in the same change. That might be a backup schedule, a throttle, or an upgrade path. Mark the row Planned until a test covers it. These IDs are for tracking only. `check-delivery.mjs` does not read them.
 - Link the pull request next to the item when you start it. Mark an item Done only after its check passes on a fresh clone, not just on a working tree.
-- Keep the [releases](releases.md), [LAN deployment](lan-deployment.md), and [getting started](getting-started.md) guides accurate as items land. Do not describe a capability in those guides before it ships.
+- Keep the [releases](../contributing/releases.md), [LAN deployment](../hosting/lan-deployment.md), and [getting started](../getting-started/installation.md) guides accurate as items land. Do not describe a capability in those guides before it ships.
 
 ## Exit criteria
 
@@ -37,12 +51,13 @@ Do the rehearsal with synthetic data only.
 | HARD-02 | Done | Move tracked reference material out of the gitignored `.agents/artifacts/` scratch area. Architecture and staff policy go to `docs/architecture/`, and the LAN rehearsal goes to `tooling/release/`. Update every link, and remove the `.gitignore` exceptions. | `.agents/artifacts/` has no tracked files, and no doc links to it except as a place for generated output. |
 | HARD-03 | Done | Make the shipped `LAN-DEPLOYMENT.md` self-contained. It told operators to run a repo-only rehearsal script; that now lives in the release guide. | An installed copy references only files and commands present in the install or on the host. |
 | HARD-04 | Done | Remove unused Laravel scaffold keys (Redis, SQS, AWS, Reverb, Slack) from `apps/web/.env.example`. | Every key in `.env.example` is read by the app or documented as optional. |
+| HARD-05 | In progress | Prepare the repository to be public. Decided: license it under AGPL-3.0 and publish the source on GitHub. Reorganize the docs by reader, with an index and a table of contents on every page. Add `LICENSE`, `SECURITY.md`, and `CONTRIBUTING.md`, and remove links to private repositories. Remaining: enable private vulnerability reporting, then make the repository public. | A visitor without repository access can follow every link in the README and `docs/`, and GitHub shows the AGPL-3.0 license. |
 
 ## B. Clinic operations
 
 | ID | Status | Work | Done when |
 | --- | --- | --- | --- |
-| HARD-10 | Open | Schedule backups. Use the existing `maintenance:backup` command (`VACUUM INTO`) as the single supported method, and replace the `sqlite3 .backup` recipe in `lan-deployment.md`. Add a schedule, retention pruning, and a configurable off-host destination. Back up `.env` and `APP_KEY` alongside, under protected permissions. | A fresh install produces timestamped backups on a schedule without operator action and prunes to the configured retention. A failed backup is visible to the host operator. |
+| HARD-10 | Open | Schedule backups. Use the existing `maintenance:backup` command (`VACUUM INTO`) as the single supported method, which `lan-deployment.md` now documents in place of the `sqlite3 .backup` recipe. Add a schedule, retention pruning, and a configurable off-host destination. Back up `.env` and `APP_KEY` alongside, under protected permissions. | A fresh install produces timestamped backups on a schedule without operator action and prunes to the configured retention. A failed backup is visible to the host operator. |
 | HARD-11 | Open | Add service supervision for terminal installs: a systemd unit on Linux, a scheduled task or service on Windows, and a launchd agent wherever the Mac launcher isn't in use. Today `start.sh` and `start.ps1` run in the foreground. | After the host reboots, or the server process is killed, the clinic answers `/up` again without anyone logging in. |
 | HARD-12 | Open | Add an upgrade and rollback runbook for Windows and Linux installs. The installer refuses an existing directory, so ship an `upgrade` path that does four things. It backs up first. It replaces the binary and `public/` together. It migrates. It refuses a downgrade. | An operator upgrades version A to B in place, using the shipped docs only, and can roll back by restoring the pre-upgrade backup with the matching version A binary. |
 | HARD-13 | Open | Write a live restore runbook: restoring after a failed disk or host, as distinct from the existing drill. Also write it into the OPS-02 sign-off. | A restore onto a separate host, from an off-host backup plus the protected `.env`, passes the integrity and attachment checks in `lan-deployment.md`. |
@@ -68,7 +83,7 @@ SQLite on one host is the intended topology and suits a single clinic. These ite
 | HARD-30 | Open | Stop re-deriving visit progress on every read. `features/visits/progress.go` evaluates a correlated `CASE` with nine branches for every visit row, and the queue, the dashboard, and the summaries all use it. Store the progress as a column, updated in the transactions that change it, or limit the derivation to an indexed candidate set. | The queue and dashboard query plans no longer scan every visit, and the existing visits, lab, and dashboard tests pass unchanged. |
 | HARD-31 | Open | Make date filters and name search indexable. Store a clinic-local `checked_in_on` date in place of `date(checked_in_at,'localtime')`. Replace the `instr(lower(first||' '||last))` scans with a normalized name key or FTS5. Add indexes for `visits.stage` and `lab_orders.fulfillment_status`. | `EXPLAIN QUERY PLAN` for the queue, lab queue, and patient directory filters shows index use, and SCHED-07 and the clinic-midnight tests still pass. |
 | HARD-32 | Open | Remove the repeated whole-table subquery in the patient directory. `features/patients/directory.go` runs a `GROUP BY` over all visits three times per request: for the summary, the count, and the page. | Each directory request touches the visits table at most once, and the result is bounded by page size. |
-| HARD-33 | Needs decision | Choose where referral attachments are stored. They live in the database, up to 8 MB each, so the database and every full backup grow without bound. Either move them to `storage/` with a stored checksum and include them in HARD-10 backups, or keep them in the database and add a size warning. | The decision is recorded in `docs/architecture/decisions.md`. The restore drill still verifies the attachment checksum, and the host operator can see the database and attachment size. |
+| HARD-33 | Needs decision | Choose where referral attachments are stored. They live in the database, up to 8 MB each, so the database and every full backup grow without bound. Either move them to `storage/` with a stored checksum and include them in HARD-10 backups, or keep them in the database and add a size warning. | The decision is recorded in [`docs/architecture/decisions.md`](../architecture/decisions.md). The restore drill still verifies the attachment checksum, and the host operator can see the database and attachment size. |
 
 ## E. Code structure and maintainability
 
@@ -84,14 +99,14 @@ Ship each item as a behavior-preserving pull request. Put no feature changes in 
 | HARD-45 | Open | Split the oversized modules: the dispensing page (about 550 lines), the prescriptions page (about 540), the users administration page (about 460), `billing/invoice-panel.tsx`, `dispensing/handler.go`, and `billing/handler.go`. | Each page file holds the Inertia wiring and composes its section components, and the existing browser journeys pass. |
 | HARD-46 | Open | Contract-check the Inertia page props. The TypeScript prop types are written by hand, and `tests/contract/inertia_test.go` checks page names only. Generate the types from the Go structs, or extend the contract test to compare prop shapes. | Renaming a Go prop field without updating its page fails `npm run verify`. |
 | HARD-47 | Needs decision | Decide on SSR. `vite.config.ts` and `app.tsx` configure SSR, but the Go server does not render on the server. Remove the SSR build, scripts, and `serverHead`, or wire SSR up deliberately. | There is one documented render mode, and `npm run build` produces only what that mode uses. |
-| HARD-48 | Open | Prevent blank screens and silent failures. Add a React error boundary in `ClinicShell`, and surface the swallowed `catch` in `features/users/administration/page.tsx`. Audit the per-feature CSS against the Tailwind-first rules in [development](development.md#ui-styling). | A render error shows the shared error page. No catch block discards an error the user needs to see. Custom CSS is limited to the allowed cases. |
+| HARD-48 | Open | Prevent blank screens and silent failures. Add a React error boundary in `ClinicShell`, and surface the swallowed `catch` in `features/users/administration/page.tsx`. Audit the per-feature CSS against the Tailwind-first rules in [development](../contributing/frontend.md). | A render error shows the shared error page. No catch block discards an error the user needs to see. Custom CSS is limited to the allowed cases. |
 | HARD-49 | Open | Organize `apps/web/tests/e2e/` into `specs/` and `support/`. Update the spec discovery in `check-delivery.mjs` in the same change. | The delivery check and the Playwright config find every spec at its new path. |
 
 ## F. Release and distribution
 
 | ID | Status | Work | Done when |
 | --- | --- | --- | --- |
-| HARD-50 | Needs decision | Make the downloads reachable by clinics. Release assets currently need access to the private GitHub repository. Publish them to a distribution host that serves the README links and later the update feeds, with no embedded GitHub credentials. | A clinic host without GitHub access can download each stable artifact, plus its checksum, from the README links. |
+| HARD-50 | In progress | Make the downloads reachable by clinics. Decided: make the repository public (HARD-05), so the README links to GitHub Releases work without an account. A separate distribution host may still be needed for the update feeds. | A clinic host without GitHub access can download each stable artifact, plus its checksum, from the README links. |
 | HARD-51 | In progress | Sign what clinics download. Done: every workflow pins its actions to a commit SHA, and Dependabot keeps the pins current. The publish job can sign `SHA256SUMS` with minisign (`CHECKSUM_SIGN_RELEASES`) and checks the signature against the committed `tooling/release/minisign.pub`. The packager has a provider-neutral Authenticode hook for `clinic.exe`, `caddy.exe`, and the PowerShell scripts, and CI checks for valid, timestamped signatures (`WINDOWS_SIGN_RELEASES`). Remaining: generate and commit the minisign key, then choose and wire the Authenticode provider. | Every stable release asset carries a verifiable signature, and the verification steps are in `releases.md`. |
 | HARD-52 | In progress | Tauri is the only macOS packaging path. Rehearse migration from previous desktop and terminal installations before enabling stable macOS downloads. Keep DESK-02 Planned until its signed update rehearsal passes on every supported platform. | A synthetic macOS migration preserves clinic data and verifies access on the configured port. A signed Tauri-to-Tauri update passes, and stable releases include signed, notarized Tauri installers. |
 | HARD-53 | Open | Make the build reproducible enough to verify. Use `-trimpath`, set the version through `-ldflags`, and record the toolchain versions in `payload.json`. | Two CI builds of the same commit produce the same Go binary checksum for each target. |

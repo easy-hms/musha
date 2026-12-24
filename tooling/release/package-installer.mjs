@@ -43,7 +43,7 @@ try {
         const [command, ...args] = signer;
         run(command, [...args, ...['clinic.exe', join('caddy', 'caddy.exe'), 'install.ps1', 'start.ps1'].map((file) => join(bundle, file))]);
     }
-    cpSync(join(repository, 'docs', 'lan-deployment.md'), join(bundle, 'LAN-DEPLOYMENT.md'));
+    cpSync(join(repository, 'docs', 'hosting', 'lan-deployment.md'), join(bundle, 'LAN-DEPLOYMENT.md'));
     const archive = join(artifacts, `${name}.${windows ? 'zip' : 'tar.gz'}`);
     if (!windows) {
         run('tar', ['-czf', archive, '-C', staging, name]);

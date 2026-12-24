@@ -1,10 +1,22 @@
-# Product delivery and acceptance
+# Product delivery
 
-This is the acceptance matrix for the **Laravel Go, single-host SQLite** port. Rustic Easy HMS’s [roadmap](https://github.com/2wce/rustic-easy-hms/blob/main/docs/guides/product-roadmap.md) and [workstreams](https://github.com/2wce/rustic-easy-hms/blob/main/docs/guides/workstreams.md) inform the scope; they are not evidence that a feature is implemented here.
+- [Introduction](#introduction)
+- [Acceptance matrix](#acceptance-matrix)
+- [Change a rule](#change-a-rule)
+
+## Introduction
+
+This matrix lists every clinic rule Lara LAN promises, and the test that proves it. It is the source of truth for what the app does. The scope began as a port of the Easy HMS consultation workflow to a single-host SQLite app, but only a passing test here counts as delivered.
 
 ## Acceptance matrix
 
-**Browser** means at least the stated acceptance behavior is exercised through Playwright in a fresh synthetic clinic. **HTTP** means it is exercised in the Go feature suite, not promised as a browser regression. **Planned** means not delivered, and not a passing test. The stated edge cases matter as much as the happy path.
+Each row is one rule. The **Evidence** column says how it is proven:
+
+- **Browser:** a Playwright journey exercises the rule in a fresh synthetic clinic. Its title starts with the rule ID.
+- **HTTP:** a Go feature test exercises it. The row names the test file. This is not a browser regression test.
+- **Planned:** not delivered, and not tested.
+
+The edge cases in each row matter as much as the happy path.
 
 | ID | Evidence | Acceptance behavior and edges |
 | --- | --- | --- |
@@ -56,21 +68,11 @@ This is the acceptance matrix for the **Laravel Go, single-host SQLite** port. R
 | UI-04 | Browser | Clinic navigation uses compact, shared text sizes. The desktop icon rail preserves accessible link names and the user's collapse preference. The mobile drawer opens by keyboard, returns focus on Escape, and closes after selecting a destination. Staff do not see admin-only links. |
 | UI-05 | Browser | Patients, Visits and Lab share heading, table and control metrics. Instrument Sans loads from the clinic host, and expanded patient filters reflow on narrow screens when the root font size increases. |
 | OPS-01 | Planned | Recovery for a frame that cannot be returned is not delivered. External lab transmission is out of scope: staff send orders manually. Patient contact and courier dispatch are recorded manually, not sent or tracked by an external service. |
-| OPS-02 | Planned | A synthetic loopback rehearsal verified HTTPS, the SQLite online backup, and restore of a private attachment, visit, and lab event. Clinic-device certificate trust and a separate-host restore still require deployment sign-off. See `docs/lan-deployment.md`. Electron/offline sync and insurance claims processing are outside the LAN delivery scope. |
+| OPS-02 | Planned | A synthetic loopback rehearsal verified HTTPS, the SQLite online backup, and restore of a private attachment, visit, and lab event. Clinic-device certificate trust and a separate-host restore still require deployment sign-off. See [clinic network deployment](../hosting/lan-deployment.md). Electron/offline sync and insurance claims processing are outside the LAN delivery scope. |
 | DESK-01 | Browser | In the desktop console, the host operator sees local and staff status separately, opens update details, and must confirm downtime before stopping the server or installing the selected version. This Playwright test uses a simulated launcher bridge; the native upgrade rehearsal is separate. |
-| DESK-02 | Planned | Promote the Tauri pilot to the stable channel only after a signed installer-to-installer update rehearsal passes on every platform. The native synthetic test currently verifies launcher startup, upgrade backups, and preserved sign-in, not archive delivery. See `docs/desktop-launcher.md`. |
+| DESK-02 | Planned | Promote the Tauri pilot to the stable channel only after a signed installer-to-installer update rehearsal passes on every platform. The native synthetic test currently verifies launcher startup, upgrade backups, and preserved sign-in, not archive delivery. See [desktop console](../contributing/desktop-console.md). |
 | SCHED-08 | Planned | Provider availability, room/resource conflicts, and appointment reminders are not delivered. |
 
-## Keep the docs and tests in sync
+## Change a rule
 
-1. Before implementation, add or update the rule, its actor and prerequisites, and the observable result. Include at least one rejection, retry, or exception where it affects clinic operations.
-2. Prefix browser test titles with the rule IDs (for example, `[EXAM-01, RX-01]`). The `test:e2e` command fails if a Browser row lacks a spec or a spec references an undocumented or non-Browser ID. To run one rule, use `npm run test:e2e -- --grep RX-01`. For HTTP-only rules, add the Go test reference instead of implying browser coverage.
-3. When a test exposes a missing or ambiguous edge, record the agreed behavior here first and then assert it. When deferring work, leave a Planned row and state why rather than marking it covered. Operations, distribution, and layout work that is not yet a clinic rule is tracked in the [production hardening workstream](production-hardening.md).
-4. Prefer a small number of real cross-feature journeys with additional targeted exceptions. See the [architecture decisions](architecture/decisions.md) for why rules exist. Screenshots and traces under `.agents/artifacts/` are local verification output, not release status.
-
-### Playwright conventions
-
-- Keep the action under test in the browser. Use the clinician-page and role fixtures for authentication unless sign-in itself is under test. Use authenticated HTTP setup for prerequisites already covered by another journey, not to bypass the behavior you intend to verify.
-- Build and migrate one synthetic template per run. Each test clones it into a new database, runs on its own port, and closes its own browser contexts. Tests must also pass alone and out of order. The synthetic host freezes the clinic clock by default; specify a different instant and timezone with `test.use({ clinicClock: … })` for scheduling boundaries. Production stays on the real clinic clock.
-- Use semantic locators and web-first assertions. Wait for the specific network response when testing asynchronous queue filtering, not a sleep or a row left over from before the filter ran. Use named steps when a journey spans several delivery rules.
-- Use the [Playwright CLI skills](https://playwright.dev/docs/getting-started-cli) for locator discovery and debugging. Run `npm run test:e2e -- --grep AUTH-01 --debug=cli` and attach the CLI to the printed session, or inspect the trace in `.agents/artifacts/playwright-results/` after a failure.
+Update this matrix in the same pull request as the behavior it describes. The [testing guide](../contributing/testing.md#keep-the-acceptance-matrix-in-sync) explains how, and `npm run test:e2e` fails when a Browser row and its tests disagree. The [architecture decisions](../architecture/decisions.md) record why the rules exist.

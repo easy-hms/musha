@@ -37,7 +37,7 @@ const caddy = probe('caddy', ['version']);
 check(caddy !== null, 'Caddy', caddy?.match(/\bv\d+\.\d+\.\d+/)?.[0] ?? (caddy === null ? 'Install Caddy for npm run dev' : 'Installed (version unavailable)'));
 check(existsSync(new URL('../../node_modules/vite-plus/package.json', import.meta.url)), 'npm packages', 'Run npm ci from the root if missing');
 console.log(probe('cargo', ['--version']) ? 'OK Cargo: launcher toolchain available' : 'INFO Cargo is only required for the desktop launcher');
-console.log(existsSync(new URL('.env', web)) ? 'OK Clinic .env exists' : 'WARN Clinic .env is missing; follow docs/development.md');
+console.log(existsSync(new URL('.env', web)) ? 'OK Clinic .env exists' : 'WARN Clinic .env is missing; follow docs/contributing/development.md');
 
 try {
     const ports = developmentPorts();
@@ -49,7 +49,7 @@ try {
     const storage = resolve(import.meta.dirname, '../../apps/web', process.env.LARA_DEV_CADDY_STORAGE || 'storage/framework/caddy');
     const cert = resolve(storage, 'pki/authorities/local/root.crt');
     if (!existsSync(cert)) {
-        console.log('INFO Dev HTTPS CA not created yet. Start npm run dev and follow the trust steps in docs/development.md.');
+        console.log('INFO Dev HTTPS CA not created yet. Start npm run dev and follow the trust steps in docs/contributing/development.md.');
     } else {
         try {
             const root = new X509Certificate(readFileSync(cert));
@@ -57,7 +57,7 @@ try {
             if (now < Date.parse(root.validFrom) || now > Date.parse(root.validTo)) throw new Error('expired');
             console.log('OK Dev HTTPS CA exists and is within its validity period');
         } catch {
-            console.log('WARN Dev HTTPS CA is invalid or expired; see docs/development.md');
+            console.log('WARN Dev HTTPS CA is invalid or expired; see docs/contributing/development.md');
         }
     }
     if (states.some(([name, , state]) => name === 'https' && state === 'EADDRINUSE')) {
@@ -66,7 +66,7 @@ try {
         if (probe('curl', args) !== null) {
             console.log('OK Dev HTTPS health endpoint responds with curl’s normal certificate trust');
         } else if (existsSync(cert) && probe('curl', ['--cacert', cert, ...args]) !== null) {
-            console.log('WARN Dev HTTPS works with the local CA, but curl does not trust it by default. See docs/development.md.');
+            console.log('WARN Dev HTTPS works with the local CA, but curl does not trust it by default. See docs/contributing/development.md.');
         } else {
             console.log('WARN Could not verify the dev HTTPS health endpoint. Check the listener and Caddy configuration.');
         }

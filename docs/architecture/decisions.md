@@ -1,8 +1,54 @@
-# Clinic architecture decisions
+# Architecture decisions
 
-**Desktop delivery:** Use Tauri for the macOS launcher and its opt-in signed updater rather than downloading and replacing our own executable. Per-user clinic data lives outside the bundle. The launcher snapshots the default SQLite database before running migrations on a new build; separate full backups remain necessary. The HTTPS distribution channel is independent of the private source repository. See [desktop launcher](../desktop-launcher.md).
+- [Introduction](#introduction)
+- [ADR 001 — One LAN server owns SQLite](#adr-001--one-lan-server-owns-sqlite)
+- [ADR 002 — Visits coordinate; clinical features own their records](#adr-002--visits-coordinate-clinical-features-own-their-records)
+- [ADR 003 — Commit workflow state and its audit record together](#adr-003--commit-workflow-state-and-its-audit-record-together)
+- [ADR 004 — Staff intake and clinical editing are separate permissions](#adr-004--staff-intake-and-clinical-editing-are-separate-permissions)
+- [ADR 005 — Adapt upstream's visual language, not its components](#adr-005--adapt-upstreams-visual-language-not-its-components)
+- [ADR 006 — TanStack Table controls the directory; SQLite owns the row set](#adr-006--tanstack-table-controls-the-directory-sqlite-owns-the-row-set)
+- [ADR 007 — Patient registration gets a dedicated onboarding page](#adr-007--patient-registration-gets-a-dedicated-onboarding-page)
+- [ADR 008 — Insurance and referrals are optional intake records](#adr-008--insurance-and-referrals-are-optional-intake-records)
+- [ADR 009 — The patient record is a dashboard, not a visit](#adr-009--the-patient-record-is-a-dashboard-not-a-visit)
+- [ADR 010 — Structured examination capture without a rigid wizard](#adr-010--structured-examination-capture-without-a-rigid-wizard)
+- [ADR 011 — Record eye health and show prior measurements as reference](#adr-011--record-eye-health-and-show-prior-measurements-as-reference)
+- [ADR 012 — The visit queue shares directory controls](#adr-012--the-visit-queue-shares-directory-controls)
+- [ADR 013 — Issue prescriptions as separate clinical records](#adr-013--issue-prescriptions-as-separate-clinical-records)
+- [ADR 014 — Consultation billing starts with a cash ledger](#adr-014--consultation-billing-starts-with-a-cash-ledger)
+- [ADR 015 — Confirm dispensing as one stock and invoice transaction](#adr-015--confirm-dispensing-as-one-stock-and-invoice-transaction)
+- [ADR 016 — Enforce explicit single-clinic staff abilities](#adr-016--enforce-explicit-single-clinic-staff-abilities)
+- [ADR 017 — Submit a read-only order to the local lab queue](#adr-017--submit-a-read-only-order-to-the-local-lab-queue)
+- [ADR 018 — Keep appointments distinct from attendance](#adr-018--keep-appointments-distinct-from-attendance)
+- [ADR 019 — Append clinical changes after signing](#adr-019--append-clinical-changes-after-signing)
+- [ADR 020 — Apply invoice and stock exceptions without deleting receipts](#adr-020--apply-invoice-and-stock-exceptions-without-deleting-receipts)
+- [ADR 021 — Preserve patient provenance and keep attachments private](#adr-021--preserve-patient-provenance-and-keep-attachments-private)
+- [ADR 022 — Carry fitting instructions from quote to lab](#adr-022--carry-fitting-instructions-from-quote-to-lab)
+- [ADR 023 — Derive visit progress and record actual handover](#adr-023--derive-visit-progress-and-record-actual-handover)
+- [ADR 024 — Print issued records without a separate file store](#adr-024--print-issued-records-without-a-separate-file-store)
+- [ADR 025 — Surface the actual clinic workflow in navigation](#adr-025--surface-the-actual-clinic-workflow-in-navigation)
+- [ADR 026 — Track manual lab fulfillment separately from the order snapshot](#adr-026--track-manual-lab-fulfillment-separately-from-the-order-snapshot)
+- [ADR 027 — Unlock recovery only after the frame is back](#adr-027--unlock-recovery-only-after-the-frame-is-back)
+- [ADR 028 — Delegate routine administration without granting administrator provisioning](#adr-028--delegate-routine-administration-without-granting-administrator-provisioning)
+- [ADR 029 — Replace visit records without migrating ledger entries](#adr-029--replace-visit-records-without-migrating-ledger-entries)
+- [ADR 030 — Provision the first admin on the host and import staff without credentials](#adr-030--provision-the-first-admin-on-the-host-and-import-staff-without-credentials)
+- [ADR 031 — Separate click-to-install Mac onboarding from LAN service configuration](#adr-031--separate-click-to-install-mac-onboarding-from-lan-service-configuration)
+- [ADR 032 — Deliver staff setup links without email infrastructure](#adr-032--deliver-staff-setup-links-without-email-infrastructure)
+- [ADR 033 — Record physical stock and reservations together](#adr-033--record-physical-stock-and-reservations-together)
+- [ADR 034 — Quote from issued optics and keep the reviewed price](#adr-034--quote-from-issued-optics-and-keep-the-reviewed-price)
+- [ADR 035 — Keep the overview a routing surface](#adr-035--keep-the-overview-a-routing-surface)
+- [ADR 036 — Pilot Tauri as the host operator console](#adr-036--pilot-tauri-as-the-host-operator-console)
+- [ADR 037 — Package both apps through a versioned clinic payload](#adr-037--package-both-apps-through-a-versioned-clinic-payload)
+- [ADR 038 — Separate shared web UI from server wiring](#adr-038--separate-shared-web-ui-from-server-wiring)
+- [ADR 039 — Reconcile physical cash without editing invoices](#adr-039--reconcile-physical-cash-without-editing-invoices)
+- [ADR 040 — Recover active staff accounts without an email service](#adr-040--recover-active-staff-accounts-without-an-email-service)
 
-These accepted decisions describe the initial Laravel Go port of the Easy HMS consultation workflow. The upstream [architecture decisions](https://github.com/2wce/rustic-easy-hms/blob/main/docs/decisions/README.md) and [visit domain](https://github.com/2wce/rustic-easy-hms/tree/main/apps/hono-api/src/domains/visits) informed the design.
+## Introduction
+
+These are the accepted decisions behind Lara LAN. Each records what was decided, why, and what follows from it. A later decision may supersede part of an earlier one, and says so.
+
+Lara LAN began as a Laravel for Go port of the consultation workflow from Easy HMS, a separate project. Its architecture decisions and visit domain informed the design.
+
+**Desktop delivery:** use Tauri for the macOS console and its opt-in signed updater, rather than downloading and replacing our own executable. Clinic data lives outside the app bundle. The console backs up the default SQLite database before running migrations on a new build, but separate full backups remain necessary. Updates are served over HTTPS from a distribution channel, not from the source repository. See the [desktop console](../hosting/desktop-console.md) guide.
 
 ## ADR 001 — One LAN server owns SQLite
 
@@ -42,7 +88,7 @@ These accepted decisions describe the initial Laravel Go port of the Easy HMS co
 
 **Why:** The core workflow should remain familiar to upstream users without bringing over its component library, client data adapters, or sections for unavailable features. High-contrast action colors and an explicit next step make the smaller screen easier to use.
 
-**Sign-in:** Keep the [upstream split-screen layout](https://github.com/2wce/rustic-easy-hms/blob/main/apps/web/src/routes/_unauth.tsx) on desktop, but use a local, original SVG instead of Lottie or a WASM renderer. The decorative artwork scales independently of the form and is hidden on mobile. Direct staff to their clinic administrator rather than linking to unsupported self-registration and password-reset screens.
+**Sign-in:** Keep the upstream split-screen layout on desktop, but use a local, original SVG instead of Lottie or a WASM renderer. The decorative artwork scales independently of the form and is hidden on mobile. Direct staff to their clinic administrator rather than linking to unsupported self-registration and password-reset screens.
 
 ## ADR 006 — TanStack Table controls the directory; SQLite owns the row set
 
@@ -78,7 +124,7 @@ Use the shared `Empty` component for genuinely empty cards and table results, no
 
 ## ADR 010 — Structured examination capture without a rigid wizard
 
-Use [upstream’s optometry examination domain and workflow plan](https://github.com/2wce/rustic-easy-hms/pull/58/files) as the starting point. The visit workspace groups history, vision/refraction, and assessment/plan without forcing clinicians to complete them in order. History and clinical decisions retain narrative fields. Measurements are typed rows keyed by exam, reading kind, and eye. Unaided acuity, previous correction, autorefractor readings, and subjective refraction remain separate; optical power is stored as integer hundredths of a diopter. Empty inputs mean not recorded, zero is a valid measurement, and an explicit “Not measured” decision cannot coexist with measured values for that eye and kind.
+Use upstream’s optometry examination domain and workflow plan as the starting point. The visit workspace groups history, vision/refraction, and assessment/plan without forcing clinicians to complete them in order. History and clinical decisions retain narrative fields. Measurements are typed rows keyed by exam, reading kind, and eye. Unaided acuity, previous correction, autorefractor readings, and subjective refraction remain separate; optical power is stored as integer hundredths of a diopter. Empty inputs mean not recorded, zero is a valid measurement, and an explicit “Not measured” decision cannot coexist with measured values for that eye and kind.
 
 The clinician reviews a summary before finalizing. One version-guarded SQLite transaction saves details and readings together and prevents stale or post-finalization edits. Original free-text history and findings remain unchanged and visible as original notes. An entirely empty record cannot be finalized, but this slice does not enforce visit-type-specific checklists or imply that an unrecorded test was normal. A recall date is advice, not an appointment. Reception cannot see exam content, and exam inputs are excluded from flashed session input.
 
