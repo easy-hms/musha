@@ -17,6 +17,15 @@ if (
     throw new Error('Usage: npm run package:installer -- [darwin|linux] [amd64|arm64], or -- windows amd64');
 }
 
+// A JSON array naming an Authenticode signing command, for example signtool or
+// jsign with the provider's arguments. The packager appends the files to sign.
+const signCommand = process.env.LARA_WINDOWS_SIGN_COMMAND;
+if (signCommand && platform !== 'windows') throw new Error('LARA_WINDOWS_SIGN_COMMAND only applies to Windows packages');
+const signer = signCommand ? JSON.parse(signCommand) : undefined;
+if (signer && (!Array.isArray(signer) || signer.length === 0 || !signer.every((part) => typeof part === 'string'))) {
+    throw new Error('LARA_WINDOWS_SIGN_COMMAND must be a JSON array of strings');
+}
+
 const name = `lara-lan-${platform}-${architecture}`;
 const windows = platform === 'windows';
 mkdirSync(artifacts, { recursive: true });
@@ -29,6 +38,10 @@ try {
         const destination = join(bundle, script);
         cpSync(join(import.meta.dirname, script), destination);
         if (!windows) chmodSync(destination, 0o755);
+    }
+    if (signer) {
+        const [command, ...args] = signer;
+        run(command, [...args, ...['clinic.exe', join('caddy', 'caddy.exe'), 'install.ps1', 'start.ps1'].map((file) => join(bundle, file))]);
     }
     cpSync(join(repository, 'docs', 'lan-deployment.md'), join(bundle, 'LAN-DEPLOYMENT.md'));
     const archive = join(artifacts, `${name}.${windows ? 'zip' : 'tar.gz'}`);

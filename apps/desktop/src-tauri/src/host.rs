@@ -4,6 +4,7 @@ use reqwest::redirect::Policy;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -16,11 +17,26 @@ mod tests;
 pub type HostResult<T> = Result<T, String>;
 
 #[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 struct Settings {
     has_key: bool,
     port: u16,
     staff_url: String,
+    suggested_address: String,
+    certificate_fingerprint: String,
+}
+
+/// The HTTPS port the launcher asks Caddy to use. Linux reserves ports below
+/// 1024 for administrators by default.
+pub const STAFF_HTTPS_PORT: u16 = if cfg!(target_os = "linux") { 8443 } else { 443 };
+
+const ROOT_CERTIFICATE: &str = "storage/caddy/pki/authorities/local/root.crt";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Certificate {
+    path: String,
+    fingerprint: String,
 }
 
 #[derive(Serialize)]
@@ -38,6 +54,8 @@ pub struct Snapshot {
     pub running: bool,
     pub local_url: Option<String>,
     pub staff_url: Option<String>,
+    pub suggested_address: String,
+    pub certificate: Option<Certificate>,
     pub last_backup: Option<Backup>,
     pub version: String,
     pub updates_enabled: bool,
@@ -50,6 +68,7 @@ pub struct Host {
     updates_enabled: bool,
     lock: Option<File>,
     server: Option<Child>,
+    proxy: Option<Child>,
     local_url: Option<String>,
     setup_token: String,
     settings: Settings,
@@ -71,6 +90,7 @@ impl Host {
             updates_enabled,
             lock: None,
             server: None,
+            proxy: None,
             local_url: None,
             setup_token: String::new(),
             settings: Settings::default(),
@@ -106,6 +126,7 @@ impl Host {
     }
 
     pub fn stop(&mut self) -> HostResult<()> {
+        self.stop_proxy();
         self.local_url = None;
         self.setup_token.clear();
         let Some(server) = self.server.as_mut() else {
@@ -153,6 +174,8 @@ impl Host {
             running,
             local_url: self.local_url.clone(),
             staff_url: self.staff_url().map(str::to_owned),
+            suggested_address: self.settings.suggested_address.clone(),
+            certificate: self.certificate(),
             last_backup: self.last_backup(),
             version: self.version.to_string(),
             updates_enabled: self.updates_enabled,
@@ -161,6 +184,55 @@ impl Host {
 
     pub fn staff_url(&self) -> Option<&str> {
         (!self.settings.staff_url.is_empty()).then_some(self.settings.staff_url.as_str())
+    }
+
+    pub fn certificate_path(&self) -> Option<PathBuf> {
+        let path = self.data.join(ROOT_CERTIFICATE);
+        path.is_file().then_some(path)
+    }
+
+    fn certificate(&self) -> Option<Certificate> {
+        let path = self.certificate_path()?;
+        (!self.settings.certificate_fingerprint.is_empty()).then(|| Certificate {
+            path: path.to_string_lossy().into_owned(),
+            fingerprint: self.settings.certificate_fingerprint.clone(),
+        })
+    }
+
+    /// Points the bundled Caddy at `address` and restarts a running clinic so
+    /// the new origin and secure-cookie settings take effect.
+    pub fn configure_lan(&mut self, address: &str, port: u16) -> HostResult<String> {
+        if self.install_failed {
+            return Err("Quit the launcher and check the installed version first.".into());
+        }
+        self.acquire_lock()?;
+        if !self.data.join(".env").is_file() || !self.proxy_executable().is_file() {
+            return Err("Start the clinic once before setting up staff HTTPS.".into());
+        }
+        let output = self
+            .command()
+            .arg("lan:configure")
+            .arg(format!("--address={}", address.trim()))
+            .arg(format!("--port={port}"))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .output()
+            .map_err(|_| "Could not run the staff HTTPS setup.")?;
+        if !output.status.success() {
+            return Err(command_error(&output.stderr)
+                .unwrap_or_else(|| "Could not set up staff HTTPS.".into()));
+        }
+        let was_running = self.running();
+        if was_running {
+            self.stop()?;
+        }
+        self.settings = self.read_settings()?;
+        if was_running {
+            self.start()?;
+        }
+        self.staff_url().map(str::to_owned).ok_or_else(|| {
+            "Staff HTTPS was saved, but the clinic address could not be read.".into()
+        })
     }
 
     pub fn browser_url(&mut self) -> HostResult<String> {
@@ -329,6 +401,14 @@ impl Host {
     }
 
     fn running(&mut self) -> bool {
+        if let Some(proxy) = self.proxy.as_mut() {
+            if !matches!(proxy.try_wait(), Ok(None)) {
+                self.proxy = None;
+                self.error = Some(
+                    "Staff HTTPS stopped unexpectedly. Select Restart to bring it back.".into(),
+                );
+            }
+        }
         if let Some(server) = self.server.as_mut() {
             match server.try_wait() {
                 Ok(None) => return true,
@@ -380,7 +460,13 @@ impl Host {
             let origin = format!("http://127.0.0.1:{port}");
             if self.running() && health(client, &origin) {
                 self.local_url = Some(origin);
-                return Ok(());
+                match self.spawn_proxy() {
+                    Ok(()) => return Ok(()),
+                    Err(error) => {
+                        let _ = self.stop();
+                        return Err(error);
+                    }
+                }
             }
         }
         let _ = self.stop();
@@ -388,11 +474,22 @@ impl Host {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(self.payload.join(if cfg!(windows) {
+        let mut command = self.isolated(self.payload.join(if cfg!(windows) {
             "clinic.exe"
         } else {
             "clinic"
         }));
+        command
+            .env("APP_ENV", "production")
+            .env("APP_DEBUG", "false")
+            .env("APP_BASE_PATH", &self.data)
+            .env("OTEL_SDK_DISABLED", "true")
+            .env("SESSION_COOKIE", "lara_lan_desktop_session");
+        command
+    }
+
+    fn isolated(&self, program: PathBuf) -> Command {
+        let mut command = Command::new(program);
         command.current_dir(&self.data).env_clear();
         for name in [
             "HOME",
@@ -409,18 +506,74 @@ impl Host {
                 command.env(name, value);
             }
         }
-        command
-            .env("APP_ENV", "production")
-            .env("APP_DEBUG", "false")
-            .env("APP_BASE_PATH", &self.data)
-            .env("OTEL_SDK_DISABLED", "true")
-            .env("SESSION_COOKIE", "lara_lan_desktop_session");
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
         }
         command
+    }
+
+    fn proxy_executable(&self) -> PathBuf {
+        self.payload
+            .join("caddy")
+            .join(if cfg!(windows) { "caddy.exe" } else { "caddy" })
+    }
+
+    /// Starts Caddy when staff HTTPS has been configured, and waits until it
+    /// listens and has created the clinic root certificate.
+    fn spawn_proxy(&mut self) -> HostResult<()> {
+        if !self.data.join("Caddyfile").is_file() {
+            return Ok(());
+        }
+        let port = self
+            .staff_url()
+            .and_then(https_port)
+            .ok_or("The Caddyfile has no matching HTTPS APP_URL. Set up staff HTTPS again.")?;
+        let storage = self.data.join("storage");
+        let proxy = self
+            .isolated(self.proxy_executable())
+            .env("XDG_DATA_HOME", &storage)
+            .env("XDG_CONFIG_HOME", &storage)
+            .args(["run", "--config", "Caddyfile", "--adapter", "caddyfile"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| "Could not launch the bundled HTTPS proxy.")?;
+        self.proxy = Some(proxy);
+        let listener = SocketAddr::from(([127, 0, 0, 1], port));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline && self.proxy_alive() {
+            if self.data.join(ROOT_CERTIFICATE).is_file()
+                && TcpStream::connect_timeout(&listener, Duration::from_millis(300)).is_ok()
+            {
+                // Another program on the port would accept too; Caddy then exits.
+                thread::sleep(Duration::from_millis(500));
+                if self.proxy_alive() {
+                    self.settings = self.read_settings()?;
+                    return Ok(());
+                }
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        self.stop_proxy();
+        Err(format!(
+            "Staff HTTPS could not start on port {port}. Check that no other program uses that port."
+        ))
+    }
+
+    fn proxy_alive(&mut self) -> bool {
+        self.proxy
+            .as_mut()
+            .is_some_and(|proxy| matches!(proxy.try_wait(), Ok(None)))
+    }
+
+    fn stop_proxy(&mut self) {
+        if let Some(mut proxy) = self.proxy.take() {
+            let _ = proxy.kill();
+            let _ = proxy.wait();
+        }
     }
 
     fn read_settings(&self) -> HostResult<Settings> {
@@ -500,6 +653,28 @@ fn health(client: Client, origin: &str) -> bool {
         .get(format!("{origin}/up"))
         .send()
         .is_ok_and(|response| response.status() == reqwest::StatusCode::OK)
+}
+
+fn https_port(origin: &str) -> Option<u16> {
+    let authority = origin.strip_prefix("https://")?.trim_end_matches('/');
+    match authority.rsplit_once(':') {
+        Some((_, port)) => port.parse().ok().filter(|port| *port != 0),
+        None => Some(443),
+    }
+}
+
+/// The last line a clinic command printed to stderr, as a sentence.
+fn command_error(stderr: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(stderr);
+    let line = text.lines().map(str::trim).rfind(|line| !line.is_empty())?;
+    let mut characters = line.chars();
+    let first = characters.next()?.to_uppercase().collect::<String>();
+    let sentence = first + characters.as_str();
+    Some(if sentence.ends_with('.') {
+        sentence
+    } else {
+        sentence + "."
+    })
 }
 
 fn ready_port(line: &str, configured: u16) -> Option<u16> {

@@ -39,6 +39,39 @@
                         <button type="button" data-action="copy_staff_link" disabled>Copy staff link</button>
                         <button type="button" data-action="test_staff_link" disabled>Test staff link</button>
                     </div>
+                    <form id="lan-form" class="lan-form" aria-labelledby="lan-heading" novalidate>
+                        <h3 id="lan-heading">Staff HTTPS address</h3>
+                        <div class="field">
+                            <label for="lan-address">Clinic address (required)</label>
+                            <input
+                                id="lan-address"
+                                name="address"
+                                type="text"
+                                required
+                                maxlength="253"
+                                autocomplete="off"
+                                autocapitalize="none"
+                                autocorrect="off"
+                                spellcheck="false"
+                                enterkeyhint="done"
+                                aria-describedby="lan-hint"
+                                data-error="lan-error"
+                            />
+                            <p id="lan-hint" class="hint muted">
+                                A name staff devices can resolve, such as front-desk.local. IP addresses are not accepted.
+                            </p>
+                            <p id="lan-error" class="hint error"></p>
+                        </div>
+                        <button id="lan-submit" type="submit" disabled>Turn on staff HTTPS</button>
+                    </form>
+                    <div id="certificate" class="certificate" hidden>
+                        <h3>Clinic certificate</h3>
+                        <p class="muted">
+                            Install this certificate as trusted on each staff device. Check that the fingerprint matches.
+                        </p>
+                        <p class="address">SHA-256: <span id="certificate-fingerprint"></span></p>
+                        <button type="button" data-action="reveal_certificate" disabled>Show certificate file</button>
+                    </div>
                 </section>
                 <section class="card" aria-labelledby="backup-heading">
                     <h2 id="backup-heading">SQLite backups</h2>
@@ -73,6 +106,7 @@
 
             <p id="action-status" role="status" class="feedback"></p>
             <p id="action-error" role="alert" class="feedback error"></p>
+            <div id="field-announcer" aria-live="polite" class="visually-hidden"></div>
         </main>
 
         <dialog id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-detail">

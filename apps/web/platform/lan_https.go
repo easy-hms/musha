@@ -34,12 +34,11 @@ func (command *lanConfigure) Flags(flags *flag.FlagSet) {
 func (command *lanConfigure) Run(ctx context.Context, terminal *console.Console) error {
 	address := command.address
 	if address == "" {
-		hostname, _ := os.Hostname()
 		options := []console.Option{console.Required(), console.Validate(func(value string) error {
 			_, err := normalizeLANAddress(value)
 			return err
 		})}
-		if suggestion := suggestedLANAddress(hostname); suggestion != "" {
+		if suggestion := suggestedLANAddress(localHostName()); suggestion != "" {
 			options = append(options, console.Default(suggestion))
 		}
 		answer, err := terminal.Ask(ctx, "Clinic address for staff devices", options...)

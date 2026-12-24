@@ -9,40 +9,72 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes its running checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   release-plan:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       package: ${{ steps.plan.outputs.package }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
+      # macOS minutes bill at 10x, so pull requests package only what they can
+      # break: Windows and Linux when release files change, plus Apple silicon when
+      # the console or its packager changes. Releases and manual runs package all
+      # four targets. A merge to main is not repackaged; its pull request was.
       - id: plan
         shell: bash
         env:
-          BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          # A pull request is compared with its base, not the previous push: after a
+          # force-push the previous head is no longer in the fetched history.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE" == '0000000000000000000000000000000000000000' ]]; then
-            echo 'package=true' >> "$GITHUB_OUTPUT"
+          windows='{"platform":"windows","arch":"amd64","runner":"windows-latest","extension":"zip"}'
+          linux='{"platform":"linux","arch":"amd64","runner":"ubuntu-latest","extension":"tar.gz"}'
+          mac_arm='{"platform":"macos","arch":"arm64","runner":"macos-15","extension":"pkg"}'
+          mac_intel='{"platform":"macos","arch":"amd64","runner":"macos-15-intel","extension":"pkg"}'
+          plan() { printf 'package=true\nmatrix={"include":[%s]}\n' "$(IFS=,; echo "$*")" >> "$GITHUB_OUTPUT"; }
+          known_base=true
+          if [[ "$BASE" == '0000000000000000000000000000000000000000' ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            known_base=false
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            plan "$windows" "$linux" "$mac_arm" "$mac_intel"
             exit 0
           fi
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$known_base" == true ]] || exit 0
             previous=$(git show "$BASE:apps/web/package.json" | jq -r '.version // empty')
             current=$(jq -r '.version' apps/web/package.json)
             if [[ -n "$previous" && "$previous" != "$current" ]]; then
               [[ "$current" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
               grep -Fxq "## $current" apps/web/CHANGELOG.md
-              printf 'tag=v%s\npackage=true\n' "$current" >> "$GITHUB_OUTPUT"
-              exit 0
+              echo "tag=v$current" >> "$GITHUB_OUTPUT"
+              plan "$windows" "$linux" "$mac_arm" "$mac_intel"
             fi
+            exit 0
+          fi
+          if [[ "$known_base" == false ]]; then
+            plan "$windows" "$linux" "$mac_arm"
+            exit 0
           fi
           changed=$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")
-          if grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/desktop/|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
-            echo 'package=true' >> "$GITHUB_OUTPUT"
+          if ! grep -Eq '^(tooling/release/|\.github/workflows/e2e\.yml$|README\.md$|package(-lock)?\.json$|apps/desktop/|apps/web/(database/|platform/|public/|go\.(mod|sum)$|main\.go$|package\.json$|vite\.config\.ts$))' <<< "$changed"; then
+            exit 0
+          fi
+          if grep -Eq '^(apps/desktop/|tooling/release/(package-mac-tauri|caddy)\.|\.github/workflows/e2e\.yml$)' <<< "$changed"; then
+            plan "$windows" "$linux" "$mac_arm"
+          else
+            plan "$windows" "$linux"
           fi
 
   verify:
@@ -50,12 +82,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/web/go.mod
           cache-dependency-path: apps/web/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -67,19 +99,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/web/go.mod
           cache-dependency-path: apps/web/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm exec --workspace @lara-lan/web -- playwright install --with-deps chromium webkit
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-failures
@@ -94,22 +126,18 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { platform: windows, arch: amd64, runner: windows-latest, extension: zip }
-          - { platform: linux, arch: amd64, runner: ubuntu-latest, extension: tar.gz }
-          - { platform: macos, arch: arm64, runner: macos-15, extension: pkg }
-          - { platform: macos, arch: amd64, runner: macos-15-intel, extension: pkg }
+      matrix: ${{ fromJSON(needs.release-plan.outputs.matrix) }}
     env:
       ASSET: lara-lan-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
       SIGN_MACOS: ${{ matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
+      SIGN_WINDOWS: ${{ matrix.platform == 'windows' && needs.release-plan.outputs.tag != '' && vars.WINDOWS_SIGN_RELEASES == 'true' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/web/go.mod
           cache-dependency-path: apps/web/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -126,9 +154,31 @@ jobs:
             $null = [System.Management.Automation.Language.Parser]::ParseFile("$PWD/tooling/release/$file", [ref]$tokens, [ref]$errors)
             if ($errors.Count) { throw ($errors -join "`n") }
           }
+      # The Authenticode provider is not chosen yet (HARD-51). Add its login step
+      # here, before packaging, and set WINDOWS_SIGN_COMMAND as releases.md describes.
+      - name: Check the Windows signing configuration
+        if: env.SIGN_WINDOWS == 'true'
+        shell: bash
+        env:
+          SIGN_COMMAND: ${{ vars.WINDOWS_SIGN_COMMAND }}
+        run: jq -e 'type == "array" and length > 0 and all(type == "string")' <<< "$SIGN_COMMAND"
       - if: matrix.platform != 'macos'
+        env:
+          LARA_WINDOWS_SIGN_COMMAND: ${{ env.SIGN_WINDOWS == 'true' && vars.WINDOWS_SIGN_COMMAND || '' }}
         run: |
           npm run package:installer -- '${{ matrix.platform }}' '${{ matrix.arch }}'
+      - name: Verify the Windows Authenticode signatures
+        if: env.SIGN_WINDOWS == 'true'
+        shell: pwsh
+        run: |
+          $expanded = Join-Path $env:RUNNER_TEMP 'signed-zip'
+          Expand-Archive ".agents/artifacts/$env:ASSET" $expanded
+          $bundle = Join-Path $expanded 'lara-lan-windows-amd64'
+          foreach ($file in 'clinic.exe', 'caddy/caddy.exe', 'install.ps1', 'start.ps1') {
+            $signature = Get-AuthenticodeSignature (Join-Path $bundle $file)
+            if ($signature.Status -ne 'Valid') { throw "${file}: $($signature.Status) $($signature.StatusMessage)" }
+            if (-not $signature.TimeStamperCertificate) { throw "${file} has no timestamp, so it stops verifying when the certificate expires" }
+          }
       - if: matrix.platform != 'macos'
         run: node tooling/release/verify-package.mjs '.agents/artifacts/${{ env.ASSET }}'
       - name: Prepare Rust for Tauri packaging
@@ -136,6 +186,11 @@ jobs:
         run: |
           rustup update stable
           rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        # Release builds compile from clean rather than from a cache.
+        if: matrix.platform == 'macos' && needs.release-plan.outputs.tag == ''
+        with:
+          workspaces: apps/desktop/src-tauri -> ../../../.agents/artifacts/tauri-mac-${{ matrix.arch }}
       - name: Import Developer ID certificates for a release
         if: env.SIGN_MACOS == 'true'
         shell: bash
@@ -206,7 +261,7 @@ jobs:
           xcrun stapler staple "$package"
           xcrun stapler validate "$package"
           pkgutil --check-signature "$package"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: package-${{ matrix.platform }}-${{ matrix.arch }}
           path: .agents/artifacts/${{ env.ASSET }}
@@ -221,19 +276,49 @@ jobs:
       contents: write
     concurrency: lara-lan-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: package-*
           merge-multiple: true
           path: release-assets
+      - name: Write the checksums
+        env:
+          SIGNED_MACOS: ${{ vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          assets=(lara-lan-windows-amd64.zip lara-lan-linux-amd64.tar.gz)
+          if [[ "$SIGNED_MACOS" == true ]]; then
+            assets+=(lara-lan-macos-arm64.pkg lara-lan-macos-amd64.pkg)
+          fi
+          sha256sum "${assets[@]}" > SHA256SUMS
+          printf '%s\n' "${assets[@]}" SHA256SUMS > ../release-files
+      - name: Sign the checksums
+        if: vars.CHECKSUM_SIGN_RELEASES == 'true'
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends minisign
+          umask 077
+          key="$RUNNER_TEMP/minisign.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          minisign -S -s "$key" -m SHA256SUMS -t "Lara LAN $RELEASE_TAG SHA256SUMS"
+          # The committed public key is the one clinics are told to trust.
+          minisign -V -p ../tooling/release/minisign.pub -m SHA256SUMS
+          echo SHA256SUMS.minisig >> ../release-files
       - name: Publish the tested packages
         env:
           GH_TOKEN: ${{ github.token }}
-          SIGNED_MACOS: ${{ vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
           RELEASE_TAG: ${{ needs.release-plan.outputs.tag }}
         shell: bash
         working-directory: release-assets
@@ -242,15 +327,11 @@ jobs:
           if target=$(git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}"); then
             [[ "$target" == "$GITHUB_SHA" ]]
           fi
-          assets=(lara-lan-windows-amd64.zip lara-lan-linux-amd64.tar.gz)
-          if [[ "$SIGNED_MACOS" == true ]]; then
-            assets+=(lara-lan-macos-arm64.pkg lara-lan-macos-amd64.pkg)
-          fi
-          sha256sum "${assets[@]}" > SHA256SUMS
+          mapfile -t files < ../release-files
           awk -v heading="## ${RELEASE_TAG#v}" '
             $0 == heading { found = 1; next }
             found && /^## / { exit }
             found { print }
           ' ../apps/web/CHANGELOG.md > release-notes.md
           grep -q '[^[:space:]]' release-notes.md
-          gh release create "$RELEASE_TAG" "${assets[@]}" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --notes-file release-notes.md
+          gh release create "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --notes-file release-notes.md
