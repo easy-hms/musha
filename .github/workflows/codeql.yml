@@ -46,9 +46,11 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+      # CodeQL traces `go build`; with `go -C <dir> build` it sees no Go command and extracts nothing.
       - name: Build the Go server
         if: matrix.language == 'go'
-        run: go -C apps/web build ./...
+        working-directory: apps/web
+        run: go build ./...
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
