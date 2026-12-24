@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('./', import.meta.url);
-const delivery = readFileSync(new URL('../../../../docs/product-delivery.md', root), 'utf8');
+const delivery = readFileSync(new URL('../../../../docs/project/product-delivery.md', root), 'utf8');
 const declared = new Set();
 const browser = new Set();
 for (const [, id, layer] of delivery.matchAll(/^\| ([A-Z]+-\d{2}) \| (Browser|HTTP|Planned) \|/gm)) {

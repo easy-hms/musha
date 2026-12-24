@@ -1,17 +1,37 @@
 # Lara LAN
 
-**Optometry practice software that runs on your clinic’s own computer.**
+**Optometry practice software that runs on your clinic's own computer.**
 
-Manage patients and appointments, record eye exams, and issue prescriptions. Follow each visit through billing, dispensing, and manually submitted lab orders. Your team works in a browser, and clinic records stay on your host.
+Lara LAN manages patients and appointments, eye exams and prescriptions, billing, dispensing, and lab orders. One computer in the clinic hosts it. Staff use it in a browser over the clinic network, and patient records never leave that computer.
 
-## Download Lara LAN
+## Download
 
-| Clinic host | Latest stable download |
+| Clinic host | Download |
 | --- | --- |
-| Windows · 64-bit | [Windows setup ZIP](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-windows-amd64.zip) |
-| Linux · 64-bit Intel/AMD | [Linux setup archive](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-linux-amd64.tar.gz) |
-| macOS 13+ | [Apple silicon](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-macos-arm64.pkg) · [Intel](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-macos-amd64.pkg) |
+| Windows, 64-bit | [Windows setup ZIP](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-windows-amd64.zip) |
+| Linux, 64-bit Intel or AMD | [Linux setup archive](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-linux-amd64.tar.gz) |
+| macOS 13 or later | [Apple silicon](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-macos-arm64.pkg) · [Intel](https://github.com/2wce/lara-lan/releases/latest/download/lara-lan-macos-amd64.pkg) |
 
-Downloads require access to this private repository. macOS downloads are available when the release includes notarized packages. See the [latest release](https://github.com/2wce/lara-lan/releases/latest) for notes, available files, and checksums.
+macOS downloads appear once a release includes notarized packages. Each [release](https://github.com/2wce/lara-lan/releases/latest) lists its notes, files, and checksums.
 
-**[Set up your clinic](docs/getting-started.md)** · [Connect staff over the LAN](docs/lan-deployment.md) · [Developer guide](docs/development.md)
+## Documentation
+
+Start with [Installation](docs/getting-started/installation.md). The [documentation index](docs/README.md) lists every guide:
+
+- **Clinics:** [install Lara LAN](docs/getting-started/installation.md), [run a pilot](docs/getting-started/pilot-checklist.md), and [administer the clinic](docs/clinic/administration.md).
+- **Host operators:** [deploy on the clinic network](docs/hosting/lan-deployment.md) and [use the desktop console](docs/hosting/desktop-console.md).
+- **Contributors:** [set up a development environment](docs/contributing/development.md), then read [testing](docs/contributing/testing.md) and the [architecture decisions](docs/architecture/decisions.md).
+
+## Contributing
+
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before opening a pull request.
+
+## Security vulnerabilities
+
+Please do not report security issues in public issues. Follow the [security policy](SECURITY.md) instead.
+
+## License
+
+Lara LAN is free software, licensed under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version for other people, the AGPL requires you to offer them its source code.
+
+The web app began from the Laravel for Go application skeleton. Its MIT notice is kept in [`apps/web/LICENSE.md`](apps/web/LICENSE.md).
