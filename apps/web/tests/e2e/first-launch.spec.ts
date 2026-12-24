@@ -15,6 +15,7 @@ test('[AUTH-05] first launch creates the clinic and signs in the first administr
     await button(page, 'Create clinic and continue').click();
     await expect(page.getByRole('alert')).toContainText('Clinic name');
     await page.getByLabel('Clinic name').fill('Synthetic Optometry');
+    await expect(page.getByLabel('Clinic timezone')).toHaveValue(clinic.clock.timezone);
     await page.getByLabel('Your full name').fill('Synthetic First Admin');
     await page.getByLabel('Email address').fill('first-admin@clinic.example.test');
     await page.getByLabel('Password', { exact: true }).fill(clinic.password);

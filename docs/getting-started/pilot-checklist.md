@@ -24,7 +24,7 @@ Write these down as you go:
 ## Before you start
 
 - [ ] Reserve a fixed IP for the host in the router's DHCP settings.
-- [ ] Set the host's timezone to the clinic's timezone.
+- [ ] Set the host's timezone to the clinic's timezone. Setup suggests it as the clinic timezone.
 - [ ] Turn off sleep on the host. Staff lose access while it sleeps.
 - [ ] Download the release on the host, or copy it over on USB. [Check the download](installation.md#check-the-download).
 - [ ] Windows: right-click the ZIP, choose **Properties**, tick **Unblock**, and only then extract it. The scripts are not code-signed yet, so PowerShell refuses to run them from a blocked ZIP. If SmartScreen appears, choose **More info → Run anyway**.

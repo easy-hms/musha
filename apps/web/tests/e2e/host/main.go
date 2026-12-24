@@ -92,6 +92,9 @@ func seed(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if _, err := db.Table("clinic_installation").WhereEq("id", 1).Update(ctx, db.Values{"timezone": os.Getenv("TZ")}); err != nil {
+		return err
+	}
 	var operatorID int64
 	for _, role := range []string{users.Staff, users.Clinician, users.Admin} {
 		user := users.User{Name: "Synthetic " + role, Email: role + "@clinic.example.test", Password: password, Role: role}

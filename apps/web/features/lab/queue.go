@@ -6,11 +6,15 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/features/clinic"
+	"app/features/patients"
 )
 
 type paging struct {
@@ -28,7 +32,7 @@ type queueEntry struct {
 	Frame             string     `json:"frame" db:"frame_label"`
 	Lens              string     `json:"lens" db:"lens_label"`
 	SubmittedAt       time.Time  `json:"submittedAt" db:"submitted_at"`
-	SubmittedLocal    string     `json:"submittedLocal" db:"submitted_local"`
+	SubmittedLocal    string     `json:"submittedLocal" db:"-"`
 	HandedOverAt      *time.Time `json:"handedOverAt" db:"handed_over_at"`
 	FulfillmentStatus string     `json:"fulfillmentStatus"`
 }
@@ -78,9 +82,12 @@ func index(request *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	initial.Page = actualPage
+	today := date.StartOfDay(patients.ClinicNow(request))
+	tomorrow, weekAgo := today.AddDate(0, 0, 1).UTC(), today.AddDate(0, 0, -6).UTC()
 	summary, err := db.Table("lab_orders").SelectRaw(`COUNT(*) AS total,
-		COUNT(CASE WHEN date(submitted_at, 'localtime') = date('now', 'localtime') THEN 1 END) AS today,
-		COUNT(CASE WHEN date(submitted_at, 'localtime') BETWEEN date('now', 'localtime', '-6 days') AND date('now', 'localtime') THEN 1 END) AS recent`).First[queueSummary](request)
+		COUNT(CASE WHEN submitted_at >= ? AND submitted_at < ? THEN 1 END) AS today,
+		COUNT(CASE WHEN submitted_at >= ? AND submitted_at < ? THEN 1 END) AS recent`,
+		today.UTC(), tomorrow, weekAgo, tomorrow).First[queueSummary](request)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -139,10 +146,18 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, int, error) 
 		query = query.WhereRaw("instr(lower(lab_orders.lens_label), lower(?)) > 0", strings.TrimSpace(*filters.Lens))
 	}
 	if filters.From != nil {
-		query = query.WhereRaw("date(lab_orders.submitted_at, 'localtime') >= ?", *filters.From)
+		start, _, err := clinic.DayRange(ctx, *filters.From)
+		if err != nil {
+			return queuePage{}, 0, err
+		}
+		query = query.WhereGe("lab_orders.submitted_at", start)
 	}
 	if filters.To != nil {
-		query = query.WhereRaw("date(lab_orders.submitted_at, 'localtime') <= ?", *filters.To)
+		_, end, err := clinic.DayRange(ctx, *filters.To)
+		if err != nil {
+			return queuePage{}, 0, err
+		}
+		query = query.WhereLt("lab_orders.submitted_at", end)
 	}
 	count, err := query.Count(ctx)
 	if err != nil {
@@ -165,7 +180,9 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, int, error) 
 		query = query.OrderByDesc("lab_orders.id")
 	}
 	rows, err := query.Select("lab_orders.id", "dispensing_orders.visit_id", "lab_orders.frame_label", "lab_orders.lens_label", "lab_orders.submitted_at", "lab_orders.handed_over_at", "lab_orders.fulfillment_status").
-		SelectRaw("strftime('%Y-%m-%dT%H:%M', lab_orders.submitted_at, 'localtime') AS submitted_local").
 		ForPage(actualPage, filters.Size).Get[queueEntry](ctx)
+	for index := range rows {
+		rows[index].SubmittedLocal = *clinic.Minute(ctx, &rows[index].SubmittedAt)
+	}
 	return queuePage{Rows: rows, RowCount: count}, actualPage, err
 }

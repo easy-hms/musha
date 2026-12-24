@@ -36,10 +36,10 @@ func store(checkIn checkInPatient) web.Handler {
 		if err != nil {
 			return web.Fail(err)
 		}
-		if !form.validBirthDate() {
+		if !form.validBirthDate(request) {
 			return web.Invalid("birthDate", invalidBirthDate)
 		}
-		if invalid := append(form.CoverageInput.validate(false), form.ReferralInput.validate(false)...); len(invalid) > 0 {
+		if invalid := append(form.CoverageInput.validate(false), form.ReferralInput.validate(request, false)...); len(invalid) > 0 {
 			return web.InvalidErrors(invalid)
 		}
 

@@ -40,7 +40,10 @@ go -C apps/web run . staff:add-clinician
 npm run dev
 ```
 
-`staff:add-clinician` creates a local account, and asks for its password without echoing it. `npm run dev` starts Caddy, the Go server, the queue worker, and Vite. Open **<https://localhost:8443>** once your browser [trusts the development certificate](#trust-the-development-certificate).
+`staff:add-clinician` creates a local account, and asks for its password without echoing it. To give the local clinic a timezone other than your computer's, run `go -C apps/web run . clinic:timezone Africa/Harare`. `npm run dev` starts Caddy, the Go server, the queue worker, and Vite. Open **<https://localhost:8443>** once your browser [trusts the development certificate](#trust-the-development-certificate).
+
+> [!NOTE]
+> Before release, migrations are rewritten in place. If `migrate` fails or a page reports that the clinic installation row is missing, recreate the local database with `go -C apps/web run . migrate:fresh`. This deletes local development data, so never run it against a clinic.
 
 ## Local HTTPS
 

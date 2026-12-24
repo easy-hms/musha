@@ -36,8 +36,8 @@ func (input *Demographics) fields() []validation.FieldRules {
 	}
 }
 
-func (input Demographics) validBirthDate() bool {
-	return validDate(input.BirthDate) && input.BirthDate <= time.Now().Format(time.DateOnly)
+func (input Demographics) validBirthDate(ctx context.Context) bool {
+	return validDate(input.BirthDate) && input.BirthDate <= ClinicNow(ctx).Format(time.DateOnly)
 }
 
 type demographicsUpdate struct {
@@ -59,7 +59,7 @@ func edit(request *web.Request) *web.Response {
 	}
 	return inertia.Render("features/patients/profile/edit/page", inertia.Props{
 		"patient": patient, "phone": patient.Phone, "email": patient.Email,
-		"version": patient.DemographicsVersion, "today": time.Now().Format(time.DateOnly),
+		"version": patient.DemographicsVersion, "today": ClinicNow(request).Format(time.DateOnly),
 	})
 }
 
@@ -77,7 +77,7 @@ func update(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !input.validBirthDate() {
+	if !input.validBirthDate(request) {
 		return web.Invalid("birthDate", invalidBirthDate)
 	}
 	if input.Version != patient.DemographicsVersion {

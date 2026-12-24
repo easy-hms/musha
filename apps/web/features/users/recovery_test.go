@@ -66,7 +66,8 @@ func TestStaffRecoveryIsAdminIssuedAndSingleUse(t *testing.T) {
 func TestHostCanResetAdministratorPasswordAndRevokeSessions(t *testing.T) {
 	client := tests.New(t)
 	const email, old = "host-admin@example.test", "Old-administrator-password"
-	client.Command("staff:add-admin", laraveltest.Answer("Staff name", "Host admin"), laraveltest.Answer("Staff email", email),
+	client.Command("staff:add-admin", laraveltest.Answer("Clinic name", "Synthetic Optometry"),
+		laraveltest.Answer("Clinic timezone", "Africa/Harare"), laraveltest.Answer("Staff name", "Host admin"), laraveltest.Answer("Staff email", email),
 		laraveltest.Answer("Choose a password (12–72 bytes)", old), laraveltest.Answer("Repeat the password", old)).AssertSuccessful()
 	active := client.NewBrowser()
 	active.PostJSON("/login", map[string]string{"email": email, "password": old}).AssertRedirect("/visits").AssertAuthenticated()

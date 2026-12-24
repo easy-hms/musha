@@ -64,7 +64,7 @@ func coverageCorrectionForm(request *web.Request) *web.Response {
 	if err != nil {
 		return bookingFailure(err)
 	}
-	return renderCorrection(patient, inertia.Props{"coverage": saved})
+	return renderCorrection(request, patient, inertia.Props{"coverage": saved})
 }
 
 func referralCorrectionForm(request *web.Request) *web.Response {
@@ -81,12 +81,12 @@ func referralCorrectionForm(request *web.Request) *web.Response {
 	if err != nil {
 		return bookingFailure(err)
 	}
-	return renderCorrection(patient, inertia.Props{"referral": saved})
+	return renderCorrection(request, patient, inertia.Props{"referral": saved})
 }
 
-func renderCorrection(patient Patient, props inertia.Props) *web.Response {
+func renderCorrection(request *web.Request, patient Patient, props inertia.Props) *web.Response {
 	props["patient"] = patient
-	props["today"] = time.Now().Format(time.DateOnly)
+	props["today"] = ClinicNow(request).Format(time.DateOnly)
 	return inertia.Render("features/patients/profile/maintenance/correction/page", props)
 }
 
@@ -133,7 +133,7 @@ func storeReferralCorrection(request *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if invalid := input.ReferralInput.validate(true); len(invalid) != 0 {
+	if invalid := input.ReferralInput.validate(request, true); len(invalid) != 0 {
 		return web.InvalidErrors(invalid)
 	}
 	return saveIntakeCorrection(request, patient.ID, entry, "patient_referrals", input.Reason,

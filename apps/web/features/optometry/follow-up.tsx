@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { ExamDisclosure } from './exam-disclosure';
+import { useClinicTime } from '../../ui/clinic-time';
 
 interface SignedRecord {
     id: number;
@@ -167,10 +168,10 @@ export function ClinicalFollowUp({ visitId, followUp }: { visitId: number; follo
 }
 
 function Signature({ record }: { record: SignedRecord }) {
+    const clinicTime = useClinicTime();
     return (
         <p className="clinic-muted">
-            Signed by {record.signer} ·{' '}
-            <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString()}</time>
+            Signed by {record.signer} · <time dateTime={record.createdAt}>{clinicTime.dateTime(record.createdAt)}</time>
         </p>
     );
 }

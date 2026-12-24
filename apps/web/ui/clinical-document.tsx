@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useClinicTime } from './clinic-time';
 import './clinical-document.css';
 
 type Eye = {
@@ -25,6 +26,7 @@ function power(value: number | null) {
 }
 
 export default function ClinicalDocument(props: Props) {
+    const clinicTime = useClinicTime();
     const clinicName = usePage<{ name: string }>().props.name;
     const prescription = props.kind === 'prescription';
     const title = prescription ? 'Spectacle prescription' : 'Clinical referral';
@@ -48,7 +50,7 @@ export default function ClinicalDocument(props: Props) {
                     <h1>{title}</h1>
                     <p>
                         Record #{props.recordId} · Issued{' '}
-                        <time dateTime={props.issuedAt}>{new Date(props.issuedAt).toLocaleDateString()}</time>
+                        <time dateTime={props.issuedAt}>{clinicTime.date(props.issuedAt)}</time>
                     </p>
                 </header>
                 <dl className="clinical-document-details">

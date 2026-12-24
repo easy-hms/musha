@@ -12,15 +12,17 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
 type activityEntry struct {
-	ID       int64   `json:"id"`
-	StartsAt *string `json:"startsAt" db:"starts_at"`
-	Status   string  `json:"status"`
-	VisitID  *int64  `json:"visitId,omitempty" db:"visit_id"`
-	Replaces *int64  `json:"replacesId,omitempty" db:"replaces_id"`
+	ID          int64      `json:"id"`
+	StartsAt    *string    `json:"startsAt" db:"starts_at"`
+	CheckedInAt *time.Time `json:"-" db:"checked_in_at"`
+	Status      string     `json:"status"`
+	VisitID     *int64     `json:"visitId,omitempty" db:"visit_id"`
+	Replaces    *int64     `json:"replacesId,omitempty" db:"replaces_id"`
 }
 
 type activitySummary struct {
@@ -93,10 +95,6 @@ func activityIndex(request *web.Request, isAppointments bool) *web.Response {
 		return web.Abort(400)
 	}
 	now := clinicMinute(request)
-	dateColumn := "date(checked_in_at, 'localtime')"
-	if isAppointments {
-		dateColumn = "substr(starts_at, 1, 10)"
-	}
 	var query *db.Query
 	if isAppointments {
 		query = appointments(patient.ID)
@@ -126,10 +124,18 @@ func activityIndex(request *web.Request, isAppointments bool) *web.Response {
 		query = query.WhereEq(column, filters.Status)
 	}
 	if filters.From != "" {
-		query = query.WhereRaw(dateColumn+" >= ?", filters.From)
+		if isAppointments {
+			query = query.WhereRaw("substr(starts_at, 1, 10) >= ?", filters.From)
+		} else if start, _, err := clinic.DayRange(request, filters.From); err == nil {
+			query = query.WhereGe("checked_in_at", start)
+		}
 	}
 	if filters.To != "" {
-		query = query.WhereRaw(dateColumn+" <= ?", filters.To)
+		if isAppointments {
+			query = query.WhereRaw("substr(starts_at, 1, 10) <= ?", filters.To)
+		} else if _, end, err := clinic.DayRange(request, filters.To); err == nil {
+			query = query.WhereLt("checked_in_at", end)
+		}
 	}
 	count, err := query.Count(request)
 	if err != nil {
@@ -147,6 +153,11 @@ func activityIndex(request *web.Request, isAppointments bool) *web.Response {
 	rows, err := query.ForPage(filters.Page, filters.Size).Get[activityEntry](request)
 	if err != nil {
 		return web.Fail(err)
+	}
+	for index, row := range rows {
+		if row.CheckedInAt != nil {
+			rows[index].StartsAt = clinic.Minute(request, row.CheckedInAt)
+		}
 	}
 	canViewVisit, err := auth.Can(request, users.ViewClinicalVisit)
 	if err != nil {
@@ -171,7 +182,7 @@ func appointments(patientID int64) *db.Query {
 
 func visitActivity(patientID int64) *db.Query {
 	return db.Table("visits").WhereEq("patient_id", patientID).Select("id").
-		SelectRaw("stage AS status, strftime('%Y-%m-%dT%H:%M', checked_in_at, 'localtime') AS starts_at")
+		SelectRaw("stage AS status, checked_in_at")
 }
 
 func validDate(value string) bool {

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,6 +62,13 @@ export async function runClinic(
         );
         symlinkSync(join(root, 'public'), join(cwd, 'public'), 'junction');
         const setupToken = freshClinic ? randomBytes(32).toString('hex') : undefined;
+        if (!freshClinic) {
+            execFileSync(binary, ['clinic:timezone', clock.timezone], {
+                cwd,
+                env: clinicEnvironment(cwd, password, clock),
+                stdio: 'pipe',
+            });
+        }
         const server = spawn(binary, ['serve', '--host=127.0.0.1', '--port=0'], {
             cwd,
             env: { ...clinicEnvironment(cwd, password, clock), EASY_HMS_MUSHA_SETUP_TOKEN: setupToken },

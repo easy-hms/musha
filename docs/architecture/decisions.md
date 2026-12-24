@@ -119,7 +119,7 @@ Coverage is **recorded, not verified**; this does not perform eligibility checks
 
 Show identity, contact, existing intake records, and up to three upcoming bookings, past bookings, and recent visits. Use separate paginated SQLite queries for appointments and visits; both reuse the shared TanStack table. Status and inclusive date ranges combine server-side, and appointment lists also filter by upcoming or previous dates. URLs carry only record IDs, status, dates, and pagination options—not names or clinical text. Only clinicians get links to the clinical visit workspace; the history response carries check-in metadata, never exam contents.
 
-Appointments are reservations, not proof of attendance. A walk-in is still a visit, and booking or cancelling does not write to the consultation queue. Store booking times as minute-precision clinic-local wall times, display them without browser timezone conversion, and use the LAN host's timezone for date boundaries. Set that timezone to the clinic's before deployment. This is a patient-level booking list, not a provider calendar: resource conflicts, attendance reconciliation, rescheduling, and reminders are out of scope.
+Appointments are reservations, not proof of attendance. A walk-in is still a visit, and booking or cancelling does not write to the consultation queue. Store booking times as minute-precision clinic-local wall times, display them without browser timezone conversion, and use the clinic's stored timezone for date boundaries ([ADR 042](#adr-042--store-the-clinic-identity-and-timezone-in-the-database)). This is a patient-level booking list, not a provider calendar: resource conflicts, attendance reconciliation, rescheduling, and reminders are out of scope.
 
 Identity and contact changes use a version check to prevent stale overwrites. The same SQLite transaction records the actor, revision, time, and fields changed; the audit does not duplicate old phone numbers, email addresses, or other demographic values. The dashboard displays the five most recent edits. A no-op creates no revision or audit row.
 
@@ -217,7 +217,7 @@ Use clinician-only, non-cacheable print layouts for specific issued records. The
 
 ## ADR 025 — Surface the actual clinic workflow in navigation
 
-Group real destinations under Patient care and Operations, with patient registration separate as a quick action. The clinic-wide Appointments page pairs a reusable month calendar with a paginated day list. Calendar counts include scheduled and checked-in bookings; the day list keeps other outcomes visible. Dates use the clinic host's local calendar and are not converted to a browser timezone. Booking changes still use the patient-scoped workflow. Provider availability, resource conflicts, and team administration are not implied by this navigation.
+Group real destinations under Patient care and Operations, with patient registration separate as a quick action. The clinic-wide Appointments page pairs a reusable month calendar with a paginated day list. Calendar counts include scheduled and checked-in bookings; the day list keeps other outcomes visible. Dates use the clinic's local calendar ([ADR 042](#adr-042--store-the-clinic-identity-and-timezone-in-the-database)) and are not converted to a browser timezone. Booking changes still use the patient-scoped workflow. Provider availability, resource conflicts, and team administration are not implied by this navigation.
 
 ## ADR 026 — Track manual lab fulfillment separately from the order snapshot
 
@@ -295,7 +295,7 @@ An administrator may generate a one-time, 30-minute reset link only for an activ
 
 **Why:** The timezone came from the host operating system. Moving the database to a host with another setting would silently shift appointments and cash days. A hub also needs to know which clinic a record came from, and what its local times mean.
 
-**Consequences:** SQL no longer converts with `'localtime'`. Code converts with the stored timezone instead. A restored backup on a new host keeps the clinic's identity. A copy made for testing must not join the same hub as the original.
+**Consequences:** SQL no longer converts with `'localtime'`. Code converts with the stored timezone instead. A restored backup on a new host keeps the clinic's identity. A copy made for testing must not join the same hub as the original. Installers ask for the timezone with the first administrator, and `clinic:timezone` corrects it on the host. An unset timezone falls back to the host's.
 
 ## ADR 043 — Keep clinic records ready to sync
 

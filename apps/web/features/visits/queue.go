@@ -13,17 +13,19 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features/clinic"
 	"app/features/users"
 )
 
 type queueEntry struct {
-	Progress  string  `json:"progress"`
-	ID        int64   `json:"id"`
-	Stage     string  `json:"stage"`
-	PatientID *int64  `json:"patientId" db:"patient_id"`
-	FirstName *string `json:"firstName" db:"first_name"`
-	LastName  *string `json:"lastName" db:"last_name"`
-	CheckedIn *string `json:"checkedIn" db:"checked_in"`
+	Progress    string     `json:"progress"`
+	ID          int64      `json:"id"`
+	Stage       string     `json:"stage"`
+	PatientID   *int64     `json:"patientId" db:"patient_id"`
+	FirstName   *string    `json:"firstName" db:"first_name"`
+	LastName    *string    `json:"lastName" db:"last_name"`
+	CheckedIn   *string    `json:"checkedIn" db:"-"`
+	CheckedInAt *time.Time `json:"-" db:"checked_in_at"`
 }
 
 type queuePage struct {
@@ -132,10 +134,18 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, error) {
 		}
 	}
 	if filters.From != nil {
-		query = query.WhereRaw("date(visits.checked_in_at, 'localtime') >= ?", *filters.From)
+		start, _, err := clinic.DayRange(ctx, *filters.From)
+		if err != nil {
+			return queuePage{}, err
+		}
+		query = query.WhereGe("visits.checked_in_at", start)
 	}
 	if filters.To != nil {
-		query = query.WhereRaw("date(visits.checked_in_at, 'localtime') <= ?", *filters.To)
+		_, end, err := clinic.DayRange(ctx, *filters.To)
+		if err != nil {
+			return queuePage{}, err
+		}
+		query = query.WhereLt("visits.checked_in_at", end)
 	}
 	count, err := query.Count(ctx)
 	if err != nil {
@@ -154,12 +164,14 @@ func listQueue(ctx context.Context, filters queueQuery) (queuePage, error) {
 	case "checkedIn":
 		query = query.OrderByRaw("visits.checked_in_at" + order + " NULLS LAST")
 	}
-	rows, err := query.Select("visits.id", "visits.stage", "visits.patient_id", "patients.first_name", "patients.last_name").
+	rows, err := query.Select("visits.id", "visits.stage", "visits.patient_id", "patients.first_name", "patients.last_name", "visits.checked_in_at").
 		SelectRaw(progressSQL).
-		SelectRaw("strftime('%Y-%m-%dT%H:%M', visits.checked_in_at, 'localtime') AS checked_in").
 		OrderByRaw("visits.id"+order).ForPage(filters.Page, filters.Size).Get[queueEntry](ctx)
 	if rows == nil {
 		rows = []queueEntry{}
+	}
+	for index := range rows {
+		rows[index].CheckedIn = clinic.Minute(ctx, rows[index].CheckedInAt)
 	}
 	return queuePage{Rows: rows, RowCount: count}, err
 }

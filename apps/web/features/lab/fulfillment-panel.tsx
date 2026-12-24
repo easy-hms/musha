@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { focusFormError } from '../../ui/clinic-shell';
+import { useClinicTime } from '../../ui/clinic-time';
 
 const statuses: Record<string, string> = {
     queued: 'Awaiting manual send',
@@ -54,6 +55,7 @@ export function FulfillmentPanel({
     actions: FulfillmentAction[];
     events: FulfillmentEvent[];
 }) {
+    const clinicTime = useClinicTime();
     return (
         <>
             {actions.length > 0 && (
@@ -129,7 +131,7 @@ export function FulfillmentPanel({
                         {events.map((event) => (
                             <li key={event.id}>
                                 <strong>{actionLabels[event.action]}</strong> · {event.recorder} ·{' '}
-                                <time dateTime={event.recordedAt}>{new Date(event.recordedAt).toLocaleString()}</time>
+                                <time dateTime={event.recordedAt}>{clinicTime.dateTime(event.recordedAt)}</time>
                                 {event.note && <p>{event.note}</p>}
                             </li>
                         ))}

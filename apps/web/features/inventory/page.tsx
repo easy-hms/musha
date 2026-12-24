@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { ClinicShell } from '../../ui/clinic-shell';
 import { Empty } from '../../ui/empty';
+import { useClinicTime } from '../../ui/clinic-time';
 
 interface Frame {
     id: number;
@@ -47,6 +48,7 @@ export default function Inventory({
     page: number;
     pages: number;
 }) {
+    const clinicTime = useClinicTime();
     const [kind, setKind] = useState('count');
     const base = `/administration/catalog/frames/${frame.id}`;
     const available = frame.onHand - frame.reserved;
@@ -193,9 +195,7 @@ export default function Inventory({
                                     <p>{row.reason}</p>
                                     <p className="text-clinic-muted">
                                         {row.actor ?? 'System'} ·{' '}
-                                        <time dateTime={row.recordedAt}>
-                                            {new Date(row.recordedAt).toLocaleString()}
-                                        </time>
+                                        <time dateTime={row.recordedAt}>{clinicTime.dateTime(row.recordedAt)}</time>
                                     </p>
                                 </div>
                                 <p className="text-clinic-muted tabular-nums">
