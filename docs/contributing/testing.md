@@ -10,7 +10,7 @@
 
 ## Introduction
 
-Every clinic rule in Easy HMS Local has an ID in the [product delivery](../project/product-delivery.md) matrix, such as `EXAM-01`. Each ID is backed by a Playwright browser journey or a Go HTTP test. Every test runs against a fresh synthetic SQLite database, never your `.env` or clinic data.
+Every clinic rule in Easy HMS Musha has an ID in the [product delivery](../project/product-delivery.md) matrix, such as `EXAM-01`. Each ID is backed by a Playwright browser journey or a Go HTTP test. Every test runs against a fresh synthetic SQLite database, never your `.env` or clinic data.
 
 ## Run the checks
 
@@ -38,7 +38,7 @@ Changes to the desktop console or the clinic payload also need the native checks
 ### Install the browsers
 
 ```sh
-npm exec --workspace @easy-hms-local/web -- playwright install chromium webkit
+npm exec --workspace @easy-hms-musha/web -- playwright install chromium webkit
 ```
 
 The browser tests do not need Caddy.
@@ -67,7 +67,7 @@ To debug, run a test with `--debug=cli` and attach the [Playwright CLI](https://
 
 ## Keep the acceptance matrix in sync
 
-The [product delivery](../project/product-delivery.md) matrix is the source of truth for what Easy HMS Local does. Update it in the same pull request as the behavior:
+The [product delivery](../project/product-delivery.md) matrix is the source of truth for what Easy HMS Musha does. Update it in the same pull request as the behavior:
 
 1. Before you build, add or update the rule: who acts, what they need first, and the observable result. Include at least one rejection, retry, or exception where it matters to the clinic.
 2. Mark each row with its evidence. **Browser** rules need a Playwright test titled with the ID. **HTTP** rules name their Go test file instead.

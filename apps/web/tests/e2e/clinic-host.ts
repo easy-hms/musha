@@ -64,7 +64,7 @@ export async function runClinic(
         const setupToken = freshClinic ? randomBytes(32).toString('hex') : undefined;
         const server = spawn(binary, ['serve', '--host=127.0.0.1', '--port=0'], {
             cwd,
-            env: { ...clinicEnvironment(cwd, password, clock), EASY_HMS_LOCAL_SETUP_TOKEN: setupToken },
+            env: { ...clinicEnvironment(cwd, password, clock), EASY_HMS_MUSHA_SETUP_TOKEN: setupToken },
             stdio: ['ignore', 'pipe', 'pipe'],
         });
         const stopped = new Promise<void>((resolve) => server.once('close', () => resolve()));

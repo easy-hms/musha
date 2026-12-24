@@ -8,7 +8,7 @@ import { clinicEnvironment } from './clinic-host.ts';
 export function prepareClinicHost(demo = false) {
     const artifacts = fileURLToPath(new URL('../../../../.agents/artifacts/', import.meta.url));
     mkdirSync(artifacts, { recursive: true });
-    const root = mkdtempSync(join(realpathSync(artifacts), 'easy-hms-local-e2e-'));
+    const root = mkdtempSync(join(realpathSync(artifacts), 'easy-hms-musha-e2e-'));
     const binary = join(root, process.platform === 'win32' ? 'clinic.exe' : 'clinic');
     const password = randomBytes(24).toString('hex');
     const clean = () => rmSync(root, { recursive: true, force: true });

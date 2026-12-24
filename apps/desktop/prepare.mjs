@@ -10,7 +10,7 @@ if (!platform || !architecture) throw new Error('Build the launcher natively on 
 const generated = join(import.meta.dirname, 'src-tauri', 'generated');
 const destination = join(generated, 'payload');
 mkdirSync(artifacts, { recursive: true });
-const staging = mkdtempSync(join(artifacts, 'easy-hms-local-desktop-'));
+const staging = mkdtempSync(join(artifacts, 'easy-hms-musha-desktop-'));
 try {
     const payload = join(staging, 'payload');
     buildClinicPayload(payload, { platform, architecture });

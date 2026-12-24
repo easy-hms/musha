@@ -16,7 +16,7 @@
 
 ## Introduction
 
-Easy HMS Local ships as a Windows ZIP, a Linux archive, and macOS `.pkg` installers. All are built from one versioned [clinic payload](#clinic-payload). [Changesets](https://github.com/changesets/changesets) manages versions and release notes. A release is published only when every test and packaging check passes on the exact commit being released.
+Easy HMS Musha ships as a Windows ZIP, a Linux archive, and macOS `.pkg` installers. All are built from one versioned [clinic payload](#clinic-payload). [Changesets](https://github.com/changesets/changesets) manages versions and release notes. A release is published only when every test and packaging check passes on the exact commit being released.
 
 ## Continuous integration
 
@@ -34,8 +34,8 @@ Require **Fast clinic checks** and **Browser journeys** in branch protection. Se
 
 ## Publish a release
 
-1. For any change clinics will notice, run `npm run changeset`. Select `@easy-hms-local/web`, choose a semver bump, and describe the change for clinic users. Commit the generated file with the change. Docs-only changes do not need one.
-2. Once changesets reach `main`, CI opens or updates a **Release Easy HMS Local** pull request. It bumps the version, writes the changelog, and updates the lockfile. Tauri reads its version from the web workspace.
+1. For any change clinics will notice, run `npm run changeset`. Select `@easy-hms-musha/web`, choose a semver bump, and describe the change for clinic users. Commit the generated file with the change. Docs-only changes do not need one.
+2. Once changesets reach `main`, CI opens or updates a **Release Easy HMS Musha** pull request. It bumps the version, writes the changelog, and updates the lockfile. Tauri reads its version from the web workspace.
 3. Review the notes and merge the release pull request after its checks pass.
 4. CI packages every target. When all checks pass, it creates the `vX.Y.Z` tag and the GitHub Release at that commit, with the Changesets notes, `SHA256SUMS`, and `SHA256SUMS.minisig` once [checksum signing](#checksums) is on.
 
@@ -50,15 +50,15 @@ In **Settings → Actions → General**, enable **Allow GitHub Actions to create
 Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the two fast checks on `main`, and turn on secret scanning with push protection:
 
 ```sh
-gh api -X PUT repos/2wce/easy-hms-local/branches/main/protection --input - <<'EOF'
+gh api -X PUT repos/2wce/easy-hms-musha/branches/main/protection --input - <<'EOF'
 {"required_status_checks":{"strict":false,"checks":[{"context":"Fast clinic checks"},{"context":"Browser journeys"}]},
  "enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null,
  "allow_force_pushes":false,"allow_deletions":false}
 EOF
-gh api -X PATCH repos/2wce/easy-hms-local --input - <<'EOF'
+gh api -X PATCH repos/2wce/easy-hms-musha --input - <<'EOF'
 {"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
 EOF
-gh api -X PUT repos/2wce/easy-hms-local/private-vulnerability-reporting
+gh api -X PUT repos/2wce/easy-hms-musha/private-vulnerability-reporting
 ```
 
 The [CodeQL workflow](../../.github/workflows/codeql.yml) skips itself while the repository is private, and starts running once it is public.
@@ -85,9 +85,9 @@ With `CHECKSUM_SIGN_RELEASES=true`, the publish job signs `SHA256SUMS` with [min
 
 To set it up once:
 
-1. On a trusted machine, run `minisign -G -W -p tooling/release/minisign.pub -s easy-hms-local-release.key`. `-W` leaves the key unencrypted, because GitHub's secret store protects it.
+1. On a trusted machine, run `minisign -G -W -p tooling/release/minisign.pub -s easy-hms-musha-release.key`. `-W` leaves the key unencrypted, because GitHub's secret store protects it.
 2. Commit `tooling/release/minisign.pub`.
-3. Store the full contents of `easy-hms-local-release.key` as the `MINISIGN_SECRET_KEY` secret. Keep an offline backup, then delete the local copy.
+3. Store the full contents of `easy-hms-musha-release.key` as the `MINISIGN_SECRET_KEY` secret. Keep an offline backup, then delete the local copy.
 4. Set `CHECKSUM_SIGN_RELEASES=true`.
 
 To rotate the key, commit a new `minisign.pub` and announce it to clinics somewhere other than the release itself.
@@ -107,7 +107,7 @@ No signing provider is configured yet. New code-signing keys must be held in an 
 
 3. Set `WINDOWS_SIGN_RELEASES=true`.
 
-Set `EASY_HMS_LOCAL_WINDOWS_SIGN_COMMAND` to run the same hook in a local build.
+Set `EASY_HMS_MUSHA_WINDOWS_SIGN_COMMAND` to run the same hook in a local build.
 
 ### macOS
 
@@ -152,4 +152,4 @@ Each build stages its own assets instead of packaging whatever is in the develop
 > Rehearse with synthetic data only. Never run an install or upgrade rehearsal on a clinic host.
 
 - **Backup and restore:** with `go`, `node`, `openssl`, and `sqlite3` on `PATH`, run `node tooling/release/rehearse-lan-deployment.mjs`. It builds the clinic, puts an HTTPS proxy in front of it on loopback with a test certificate authority that only the drill trusts, then backs up, restores into a separate directory, and checks a synthetic visit, lab event, and attachment. It changes no OS trust settings and opens no network port. It covers part of OPS-02, and does not replace the device and separate-host checks in [clinic network deployment](../hosting/lan-deployment.md).
-- **macOS package:** install the `.pkg` on a disposable Mac, open **Easy HMS Local Console**, and check first setup, browser access, and shutdown. Rehearse migration and signed updates separately before enabling Mac downloads.
+- **macOS package:** install the `.pkg` on a disposable Mac, open **Easy HMS Musha Console**, and check first setup, browser access, and shutdown. Rehearse migration and signed updates separately before enabling Mac downloads.

@@ -11,7 +11,7 @@
 
 ## Introduction
 
-Each release lists its changes in the [release notes](https://github.com/2wce/easy-hms-local/releases). An upgrade replaces the program files and migrates the database. Your records, `.env`, and certificates stay where they are.
+Each release lists its changes in the [release notes](https://github.com/2wce/easy-hms-musha/releases). An upgrade replaces the program files and migrates the database. Your records, `.env`, and certificates stay where they are.
 
 > [!WARNING]
 > The Windows and Linux installers do not upgrade yet. They refuse to install over an existing installation. Until they do ([HARD-12](../project/production-hardening.md)), upgrade by hand as described below, and rehearse it on a copy of the installation first.
@@ -28,10 +28,10 @@ Each release lists its changes in the [release notes](https://github.com/2wce/ea
 
 ## Upgrade the macOS console
 
-1. In **Easy HMS Local Console**, choose **Back up now**.
+1. In **Easy HMS Musha Console**, choose **Back up now**.
 2. Choose **Quit launcher**.
 3. Open the new `.pkg` and follow the installer.
-4. Open **Easy HMS Local Console**. On its first launch, the new version backs up the database again, then migrates it.
+4. Open **Easy HMS Musha Console**. On its first launch, the new version backs up the database again, then migrates it.
 
 In a build with a signed update channel, **Install update** does all of this for you. See [Updates](desktop-console.md#updates).
 
@@ -99,6 +99,6 @@ If the upgrade fails, do not start the earlier version against the migrated data
 1. Stop the clinic.
 2. Put back the earlier version's files.
 3. Restore the backup you took before upgrading, as in [Rehearse a restore](lan-deployment.md#rehearse-a-restore).
-4. Start the clinic, and [report the problem](https://github.com/2wce/easy-hms-local/issues/new/choose).
+4. Start the clinic, and [report the problem](https://github.com/2wce/easy-hms-musha/issues/new/choose).
 
 Work saved after the upgrade is not in that backup.

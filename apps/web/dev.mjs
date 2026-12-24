@@ -13,16 +13,16 @@ const { https: httpsPort, app: appPort, vite: vitePort } = developmentPorts();
 
 const origin = `https://localhost:${httpsPort}`;
 Object.assign(process.env, {
-    EASY_HMS_LOCAL_DEV_HTTPS_PORT: httpsPort,
-    EASY_HMS_LOCAL_DEV_VITE_PORT: vitePort,
+    EASY_HMS_MUSHA_DEV_HTTPS_PORT: httpsPort,
+    EASY_HMS_MUSHA_DEV_VITE_PORT: vitePort,
     APP_URL: origin,
     SERVER_HOST: '127.0.0.1',
     SERVER_PORT: appPort,
     SESSION_SECURE_COOKIE: 'true',
-    EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY: 'true',
+    EASY_HMS_MUSHA_TRUST_LOOPBACK_PROXY: 'true',
 });
 
-console.log(`Easy HMS Local developer URL: ${origin}`);
+console.log(`Easy HMS Musha developer URL: ${origin}`);
 const { result } = concurrently(
     [
         { command: 'caddy run --config Caddyfile.dev --adapter caddyfile', name: 'caddy', prefixColor: 'cyan' },

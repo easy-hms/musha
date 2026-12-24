@@ -44,9 +44,9 @@
 
 ## Introduction
 
-These are the accepted decisions behind Easy HMS Local. Each records what was decided, why, and what follows from it. A later decision may supersede part of an earlier one, and says so.
+These are the accepted decisions behind Easy HMS Musha. Each records what was decided, why, and what follows from it. A later decision may supersede part of an earlier one, and says so.
 
-Easy HMS Local began as a Laravel for Go port of the consultation workflow from the upstream Easy HMS project. That project is expected to become **Dunhu**, the remote-sync edition, where several clinics share resources and stay linked. Easy HMS Local is **Musha**, the local-only edition. Its architecture decisions and visit domain informed the design.
+Easy HMS Musha began as a Laravel for Go port of the consultation workflow from the upstream Easy HMS project. That project is expected to become Easy HMS Dunhu, the remote-sync edition, where several clinics share resources and stay linked. Easy HMS Musha is the local-only edition. Its architecture decisions and visit domain informed the design.
 
 **Desktop delivery:** use Tauri for the macOS console and its opt-in signed updater, rather than downloading and replacing our own executable. Clinic data lives outside the app bundle. The console backs up the default SQLite database before running migrations on a new build, but separate full backups remain necessary. Updates are served over HTTPS from a distribution channel, not from the source repository. See the [desktop console](../hosting/desktop-console.md) guide.
 

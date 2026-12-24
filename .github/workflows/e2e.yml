@@ -109,7 +109,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm exec --workspace @easy-hms-local/web -- playwright install --with-deps chromium webkit
+      - run: npm exec --workspace @easy-hms-musha/web -- playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -128,7 +128,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.release-plan.outputs.matrix) }}
     env:
-      ASSET: easy-hms-local-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
+      ASSET: easy-hms-musha-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.extension }}
       SIGN_MACOS: ${{ matrix.platform == 'macos' && needs.release-plan.outputs.tag != '' && vars.MACOS_SIGN_RELEASES == 'true' && vars.MACOS_TAURI_RELEASES == 'true' }}
       SIGN_WINDOWS: ${{ matrix.platform == 'windows' && needs.release-plan.outputs.tag != '' && vars.WINDOWS_SIGN_RELEASES == 'true' }}
     steps:
@@ -164,7 +164,7 @@ jobs:
         run: jq -e 'type == "array" and length > 0 and all(type == "string")' <<< "$SIGN_COMMAND"
       - if: matrix.platform != 'macos'
         env:
-          EASY_HMS_LOCAL_WINDOWS_SIGN_COMMAND: ${{ env.SIGN_WINDOWS == 'true' && vars.WINDOWS_SIGN_COMMAND || '' }}
+          EASY_HMS_MUSHA_WINDOWS_SIGN_COMMAND: ${{ env.SIGN_WINDOWS == 'true' && vars.WINDOWS_SIGN_COMMAND || '' }}
         run: |
           npm run package:installer -- '${{ matrix.platform }}' '${{ matrix.arch }}'
       - name: Verify the Windows Authenticode signatures
@@ -173,7 +173,7 @@ jobs:
         run: |
           $expanded = Join-Path $env:RUNNER_TEMP 'signed-zip'
           Expand-Archive ".agents/artifacts/$env:ASSET" $expanded
-          $bundle = Join-Path $expanded 'easy-hms-local-windows-amd64'
+          $bundle = Join-Path $expanded 'easy-hms-musha-windows-amd64'
           foreach ($file in 'clinic.exe', 'caddy/caddy.exe', 'install.ps1', 'start.ps1') {
             $signature = Get-AuthenticodeSignature (Join-Path $bundle $file)
             if ($signature.Status -ne 'Valid') { throw "${file}: $($signature.Status) $($signature.StatusMessage)" }
@@ -200,14 +200,14 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          keychain="$RUNNER_TEMP/easy-hms-local-signing.keychain-db"
+          keychain="$RUNNER_TEMP/easy-hms-musha-signing.keychain-db"
           password=$(uuidgen)
-          trap 'rm -f "$RUNNER_TEMP/easy-hms-local-signing.p12"' EXIT
-          printf '%s' "$MACOS_CERTIFICATES" | base64 -D > "$RUNNER_TEMP/easy-hms-local-signing.p12"
+          trap 'rm -f "$RUNNER_TEMP/easy-hms-musha-signing.p12"' EXIT
+          printf '%s' "$MACOS_CERTIFICATES" | base64 -D > "$RUNNER_TEMP/easy-hms-musha-signing.p12"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 1800 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/easy-hms-local-signing.p12" -k "$keychain" -P "$MACOS_CERTIFICATES_PASSWORD" -T /usr/bin/codesign -T /usr/bin/pkgbuild
+          security import "$RUNNER_TEMP/easy-hms-musha-signing.p12" -k "$keychain" -P "$MACOS_CERTIFICATES_PASSWORD" -T /usr/bin/codesign -T /usr/bin/pkgbuild
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
           security list-keychains -d user -s "$keychain"
       - name: Build and check the macOS installer
@@ -221,14 +221,14 @@ jobs:
           set -euo pipefail
           if [[ "$SIGN_MACOS" == true ]]; then
             [[ "$APP_IDENTITY" == 'Developer ID Application: '* && "$INSTALLER_IDENTITY" == 'Developer ID Installer: '* ]]
-            export EASY_HMS_LOCAL_MAC_APP_SIGN_IDENTITY="$APP_IDENTITY" EASY_HMS_LOCAL_MAC_INSTALLER_SIGN_IDENTITY="$INSTALLER_IDENTITY"
+            export EASY_HMS_MUSHA_MAC_APP_SIGN_IDENTITY="$APP_IDENTITY" EASY_HMS_MUSHA_MAC_INSTALLER_SIGN_IDENTITY="$INSTALLER_IDENTITY"
           fi
           npm run package:mac -- '${{ matrix.arch }}'
           pkgutil --expand-full ".agents/artifacts/$ASSET" "$RUNNER_TEMP/expanded-pkg"
-          bundle=$(find "$RUNNER_TEMP/expanded-pkg" -type d -name 'Easy HMS Local Console.app' -print -quit)
+          bundle=$(find "$RUNNER_TEMP/expanded-pkg" -type d -name 'Easy HMS Musha Console.app' -print -quit)
           test -n "$bundle"
           plist="$bundle/Contents/Info.plist"
-          [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == 'com.easyhms.local.console' ]]
+          [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == 'com.easyhms.musha.console' ]]
           version=$(plutil -extract CFBundleShortVersionString raw "$plist")
           [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" == "v$version" ]]
           launcher="$bundle/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
@@ -252,7 +252,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          key="$RUNNER_TEMP/easy-hms-local-notary.p8"
+          key="$RUNNER_TEMP/easy-hms-musha-notary.p8"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$NOTARY_KEY" | base64 -D > "$key"
           package=".agents/artifacts/$ASSET"
@@ -274,7 +274,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency: easy-hms-local-release
+    concurrency: easy-hms-musha-release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -292,9 +292,9 @@ jobs:
         working-directory: release-assets
         run: |
           set -euo pipefail
-          assets=(easy-hms-local-windows-amd64.zip easy-hms-local-linux-amd64.tar.gz)
+          assets=(easy-hms-musha-windows-amd64.zip easy-hms-musha-linux-amd64.tar.gz)
           if [[ "$SIGNED_MACOS" == true ]]; then
-            assets+=(easy-hms-local-macos-arm64.pkg easy-hms-local-macos-amd64.pkg)
+            assets+=(easy-hms-musha-macos-arm64.pkg easy-hms-musha-macos-amd64.pkg)
           fi
           sha256sum "${assets[@]}" > SHA256SUMS
           printf '%s\n' "${assets[@]}" SHA256SUMS > ../release-files
@@ -312,7 +312,7 @@ jobs:
           key="$RUNNER_TEMP/minisign.key"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
-          minisign -S -s "$key" -m SHA256SUMS -t "Easy HMS Local $RELEASE_TAG SHA256SUMS"
+          minisign -S -s "$key" -m SHA256SUMS -t "Easy HMS Musha $RELEASE_TAG SHA256SUMS"
           # The committed public key is the one clinics are told to trust.
           minisign -V -p ../tooling/release/minisign.pub -m SHA256SUMS
           echo SHA256SUMS.minisig >> ../release-files
