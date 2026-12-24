@@ -18,9 +18,11 @@ Thank you for helping. Lara LAN runs real clinics, so every change needs tests a
 
 ## Ground rules
 
+Everyone taking part in Lara LAN follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 - Use synthetic data everywhere: tests, screenshots, demos, and issue reports.
 - Keep each pull request focused. Do not mix refactoring with behavior changes.
-- Keep the docs accurate. Update a guide in the same pull request as the behavior it describes, and never document something that has not shipped.
+- Keep the docs accurate. Update a guide in the same pull request as the behavior it describes, and never document something that has not shipped. Every guide in `docs/` starts with a table of contents and an Introduction. `npm run docs:check` checks this, and every link.
 
 ## License
 

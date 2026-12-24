@@ -104,7 +104,7 @@ export function Brand() {
                 </svg>
             </span>
             <span data-sidebar-label="">
-                <strong>{clinicName ?? 'Easy HMS'}</strong>
+                <strong>{clinicName ?? 'Lara LAN'}</strong>
                 <small>Optometry clinic</small>
             </span>
         </div>
@@ -229,7 +229,7 @@ function ClinicNavigationBar() {
     return (
         <div className="clinic-navigation-bar">
             <SidebarTrigger />
-            {!desktop && <span className="truncate text-sm font-semibold">{clinicName ?? 'Easy HMS'}</span>}
+            {!desktop && <span className="truncate text-sm font-semibold">{clinicName ?? 'Lara LAN'}</span>}
         </div>
     );
 }

@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in Lara LAN does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include real patient data** — names, dates of birth, clinical notes, or screenshots of real records. Reproduce the problem with synthetic data, for example in `npm run demo`.
+
+        Check [Troubleshooting](https://github.com/2wce/lara-lan/blob/main/docs/hosting/troubleshooting.md) first. Report security issues [privately](https://github.com/2wce/lara-lan/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Lara LAN version
+      description: Shown in the release you installed, or in the desktop console.
+      placeholder: v0.1.2
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Clinic host
+      options:
+        - Windows
+        - Linux
+        - macOS (Lara LAN Console)
+        - Development checkout
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Staff device and browser
+      description: If the problem appears on a staff device.
+      placeholder: iPad, Safari 18
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as a clinician
+        2. Open a checked-in visit
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Terminal output or a desktop console diagnostics export. Remove anything that identifies a patient.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no real patient data.
+          required: true
