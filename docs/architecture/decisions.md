@@ -44,9 +44,9 @@
 
 ## Introduction
 
-These are the accepted decisions behind Lara LAN. Each records what was decided, why, and what follows from it. A later decision may supersede part of an earlier one, and says so.
+These are the accepted decisions behind Easy HMS Local. Each records what was decided, why, and what follows from it. A later decision may supersede part of an earlier one, and says so.
 
-Lara LAN began as a Laravel for Go port of the consultation workflow from Easy HMS, a separate project. Its architecture decisions and visit domain informed the design.
+Easy HMS Local began as a Laravel for Go port of the consultation workflow from the upstream Easy HMS project. That project is expected to become the online edition, code-named Denga, for clinics that need remote access and sync. Its architecture decisions and visit domain informed the design.
 
 **Desktop delivery:** use Tauri for the macOS console and its opt-in signed updater, rather than downloading and replacing our own executable. Clinic data lives outside the app bundle. The console backs up the default SQLite database before running migrations on a new build, but separate full backups remain necessary. Updates are served over HTTPS from a distribution channel, not from the source repository. See the [desktop console](../hosting/desktop-console.md) guide.
 
@@ -84,7 +84,7 @@ Lara LAN began as a Laravel for Go port of the consultation workflow from Easy H
 
 ## ADR 005 — Adapt upstream's visual language, not its components
 
-**Decision:** Use Easy HMS's teal palette, clinic navigation, cards, progress stages, and patient context rail as references. Keep a responsive, single-column layout on narrow screens. Use native inputs and buttons, associated labels and errors, visible keyboard focus, sign-in autocomplete, and a live status region per [Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance). Use local assets and system fonts so the workflow does not depend on an internet connection.
+**Decision:** Use the upstream Easy HMS project's teal palette, clinic navigation, cards, progress stages, and patient context rail as references. Keep a responsive, single-column layout on narrow screens. Use native inputs and buttons, associated labels and errors, visible keyboard focus, sign-in autocomplete, and a live status region per [Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance). Use local assets and system fonts so the workflow does not depend on an internet connection.
 
 **Why:** The core workflow should remain familiar to upstream users without bringing over its component library, client data adapters, or sections for unavailable features. High-contrast action colors and an explicit next step make the smaller screen easier to use.
 

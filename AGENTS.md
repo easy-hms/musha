@@ -1,4 +1,4 @@
-# Lara LAN repository guide
+# Easy HMS Local repository guide
 
 - `apps/web/` — Go/Laravel and React/Inertia clinic app. Start with `apps/web/AGENTS.md` for conventions and installed framework documentation. Keep clinic behavior in `features/`, shared React UI in `ui/`, and Go wiring in `platform/`.
 - `apps/desktop/` — Tauri host console and native lifecycle tests. It consumes the shared clinic payload and is not yet the stable updater.

@@ -17,8 +17,8 @@ if [ "$terminal" = dumb ]; then
     terminal=vt100
 fi
 case "$(uname -s)" in
-    Darwin) default="$HOME/Library/Application Support/Lara LAN" ;;
-    *) default="${XDG_DATA_HOME:-$HOME/.local/share}/lara-lan" ;;
+    Darwin) default="$HOME/Library/Application Support/Easy HMS Local" ;;
+    *) default="${XDG_DATA_HOME:-$HOME/.local/share}/easy-hms-local" ;;
 esac
 destination=${1:-$default}
 case "$destination" in
@@ -55,7 +55,7 @@ if [ -x "$bundle/caddy/caddy" ]; then
         *) lan_https=yes ;;
     esac
 fi
-staging=$(mktemp -d "$parent/.lara-lan-install.XXXXXXXX")
+staging=$(mktemp -d "$parent/.easy-hms-local-install.XXXXXXXX")
 cp -R -- "$bundle/clinic" "$bundle/public" "$bundle/start.sh" "$bundle/LAN-DEPLOYMENT.md" "$staging/"
 https_port=443
 if [ "$lan_https" = yes ]; then

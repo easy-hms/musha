@@ -10,7 +10,7 @@
 
 ## Introduction
 
-Install Lara LAN on the computer that will host the clinic. Every other device reaches it in a browser over the clinic network, so only the host needs the download.
+Install Easy HMS Local on the computer that will host the clinic. Every other device reaches it in a browser over the clinic network, so only the host needs the download.
 
 The installers never overwrite an existing installation. Each one creates the first administrator and generates a unique application key. On Windows and Linux, the installer also offers to set up HTTPS for staff devices.
 
@@ -41,7 +41,7 @@ minisign -Vm SHA256SUMS -p minisign.pub
 sha256sum --ignore-missing -c SHA256SUMS   # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
-`minisign.pub` is the [Lara LAN release key](../../tooling/release/minisign.pub). Take it from this repository, not from the release.
+`minisign.pub` is the [Easy HMS Local release key](../../tooling/release/minisign.pub). Take it from this repository, not from the release.
 
 On Windows, run `Get-FileHash` on the ZIP and compare the result with its line in `SHA256SUMS`. Signed Windows releases also show **Valid** for `Get-AuthenticodeSignature .\clinic.exe`.
 
@@ -56,7 +56,7 @@ On Windows, run `Get-FileHash` on the ZIP and compare the result with its line i
 4. Choose whether staff devices should connect over HTTPS. See [Bundled HTTPS](../hosting/lan-deployment.md#bundled-https-windows-and-linux).
 5. Start the clinic with the `start.ps1` command the installer prints, then open the sign-in address it prints.
 
-The default location is `%LOCALAPPDATA%\Lara LAN`.
+The default location is `%LOCALAPPDATA%\Easy HMS Local`.
 
 ## Install on Linux
 
@@ -66,18 +66,18 @@ The default location is `%LOCALAPPDATA%\Lara LAN`.
 4. Choose whether staff devices should connect over HTTPS. See [Bundled HTTPS](../hosting/lan-deployment.md#bundled-https-windows-and-linux).
 5. Start the clinic with the `start.sh` command the installer prints, then open the sign-in address it prints.
 
-The default location is `$XDG_DATA_HOME/lara-lan`, which is usually `~/.local/share/lara-lan`.
+The default location is `$XDG_DATA_HOME/easy-hms-local`, which is usually `~/.local/share/easy-hms-local`.
 
 ## Install on macOS
 
 1. Open the `.pkg` and follow the installer.
-2. Open **Lara LAN Console** from Applications.
+2. Open **Easy HMS Local Console** from Applications.
 3. Choose **Open clinic** once the server starts.
 4. Enter the clinic name and create the first administrator.
 
 Closing the console window leaves the clinic running. Use **Quit launcher** to stop it. To let staff devices connect, enter an address under **Staff HTTPS address**. See the [desktop console](../hosting/desktop-console.md) guide.
 
-The console keeps `.env` and the SQLite database in `~/Library/Application Support/Lara LAN Desktop`. It does not import an earlier terminal installation.
+The console keeps `.env` and the SQLite database in `~/Library/Application Support/Easy HMS Local Console`. It does not import an earlier terminal installation.
 
 ## Next steps
 

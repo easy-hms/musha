@@ -16,7 +16,7 @@
 
 ## Introduction
 
-This page covers the problems clinics meet most often when installing and running Lara LAN. Each section names the symptom, then the fix. If yours is not here, see [Asking for help](#asking-for-help).
+This page covers the problems clinics meet most often when installing and running Easy HMS Local. Each section names the symptom, then the fix. If yours is not here, see [Asking for help](#asking-for-help).
 
 ## Installation
 
@@ -65,7 +65,7 @@ The start script prints **The HTTPS proxy stopped** when Caddy cannot run.
 - **Another program uses the port.** On Windows, IIS and some other servers use port 443. Stop that program, or move the clinic to another port with `lan:configure`.
 - **Linux refuses port 443.** Only administrators may use ports below 1024. Give Caddy permission with `sudo setcap cap_net_bind_service=+ep caddy/caddy`. Replacing the `caddy` binary, for example during an upgrade, removes this permission.
 
-In **Lara LAN Console**, the status shows **needs attention** when Caddy stops. Fix the cause, then choose **Restart**.
+In **Easy HMS Local Console**, the status shows **needs attention** when Caddy stops. Fix the cause, then choose **Restart**.
 
 ### Port 8000 is already in use
 
@@ -77,8 +77,8 @@ A sleeping host cannot serve staff devices. Turn off sleep on the host while the
 
 ## Asking for help
 
-1. Search the [existing issues](https://github.com/2wce/lara-lan/issues).
-2. If nothing matches, [open a bug report](https://github.com/2wce/lara-lan/issues/new/choose). In **Lara LAN Console**, **Export diagnostics** gives a summary that is safe to attach.
+1. Search the [existing issues](https://github.com/2wce/easy-hms-local/issues).
+2. If nothing matches, [open a bug report](https://github.com/2wce/easy-hms-local/issues/new/choose). In **Easy HMS Local Console**, **Export diagnostics** gives a summary that is safe to attach.
 
 > [!WARNING]
 > Never include real patient data, `.env`, or `root.key` in an issue. Report security problems privately, as the [security policy](../../SECURITY.md) describes.

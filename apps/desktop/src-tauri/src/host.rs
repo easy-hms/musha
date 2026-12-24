@@ -393,7 +393,7 @@ impl Host {
                 .open(path)
                 .map_err(|_| "Could not open the clinic lock.")?;
             FileExt::try_lock_exclusive(&file).map_err(|_| {
-                "Another Lara LAN launcher is using these records. Quit it and try again."
+                "Another Easy HMS Local launcher is using these records. Quit it and try again."
             })?;
             self.lock = Some(file);
         }
@@ -436,7 +436,7 @@ impl Host {
         let mut server = self
             .command()
             .arg("desktop:serve")
-            .env("LARA_LAN_SETUP_TOKEN", &self.setup_token)
+            .env("EASY_HMS_LOCAL_SETUP_TOKEN", &self.setup_token)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -484,7 +484,7 @@ impl Host {
             .env("APP_DEBUG", "false")
             .env("APP_BASE_PATH", &self.data)
             .env("OTEL_SDK_DISABLED", "true")
-            .env("SESSION_COOKIE", "lara_lan_desktop_session");
+            .env("SESSION_COOKIE", "easy_hms_local_desktop_session");
         command
     }
 

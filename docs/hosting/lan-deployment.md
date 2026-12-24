@@ -16,7 +16,7 @@
 
 ## Introduction
 
-This guide covers what a host operator does before staff rely on Lara LAN: serve it over HTTPS on the clinic network, trust its certificate on each staff device, and prove that a backup restores. Windows and Linux installations include this guide as `LAN-DEPLOYMENT.md`. The latest version is in the [Lara LAN documentation](https://github.com/2wce/lara-lan/blob/main/docs/hosting/lan-deployment.md).
+This guide covers what a host operator does before staff rely on Easy HMS Local: serve it over HTTPS on the clinic network, trust its certificate on each staff device, and prove that a backup restores. Windows and Linux installations include this guide as `LAN-DEPLOYMENT.md`. The latest version is in the [Easy HMS Local documentation](https://github.com/2wce/easy-hms-local/blob/main/docs/hosting/lan-deployment.md).
 
 > [!WARNING]
 > Rehearse every step on a separate host with synthetic patients first. Never run an install, upgrade, or restore rehearsal on a host that holds real clinic records.
@@ -38,7 +38,7 @@ The Windows and Linux downloads include [Caddy](https://caddyserver.com) as the 
 
 The suggested name is the host's own name with `.local`, such as `front-desk.local`. Devices on the same network find `.local` names automatically. On Linux this needs `avahi-daemon` running. You can also use a name from the clinic's DNS, such as `clinic.home.arpa`. IP addresses are not accepted, because the certificate covers a name.
 
-The installer writes a `Caddyfile` next to `.env` and sets `APP_URL`, `SESSION_SECURE_COOKIE=true`, and `LARA_LAN_TRUST_LOOPBACK_PROXY=true`. From then on, `start.sh` or `start.ps1` runs the clinic and Caddy together, and stops both when either one stops.
+The installer writes a `Caddyfile` next to `.env` and sets `APP_URL`, `SESSION_SECURE_COOKIE=true`, and `EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=true`. From then on, `start.sh` or `start.ps1` runs the clinic and Caddy together, and stops both when either one stops.
 
 ### Ports
 
@@ -77,11 +77,11 @@ Caddy keeps its certificate authority under `storage/caddy/pki/authorities/local
 
 ## HTTPS in the desktop console
 
-On macOS, **Lara LAN Console** bundles the same Caddy. Enter the staff address under **Staff HTTPS address**, and the console configures and runs it on port 443. See the [desktop console](https://github.com/2wce/lara-lan/blob/main/docs/hosting/desktop-console.md) guide.
+On macOS, **Easy HMS Local Console** bundles the same Caddy. Enter the staff address under **Staff HTTPS address**, and the console configures and runs it on port 443. See the [desktop console](https://github.com/2wce/easy-hms-local/blob/main/docs/hosting/desktop-console.md) guide.
 
 ## Trust the clinic certificate
 
-Caddy creates the clinic's root certificate the first time it starts, at `storage/caddy/pki/authorities/local/root.crt` in the installation directory. The start script prints the full path. In Lara LAN Console, **Show certificate file** opens it, and the console shows its SHA-256 fingerprint. The root certificate is valid for 10 years. Caddy renews the server certificates itself.
+Caddy creates the clinic's root certificate the first time it starts, at `storage/caddy/pki/authorities/local/root.crt` in the installation directory. The start script prints the full path. In Easy HMS Local Console, **Show certificate file** opens it, and the console shows its SHA-256 fingerprint. The root certificate is valid for 10 years. Caddy renews the server certificates itself.
 
 Install **only `root.crt`** on each staff device, and on the host if staff sign in there. Use the clinic's device-management tool if it has one. Before trusting the certificate, compare its SHA-256 fingerprint on the device with the one on the host:
 
@@ -108,10 +108,10 @@ APP_URL=https://clinic.home.arpa
 SERVER_HOST=127.0.0.1
 SERVER_PORT=8000
 SESSION_SECURE_COOKIE=true
-LARA_LAN_TRUST_LOOPBACK_PROXY=true
+EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=true
 ```
 
-`APP_URL` must be the exact HTTPS origin. `LARA_LAN_TRUST_LOOPBACK_PROXY=true` trusts forwarded headers from `127.0.0.1` only, so enable it only when the proxy runs on the same host. The proxy must preserve the configured host and set the forwarded headers itself. A proxy on a different host needs its own reviewed trusted-proxy configuration.
+`APP_URL` must be the exact HTTPS origin. `EASY_HMS_LOCAL_TRUST_LOOPBACK_PROXY=true` trusts forwarded headers from `127.0.0.1` only, so enable it only when the proxy runs on the same host. The proxy must preserve the configured host and set the forwarded headers itself. A proxy on a different host needs its own reviewed trusted-proxy configuration.
 
 A matching Caddy site:
 

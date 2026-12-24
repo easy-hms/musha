@@ -14,7 +14,7 @@ import {
 import './sidebar.css';
 
 const desktopQuery = '(min-width: 52rem)';
-const storageKey = 'lara-lan:sidebar';
+const storageKey = 'easy-hms-local:sidebar';
 const controlStyle =
     'sidebar-control inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-clinic-ink hover:bg-clinic-soft';
 

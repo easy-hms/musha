@@ -16,11 +16,11 @@ try {
         Start-Sleep -Seconds 2
         if ($caddy.HasExited) { throw 'The HTTPS proxy stopped. Check that its port is free.' }
         $origin = (Get-Content -LiteralPath .env | Where-Object { $_ -like 'APP_URL=*' } | Select-Object -First 1).Substring(8)
-        Write-Host "Lara LAN is starting at $origin"
+        Write-Host "Easy HMS Local is starting at $origin"
         Write-Host ('Staff devices must trust ' + (Join-Path $storage 'caddy\pki\authorities\local\root.crt'))
     }
     & .\clinic.exe serve
-    if ($LASTEXITCODE -ne 0) { throw "Lara LAN exited with code $LASTEXITCODE." }
+    if ($LASTEXITCODE -ne 0) { throw "Easy HMS Local exited with code $LASTEXITCODE." }
 } finally {
     if ($caddy -and -not $caddy.HasExited) { Stop-Process -Id $caddy.Id -Force }
     Pop-Location

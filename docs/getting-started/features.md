@@ -1,4 +1,4 @@
-# What Lara LAN does
+# What Easy HMS Local does
 
 - [Introduction](#introduction)
 - [Patients and appointments](#patients-and-appointments)
@@ -11,7 +11,7 @@
 
 ## Introduction
 
-Lara LAN follows a patient through an optometry visit: booking, check-in, the eye exam, the prescription, billing, and the glasses from quote to handover. Every feature below is a tested rule in the [product delivery](../project/product-delivery.md) matrix. The IDs in brackets link each feature to its rule.
+Easy HMS Local follows a patient through an optometry visit: booking, check-in, the eye exam, the prescription, billing, and the glasses from quote to handover. Every feature below is a tested rule in the [product delivery](../project/product-delivery.md) matrix. The IDs in brackets link each feature to its rule.
 
 ![The clinic overview, showing today's appointments, visits needing action, and the week ahead](../images/overview.png)
 
@@ -59,7 +59,7 @@ Lara LAN follows a patient through an optometry visit: booking, check-in, the ey
 
 - **Runs on one computer** in the clinic, with all records in a local SQLite database. It needs no internet connection.
 - **HTTPS for staff devices** is built in, through the bundled Caddy. See [clinic network deployment](../hosting/lan-deployment.md).
-- **Installers** for Windows and Linux, and Lara LAN Console for macOS. See [installation](installation.md).
+- **Installers** for Windows and Linux, and Easy HMS Local Console for macOS. See [installation](installation.md).
 
 ## Not yet included
 

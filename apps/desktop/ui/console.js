@@ -17,7 +17,7 @@ const confirmations = {
     "Restart server",
   ],
   quit: [
-    "Quit Lara LAN Console?",
+    "Quit Easy HMS Local Console?",
     "This stops the clinic server. Staff cannot connect until you reopen the console.",
     "Quit launcher",
   ],
@@ -172,7 +172,7 @@ async function refresh() {
   } catch {
     text(
       "action-error",
-      "The launcher status could not be read. Reopen Lara LAN Console to retry.",
+      "The launcher status could not be read. Reopen Easy HMS Local Console to retry.",
     );
   } finally {
     refreshing = false;
