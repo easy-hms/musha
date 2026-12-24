@@ -29,11 +29,11 @@ Start with [Installation](docs/getting-started/installation.md). The [documentat
 
 - **Clinics:** [see the features](docs/getting-started/features.md), [install Easy HMS Musha](docs/getting-started/installation.md), [run a pilot](docs/getting-started/pilot-checklist.md), and [administer the clinic](docs/clinic/administration.md).
 - **Host operators:** [deploy on the clinic network](docs/hosting/lan-deployment.md), [use the desktop console](docs/hosting/desktop-console.md), [upgrade](docs/hosting/upgrading.md), and [troubleshoot](docs/hosting/troubleshooting.md).
-- **Contributors:** [set up a development environment](docs/contributing/development.md), then read [testing](docs/contributing/testing.md) and the [architecture decisions](docs/architecture/decisions.md).
+- **Maintainers:** [set up a development environment](docs/contributing/development.md), then read [testing](docs/contributing/testing.md) and the [architecture decisions](docs/architecture/decisions.md).
 
 ## Contributing
 
-Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+Issues are welcome. The maintainers write the code, so we do not accept pull requests. Read the [contributing guide](CONTRIBUTING.md) before opening an issue. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Security vulnerabilities
 

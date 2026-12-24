@@ -2,12 +2,18 @@
 
 Thank you for helping. Easy HMS Musha runs real clinics, so every change needs tests and must never touch real patient data.
 
-## Before you start
+## Issues, not pull requests
+
+We welcome issues, and the maintainers write all the code. We close pull requests from outside the team without merging them, so please open an issue instead.
 
 - **Bugs:** open an issue with the steps to reproduce, using synthetic data. Report security issues through the [security policy](SECURITY.md) instead.
-- **Features:** open an issue first to discuss the change. Clinic behavior is defined by the rules in the [product delivery](docs/project/product-delivery.md) matrix, so a new feature usually starts as a new rule.
+- **Features:** open an issue to describe the problem you want solved. Clinic behavior is defined by the rules in the [product delivery](docs/project/product-delivery.md) matrix, so a new feature usually starts as a new rule.
+
+Describe problems in your own words, and do not paste code you want us to use. We cannot take code from an issue.
 
 ## Make a change
+
+These steps are for the maintainers.
 
 1. [Set up a development environment](docs/contributing/development.md).
 2. Make your change, following the conventions in `apps/web/AGENTS.md` and the [frontend guide](docs/contributing/frontend.md).
@@ -26,4 +32,4 @@ Everyone taking part in Easy HMS Musha follows the [code of conduct](CODE_OF_CON
 
 ## License
 
-Easy HMS Musha is licensed under the [GNU AGPL v3.0](LICENSE). By contributing, you agree that your contribution is licensed under it too.
+Easy HMS Musha is licensed under the [GNU AGPL v3.0](LICENSE). You may fork and change it under that license. Because only the maintainers write the code, they hold its copyright, and may also offer it under other terms.

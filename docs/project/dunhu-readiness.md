@@ -41,7 +41,7 @@ These are cheap before real clinic data exists, and expensive afterwards.
 
 | ID | Status | Decision | Notes |
 | --- | --- | --- | --- |
-| DUN-10 | Needs decision | **Licensing.** Musha is AGPL-3.0, and outside contributions are licensed under it. A hosted hub built from Musha's code must offer its source to its users. | Decide before the repository goes public. The options are: an AGPL hub in this repository, a separate hub that shares only an API with Musha, or a contributor license agreement that allows dual licensing. |
+| DUN-10 | Done | **Licensing.** Musha stays AGPL-3.0. Only the maintainers write the code, and outside pull requests are not accepted, so the maintainers keep the whole copyright. They may build the hub under other terms. | If outside code is ever accepted, add a contributor license agreement first. Developers paid to work on Easy HMS must assign their copyright in writing. |
 | DUN-11 | Needs decision | **Data protection.** Each clinic is the data controller for its patients. The hub operator becomes a data processor. | Have a Zimbabwean data protection lawyer confirm each party's obligations to POTRAZ under the Cyber and Data Protection Act. The hub should ship with a data processing agreement, a description of its security measures, and patient privacy notice wording. |
 | DUN-12 | Needs decision | **Hosting.** In Zimbabwe, which avoids the Act's restrictions on sending personal data abroad. | Choose a provider that can show encryption at rest, backups, and access logging. |
 
