@@ -18,7 +18,7 @@ Run these from the repository root:
 
 | Command | What it checks |
 | --- | --- |
-| `npm run verify` | The fast gate: versions, lint, types, development tooling, and browser-rule coverage. It then builds production assets and runs the Go tests and `go vet`. Run it before every pull request. |
+| `npm run verify` | The fast gate: versions, documentation links and structure, lint, types, development tooling, and browser-rule coverage. It then builds production assets and runs the Go tests and `go vet`. Run it before every pull request. |
 | `npm run check` | Formatting and lint only. |
 | `npm run types:check` | TypeScript types only. |
 | `npm run build` | Production web assets. |

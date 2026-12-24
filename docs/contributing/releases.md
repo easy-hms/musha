@@ -30,7 +30,7 @@ The [CI and releases](../../.github/workflows/e2e.yml) workflow runs on every pu
 
 Packaging builds only the targets a change can affect. Changes to release tooling build Windows and Linux. Changes to the desktop console, the macOS packager, Caddy, or the workflow also build the Apple silicon package. A release, or a run started by hand, builds all four. Each package boots on its native runner with fresh synthetic data. Windows and Linux packages are also checked over HTTPS through the bundled Caddy.
 
-Require **Fast clinic checks** and **Browser journeys** in branch protection. A release additionally needs every package to pass.
+Require **Fast clinic checks** and **Browser journeys** in branch protection. See [Repository settings](#repository-settings). A release additionally needs every package to pass.
 
 ## Publish a release
 
@@ -46,6 +46,22 @@ The README links to `releases/latest/download/` with fixed file names, so its do
 ### Repository settings
 
 In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests** so Changesets can open the release pull request. If GitHub holds the checks for approval, choose **Approve workflows to run** on that pull request.
+
+Branch protection, CodeQL, and secret scanning need a public repository on the free plan. Once the repository is public, require the two fast checks on `main`, and turn on secret scanning with push protection:
+
+```sh
+gh api -X PUT repos/2wce/lara-lan/branches/main/protection --input - <<'EOF'
+{"required_status_checks":{"strict":false,"checks":[{"context":"Fast clinic checks"},{"context":"Browser journeys"}]},
+ "enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null,
+ "allow_force_pushes":false,"allow_deletions":false}
+EOF
+gh api -X PATCH repos/2wce/lara-lan --input - <<'EOF'
+{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
+EOF
+gh api -X PUT repos/2wce/lara-lan/private-vulnerability-reporting
+```
+
+The [CodeQL workflow](../../.github/workflows/codeql.yml) skips itself while the repository is private, and starts running once it is public.
 
 ## Build packages locally
 

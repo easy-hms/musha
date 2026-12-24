@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a change to how Lara LAN works in a clinic.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lara LAN describes clinic behavior as rules in the [product delivery](https://github.com/2wce/lara-lan/blob/main/docs/project/product-delivery.md) matrix. Check it, and [What Lara LAN does](https://github.com/2wce/lara-lan/blob/main/docs/getting-started/features.md), before you ask.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The clinic problem
+      description: What is someone in the clinic trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: The behavior you want
+      description: Who does what, and what should happen. Include what should be refused or what happens on a retry, if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds you use today

@@ -4,6 +4,7 @@ Lara LAN is optometry practice software for a single clinic. One host computer r
 
 ## Getting started
 
+- [Features](getting-started/features.md): what Lara LAN does today, and what it does not do yet.
 - [Installation](getting-started/installation.md): install Lara LAN on the clinic host and check the download.
 - [Pilot checklist](getting-started/pilot-checklist.md): set up one host and two staff devices, step by step.
 
@@ -15,6 +16,8 @@ Lara LAN is optometry practice software for a single clinic. One host computer r
 
 - [Clinic network deployment](hosting/lan-deployment.md): HTTPS for staff devices, certificate trust, and backup and restore. Windows and Linux installations include a copy as `LAN-DEPLOYMENT.md`.
 - [Desktop console](hosting/desktop-console.md): run the clinic from Lara LAN Console on macOS, and the Windows and Linux pilots.
+- [Upgrading](hosting/upgrading.md): move to a new release, and go back if it fails.
+- [Troubleshooting](hosting/troubleshooting.md): certificate warnings, unreachable addresses, and ports in use.
 
 ## Contributing
 

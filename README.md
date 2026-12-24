@@ -4,6 +4,10 @@
 
 Lara LAN manages patients and appointments, eye exams and prescriptions, billing, dispensing, and lab orders. One computer in the clinic hosts it. Staff use it in a browser over the clinic network, and patient records never leave that computer.
 
+![The Lara LAN clinic overview, showing today's appointments and the visits that need action](docs/images/overview.png)
+
+See [what Lara LAN does](docs/getting-started/features.md) for the full list of features.
+
 ## Download
 
 | Clinic host | Download |
@@ -18,13 +22,13 @@ macOS downloads appear once a release includes notarized packages. Each [release
 
 Start with [Installation](docs/getting-started/installation.md). The [documentation index](docs/README.md) lists every guide:
 
-- **Clinics:** [install Lara LAN](docs/getting-started/installation.md), [run a pilot](docs/getting-started/pilot-checklist.md), and [administer the clinic](docs/clinic/administration.md).
-- **Host operators:** [deploy on the clinic network](docs/hosting/lan-deployment.md) and [use the desktop console](docs/hosting/desktop-console.md).
+- **Clinics:** [see the features](docs/getting-started/features.md), [install Lara LAN](docs/getting-started/installation.md), [run a pilot](docs/getting-started/pilot-checklist.md), and [administer the clinic](docs/clinic/administration.md).
+- **Host operators:** [deploy on the clinic network](docs/hosting/lan-deployment.md), [use the desktop console](docs/hosting/desktop-console.md), [upgrade](docs/hosting/upgrading.md), and [troubleshoot](docs/hosting/troubleshooting.md).
 - **Contributors:** [set up a development environment](docs/contributing/development.md), then read [testing](docs/contributing/testing.md) and the [architecture decisions](docs/architecture/decisions.md).
 
 ## Contributing
 
-Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before opening a pull request.
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Security vulnerabilities
 
